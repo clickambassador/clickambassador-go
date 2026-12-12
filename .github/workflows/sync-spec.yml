@@ -39,8 +39,9 @@ jobs:
           $result
 
           Pull requests opened by GitHub Actions do not start CI on their own: close and reopen this one to run it. Add a CHANGELOG entry before merging."
-          if [ -z "$(gh pr list --head sync-spec --state open --json number --jq '.[].number')" ]; then
-            gh pr create --base main --head sync-spec --title "Regenerate from the live API document" --body "$body"
-          else
+          if [ -n "$(gh pr list --head sync-spec --state open --json number --jq '.[].number')" ]; then
             gh pr edit sync-spec --body "$body"
+          elif ! gh pr create --base main --head sync-spec --title "Regenerate from the live API document" --body "$body"; then
+            # The organization setting "Allow GitHub Actions to create and approve pull requests" is off.
+            echo "::warning::The API document changed and branch sync-spec is pushed, but GitHub Actions may not open pull requests in this organization. Open it by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...sync-spec?expand=1"
           fi
