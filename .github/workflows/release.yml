@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: The tag must match the package version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "const Version = \"$version\"" client.go || (echo "client.go does not say Version = \"$version\"" && exit 1)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Test
+        run: go vet ./... && go test -race ./...
+      - name: Build the source archive
+        run: git archive --format=tar.gz --prefix="clickambassador-go-$VERSION/" -o "clickambassador-go-$GITHUB_REF_NAME.tar.gz" "$GITHUB_REF_NAME"
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: clickambassador-go-${{ github.ref_name }}.tar.gz
+      - name: Release notes from the changelog
+        run: |
+          awk -v v="## $VERSION" '$0 == v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md || (echo "CHANGELOG.md has no section for $VERSION" && exit 1)
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "clickambassador-go-$GITHUB_REF_NAME.tar.gz" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+      - name: Publish to the Go module proxy
+        # Go has no registry account: the pushed tag is the release. Asking the proxy for it makes
+        # `go get` and pkg.go.dev see the version at once.
+        run: |
+          curl -fsS "https://proxy.golang.org/github.com/clickambassador/clickambassador-go/@v/$GITHUB_REF_NAME.info" \
+            || echo "::notice::proxy.golang.org has not picked up $GITHUB_REF_NAME yet; it will on the first 'go get'."

@@ -1,0 +1,16 @@
+# Build output and local tooling
+/bin/
+/dist/
+*.test
+*.out
+*.broken
+coverage.*
+
+# Secrets never belong here
+.env*
+.secrets/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
