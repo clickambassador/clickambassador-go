@@ -19,6 +19,7 @@ type Client struct {
 	CreatorLists           *CreatorListsService
 	Creators               *CreatorsService
 	Disputes               *DisputesService
+	Drafts                 *DraftsService
 	Earnings               *EarningsService
 	Favorites              *FavoritesService
 	Invitations            *InvitationsService
@@ -51,6 +52,7 @@ type Client struct {
 	SocialAccounts         *SocialAccountsService
 	TaxForm                *TaxFormService
 	Tokens                 *TokensService
+	Webhooks               *WebhooksService
 }
 
 func newClient(t *transport) *Client {
@@ -66,6 +68,7 @@ func newClient(t *transport) *Client {
 		CreatorLists:           newCreatorListsService(t),
 		Creators:               newCreatorsService(t),
 		Disputes:               newDisputesService(t),
+		Drafts:                 newDraftsService(t),
 		Earnings:               newEarningsService(t),
 		Favorites:              newFavoritesService(t),
 		Invitations:            newInvitationsService(t),
@@ -98,6 +101,7 @@ func newClient(t *transport) *Client {
 		SocialAccounts:         newSocialAccountsService(t),
 		TaxForm:                newTaxFormService(t),
 		Tokens:                 newTokensService(t),
+		Webhooks:               newWebhooksService(t),
 	}
 }
 
@@ -209,7 +213,8 @@ func newAssetsService(t *transport) *AssetsService {
 // Create runs assets.create. Add an asset by its address.
 //
 // Adds a file or a piece of copy to the library, or to one campaign when `campaignId` is given; creators with
-// access see it at once. The asset is linked by URL. Free.
+// access see it at once. The asset is linked by URL; to store the file here first, see assets.upload_url.
+// Free.
 //
 // POST /api/v1/assets. Audience: business. Scopes: content:write. Flags: .
 func (s *AssetsService) Create(ctx context.Context, params *AssetsCreateParams, opts ...RequestOption) (*Asset, error) {
@@ -278,6 +283,25 @@ func (s *AssetsService) Update(ctx context.Context, id string, params *AssetsUpd
 		Data *Asset `json:"data"`
 	}
 	err := s.t.do(ctx, "assets.update", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// UploadURL runs assets.upload_url. Get an address to upload a file to.
+//
+// To store a file (a raw video, an image, a logo) with Click Ambassador: call this, send the file with `PUT
+// uploadUrl` and exactly the returned `headers` within the hour, then call assets.create with the returned
+// `url`. Nothing is listed for creators until assets.create. Answers `unsupported` on a server without file
+// storage. Free.
+//
+// POST /api/v1/assets/upload-url. Audience: business. Scopes: content:write. Flags: .
+func (s *AssetsService) UploadURL(ctx context.Context, params *AssetsUploadURLParams, opts ...RequestOption) (*AssetUpload, error) {
+	if params == nil {
+		params = &AssetsUploadURLParams{}
+	}
+	var out struct {
+		Data *AssetUpload `json:"data"`
+	}
+	err := s.t.do(ctx, "assets.upload_url", nil, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -424,8 +448,10 @@ func (s *CampaignsService) Complete(ctx context.Context, id string, opts ...Requ
 //
 // Creates a draft clipping or ambassador campaign. Nothing is visible to creators and no money moves until
 // the draft is funded and published with campaigns.publish. Fill the rest of the draft with campaigns.update.
+// A draft may be incomplete, but a value that could never publish (a rate of zero, an unknown commission
+// model) is refused here. Use dry_run to check the input without creating anything.
 //
-// POST /api/v1/campaigns. Audience: business. Scopes: campaigns:write. Flags: .
+// POST /api/v1/campaigns. Audience: business. Scopes: campaigns:write. Flags: . Supports WithDryRun.
 func (s *CampaignsService) Create(ctx context.Context, params *CampaignsCreateParams, opts ...RequestOption) (*Campaign, error) {
 	if params == nil {
 		params = &CampaignsCreateParams{}
@@ -533,9 +559,10 @@ func (s *CampaignsService) Publish(ctx context.Context, id string, opts ...Reque
 // Refund runs campaigns.refund. Return a finished campaign's unspent budget to the business.
 //
 // For a completed or cancelled campaign: sends the money paid in and not earned by creators back to the
-// original payment methods, newest payment first, and lowers the budget by the same amount. Answers
-// refundedCents 0 when nothing is left. Money returns to the business, so nothing counts against the daily
-// spending cap, but money:write is still required.
+// original payment methods, newest payment first, and lowers the budget by the same amount. This also happens
+// by itself once no earning of the campaign is still waiting out its hold, so calling it is only needed to
+// get the money sooner. Answers refundedCents 0 when nothing is left. Money returns to the business, so
+// nothing counts against the daily spending cap, but money:write is still required.
 //
 // POST /api/v1/campaigns/{id}/refund. Audience: business. Scopes: finance:write, money:write. Flags: moves
 // money.
@@ -738,7 +765,10 @@ func (s *CampaignsProgramService) Check(ctx context.Context, id string, opts ...
 // already runs at Referalli; the credentials are tested with a live call first, stored encrypted and never
 // returned. `external`: any other platform, described by its link template. A draft can take any source;
 // after publication only the credentials of the same connected program can be replaced (send the same
-// programId with new credentials). Free.
+// programId with new credentials). A Referalli API key needs the scopes programs:read, partners:write,
+// links:write, referrals:read and commissions:read, plus referrals:write and billing:write unless
+// `reportsOwnConversions` is true; payouts:read and webhooks:write are optional (payout status, and updates
+// pushed instead of polled). A refusal names every missing scope at once. Free.
 //
 // PUT /api/v1/campaigns/{id}/program. Audience: business. Scopes: campaigns:write. Flags: idempotent.
 func (s *CampaignsProgramService) Connect(ctx context.Context, id string, params *CampaignsProgramConnectParams, opts ...RequestOption) (*ProgramCheck, error) {
@@ -1030,6 +1060,7 @@ type CreatorService struct {
 	Campaigns               *CreatorCampaignsService
 	Conversations           *CreatorConversationsService
 	Disputes                *CreatorDisputesService
+	Drafts                  *CreatorDraftsService
 	Invitations             *CreatorInvitationsService
 	Ledger                  *CreatorLedgerService
 	Messages                *CreatorMessagesService
@@ -1041,6 +1072,7 @@ type CreatorService struct {
 	Publications            *CreatorPublicationsService
 	Reviews                 *CreatorReviewsService
 	SavedSearches           *CreatorSavedSearchesService
+	Uploads                 *CreatorUploadsService
 }
 
 func newCreatorService(t *transport) *CreatorService {
@@ -1051,6 +1083,7 @@ func newCreatorService(t *transport) *CreatorService {
 		Campaigns:               newCreatorCampaignsService(t),
 		Conversations:           newCreatorConversationsService(t),
 		Disputes:                newCreatorDisputesService(t),
+		Drafts:                  newCreatorDraftsService(t),
 		Invitations:             newCreatorInvitationsService(t),
 		Ledger:                  newCreatorLedgerService(t),
 		Messages:                newCreatorMessagesService(t),
@@ -1062,6 +1095,7 @@ func newCreatorService(t *transport) *CreatorService {
 		Publications:            newCreatorPublicationsService(t),
 		Reviews:                 newCreatorReviewsService(t),
 		SavedSearches:           newCreatorSavedSearchesService(t),
+		Uploads:                 newCreatorUploadsService(t),
 	}
 }
 
@@ -1492,6 +1526,92 @@ func (s *CreatorDisputesService) Open(ctx context.Context, params *CreatorDisput
 		Data *CreatorDispute `json:"data"`
 	}
 	err := s.t.do(ctx, "creator.disputes.open", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// CreatorDraftsService groups the creator.drafts.* operations.
+type CreatorDraftsService struct {
+	t *transport
+}
+
+func newCreatorDraftsService(t *transport) *CreatorDraftsService {
+	return &CreatorDraftsService{
+		t: t,
+	}
+}
+
+// Get runs creator.drafts.get. One draft with every version and answer.
+//
+// The draft, its rounds and its brief checks. Reads only.
+//
+// GET /api/v1/creator/drafts/{id}. Audience: creator. Scopes: content:read. Flags: read only.
+func (s *CreatorDraftsService) Get(ctx context.Context, id string, opts ...RequestOption) (*CreatorDraft, error) {
+	var out struct {
+		Data *CreatorDraft `json:"data"`
+	}
+	err := s.t.do(ctx, "creator.drafts.get", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// List runs creator.drafts.list. The creator's drafts and what the business answered.
+//
+// Drafts sent for approval before posting, newest first, with every version, the reviewer's notes and the
+// brief checks. Filter by campaign. Reads only.
+//
+// GET /api/v1/creator/drafts. Audience: creator. Scopes: content:read. Flags: read only.
+func (s *CreatorDraftsService) List(ctx context.Context, params *CreatorDraftsListParams, opts ...RequestOption) (*CreatorDraftsListResponse, error) {
+	if params == nil {
+		params = &CreatorDraftsListParams{}
+	}
+	var out CreatorDraftsListResponse
+	if err := s.t.do(ctx, "creator.drafts.list", nil, params.query(), nil, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListAll iterates over every item of creator.drafts.list, fetching pages as needed, starting from the
+// offset in params.
+func (s *CreatorDraftsService) ListAll(ctx context.Context, params *CreatorDraftsListParams, opts ...RequestOption) *Iter[CreatorDraft] {
+	if params == nil {
+		params = &CreatorDraftsListParams{}
+	}
+	return newIter[CreatorDraft](ctx, s.t, "creator.drafts.list", nil, params.query(), "offset", opts)
+}
+
+// Revise runs creator.drafts.revise. Answer a change request with a new version.
+//
+// Only for a draft whose `status` is `changes_requested` (409 otherwise): stores the new version next to the
+// earlier ones and puts the draft back in the review queue.
+//
+// POST /api/v1/creator/drafts/{id}/revise. Audience: creator. Scopes: content:write. Flags: .
+func (s *CreatorDraftsService) Revise(ctx context.Context, id string, params *CreatorDraftsReviseParams, opts ...RequestOption) (*CreatorDraft, error) {
+	if params == nil {
+		params = &CreatorDraftsReviseParams{}
+	}
+	var out struct {
+		Data *CreatorDraft `json:"data"`
+	}
+	err := s.t.do(ctx, "creator.drafts.revise", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Submit runs creator.drafts.submit. Send a draft for approval before posting.
+//
+// For a clipping campaign that approves content first (its config `approval.content` is `first_post` or
+// `every_post`; 422 otherwise). The business approves it, asks for changes or rejects it; a campaign with a
+// review deadline approves it by itself when the business does not answer in time. Once `status` is
+// `approved`, post the clip and call creator.publications.submit with `draftId`.
+//
+// POST /api/v1/creator/drafts. Audience: creator. Scopes: content:write. Flags: .
+func (s *CreatorDraftsService) Submit(ctx context.Context, params *CreatorDraftsSubmitParams, opts ...RequestOption) (*CreatorDraft, error) {
+	if params == nil {
+		params = &CreatorDraftsSubmitParams{}
+	}
+	var out struct {
+		Data *CreatorDraft `json:"data"`
+	}
+	err := s.t.do(ctx, "creator.drafts.submit", nil, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -2161,6 +2281,35 @@ func (s *CreatorSavedSearchesService) Update(ctx context.Context, id string, par
 	return out.Data, err
 }
 
+// CreatorUploadsService groups the creator.uploads.* operations.
+type CreatorUploadsService struct {
+	t *transport
+}
+
+func newCreatorUploadsService(t *transport) *CreatorUploadsService {
+	return &CreatorUploadsService{
+		t: t,
+	}
+}
+
+// Create runs creator.uploads.create. Get an address to upload a file to.
+//
+// For a draft video or an application sample: call this, send the file with `PUT uploadUrl` and exactly the
+// returned `headers` within the hour, then use the returned `url` in creator.drafts.submit or as the answer
+// to a file question. Answers `unsupported` on a server without file storage; use an unlisted link then.
+//
+// POST /api/v1/creator/uploads. Audience: creator. Scopes: content:write. Flags: .
+func (s *CreatorUploadsService) Create(ctx context.Context, params *CreatorUploadsCreateParams, opts ...RequestOption) (*CreatorUpload, error) {
+	if params == nil {
+		params = &CreatorUploadsCreateParams{}
+	}
+	var out struct {
+		Data *CreatorUpload `json:"data"`
+	}
+	err := s.t.do(ctx, "creator.uploads.create", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
 // CreatorListsService groups the creator_lists.* operations.
 type CreatorListsService struct {
 	t *transport
@@ -2517,6 +2666,108 @@ func (s *DisputesService) Open(ctx context.Context, params *DisputesOpenParams, 
 		Data *Dispute `json:"data"`
 	}
 	err := s.t.do(ctx, "disputes.open", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// DraftsService groups the drafts.* operations.
+type DraftsService struct {
+	t *transport
+}
+
+func newDraftsService(t *transport) *DraftsService {
+	return &DraftsService{
+		t: t,
+	}
+}
+
+// Approve runs drafts.approve. Approve a draft for posting.
+//
+// The creator may now post it and submit the publication with this draft's id; one approved draft backs one
+// publication. Needs the member to review content; moves no money. A note is optional.
+//
+// POST /api/v1/drafts/{id}/approve. Audience: business. Scopes: publications:write. Flags: .
+func (s *DraftsService) Approve(ctx context.Context, id string, params *DraftsApproveParams, opts ...RequestOption) (*ContentDraft, error) {
+	if params == nil {
+		params = &DraftsApproveParams{}
+	}
+	var out struct {
+		Data *ContentDraft `json:"data"`
+	}
+	err := s.t.do(ctx, "drafts.approve", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Get runs drafts.get. One draft with every version and answer.
+//
+// The draft, its rounds and its brief checks. Reads only.
+//
+// GET /api/v1/drafts/{id}. Audience: business. Scopes: publications:read. Flags: read only.
+func (s *DraftsService) Get(ctx context.Context, id string, opts ...RequestOption) (*ContentDraft, error) {
+	var out struct {
+		Data *ContentDraft `json:"data"`
+	}
+	err := s.t.do(ctx, "drafts.get", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// List runs drafts.list. The drafts creators sent for review before posting.
+//
+// For a clipping campaign whose `config.approval.content` is `first_post` or `every_post`: what creators plan
+// to post (video link, caption, hashtags), every earlier version, and the brief checks. Filter
+// `status=pending` for the review queue, oldest first. Reads only.
+//
+// GET /api/v1/drafts. Audience: business. Scopes: publications:read. Flags: read only.
+func (s *DraftsService) List(ctx context.Context, params *DraftsListParams, opts ...RequestOption) (*DraftsListResponse, error) {
+	if params == nil {
+		params = &DraftsListParams{}
+	}
+	var out DraftsListResponse
+	if err := s.t.do(ctx, "drafts.list", nil, params.query(), nil, &out, opts); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// ListAll iterates over every item of drafts.list, fetching pages as needed, starting from the
+// offset in params.
+func (s *DraftsService) ListAll(ctx context.Context, params *DraftsListParams, opts ...RequestOption) *Iter[ContentDraft] {
+	if params == nil {
+		params = &DraftsListParams{}
+	}
+	return newIter[ContentDraft](ctx, s.t, "drafts.list", nil, params.query(), "offset", opts)
+}
+
+// Reject runs drafts.reject. Reject a draft.
+//
+// Ends this draft with a reason the creator reads. The creator can send a different draft.
+//
+// POST /api/v1/drafts/{id}/reject. Audience: business. Scopes: publications:write. Flags: .
+func (s *DraftsService) Reject(ctx context.Context, id string, params *DraftsRejectParams, opts ...RequestOption) (*ContentDraft, error) {
+	if params == nil {
+		params = &DraftsRejectParams{}
+	}
+	var out struct {
+		Data *ContentDraft `json:"data"`
+	}
+	err := s.t.do(ctx, "drafts.reject", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// RequestChanges runs drafts.request_changes. Ask the creator to change a draft.
+//
+// Sends the draft back with a note or comments (optionally at a second of the video); the creator answers
+// with a new version. Allowed `config.approval.maxRevisions` times per draft, then it must be approved or
+// rejected (409).
+//
+// POST /api/v1/drafts/{id}/request-changes. Audience: business. Scopes: publications:write. Flags: .
+func (s *DraftsService) RequestChanges(ctx context.Context, id string, params *DraftsRequestChangesParams, opts ...RequestOption) (*ContentDraft, error) {
+	if params == nil {
+		params = &DraftsRequestChangesParams{}
+	}
+	var out struct {
+		Data *ContentDraft `json:"data"`
+	}
+	err := s.t.do(ctx, "drafts.request_changes", []string{id}, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -4955,5 +5206,65 @@ func (s *TokensService) Revoke(ctx context.Context, id string, opts ...RequestOp
 		Data *APIToken `json:"data"`
 	}
 	err := s.t.do(ctx, "tokens.revoke", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// WebhooksService groups the webhooks.* operations.
+type WebhooksService struct {
+	t *transport
+}
+
+func newWebhooksService(t *transport) *WebhooksService {
+	return &WebhooksService{
+		t: t,
+	}
+}
+
+// Create runs webhooks.create. Send the organization's events to an address.
+//
+// From now on every event of the organization's campaigns (or only the `events` listed) is sent as `POST` to
+// the https address, as JSON `{id, type, data}`. Each request carries `Clickambassador-Signature: t=<unix
+// seconds>,v1=<hex>`, where v1 is HMAC-SHA256 of `<t>.<raw body>` with the `secret` this call returns once:
+// store it and check every request. Answer 2xx within 10 seconds; anything else is retried with growing
+// delays up to 8 times, so the same `id` can arrive more than once. The address must be on the public
+// internet. Ten addresses per organization.
+//
+// POST /api/v1/webhooks. Audience: business. Scopes: organization:write. Flags: .
+func (s *WebhooksService) Create(ctx context.Context, params *WebhooksCreateParams, opts ...RequestOption) (*WebhookWithSecret, error) {
+	if params == nil {
+		params = &WebhooksCreateParams{}
+	}
+	var out struct {
+		Data *WebhookWithSecret `json:"data"`
+	}
+	err := s.t.do(ctx, "webhooks.create", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Delete runs webhooks.delete. Stop sending events to an address.
+//
+// Removes the address; events already queued for it are dropped. 404 when it is not the organization's.
+//
+// DELETE /api/v1/webhooks/{id}. Audience: business. Scopes: organization:write. Flags: idempotent,
+// destructive.
+func (s *WebhooksService) Delete(ctx context.Context, id string, opts ...RequestOption) (*WebhooksDeleteResult, error) {
+	var out struct {
+		Data *WebhooksDeleteResult `json:"data"`
+	}
+	err := s.t.do(ctx, "webhooks.delete", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// List runs webhooks.list. The addresses the organization's events are sent to.
+//
+// Every webhook address with the event types it receives (an empty list means all). The signing secret is
+// shown only when the address is created. Reads only.
+//
+// GET /api/v1/webhooks. Audience: business. Scopes: organization:read. Flags: read only.
+func (s *WebhooksService) List(ctx context.Context, opts ...RequestOption) ([]WebhooksListResultItem, error) {
+	var out struct {
+		Data []WebhooksListResultItem `json:"data"`
+	}
+	err := s.t.do(ctx, "webhooks.list", nil, nil, nil, &out, opts)
 	return out.Data, err
 }
