@@ -888,6 +888,9 @@ type CampaignsCreateParamsConfig struct {
 	// One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it
 	// too, so they earn per view and per referred customer. They get their referral link in that campaign.
 	ReferralCampaignID *string `json:"referralCampaignId"`
+	// What the business may do with the clips beyond the creator's own post. Creators see it before they join;
+	// joining accepts it. Absent: nothing beyond the post itself.
+	Rights *CampaignsCreateParamsConfigRights `json:"rights"`
 	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
 	// Keep holdDays at least as long, so the earnings are still on hold then.
 	KeepUpDays *int64 `json:"keepUpDays"`
@@ -953,6 +956,9 @@ func (p CampaignsCreateParamsConfig) MarshalJSON() ([]byte, error) {
 	}
 	if p.ReferralCampaignID != nil {
 		m["referralCampaignId"] = p.ReferralCampaignID
+	}
+	if p.Rights != nil {
+		m["rights"] = p.Rights
 	}
 	if p.KeepUpDays != nil {
 		m["keepUpDays"] = p.KeepUpDays
@@ -1190,6 +1196,34 @@ func (p CampaignsCreateParamsConfigProduct) MarshalJSON() ([]byte, error) {
 	}
 	if p.URL != nil {
 		m["url"] = p.URL
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsCreateParamsConfigRights: What the business may do with the clips beyond the creator's own post.
+// Creators see it before they join; joining accepts it. Absent: nothing beyond the post itself
+type CampaignsCreateParamsConfigRights struct {
+	// The business may repost the clip on its own channels, crediting the creator.
+	OrganicRepost *bool `json:"organicRepost"`
+	// The business may run the clip as a paid ad. The creator is then asked for an ad code for each verified
+	// clip (a TikTok Spark Ads code, a Meta partnership ad code): creator.publications.ad_code.set.
+	PaidAds *bool `json:"paidAds"`
+	// How long the rights last, counted from the day the clip is submitted; absent: for as long as the clip is
+	// online.
+	DurationDays *int64 `json:"durationDays"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsCreateParamsConfigRights) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.OrganicRepost != nil {
+		m["organicRepost"] = p.OrganicRepost
+	}
+	if p.PaidAds != nil {
+		m["paidAds"] = p.PaidAds
+	}
+	if p.DurationDays != nil {
+		m["durationDays"] = p.DurationDays
 	}
 	return json.Marshal(m)
 }
@@ -1713,6 +1747,9 @@ type CampaignsUpdateParamsConfig struct {
 	// One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it
 	// too, so they earn per view and per referred customer. They get their referral link in that campaign.
 	ReferralCampaignID *string `json:"referralCampaignId"`
+	// What the business may do with the clips beyond the creator's own post. Creators see it before they join;
+	// joining accepts it. Absent: nothing beyond the post itself.
+	Rights *CampaignsUpdateParamsConfigRights `json:"rights"`
 	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
 	// Keep holdDays at least as long, so the earnings are still on hold then.
 	KeepUpDays *int64 `json:"keepUpDays"`
@@ -1778,6 +1815,9 @@ func (p CampaignsUpdateParamsConfig) MarshalJSON() ([]byte, error) {
 	}
 	if p.ReferralCampaignID != nil {
 		m["referralCampaignId"] = p.ReferralCampaignID
+	}
+	if p.Rights != nil {
+		m["rights"] = p.Rights
 	}
 	if p.KeepUpDays != nil {
 		m["keepUpDays"] = p.KeepUpDays
@@ -2019,6 +2059,34 @@ func (p CampaignsUpdateParamsConfigProduct) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m)
 }
 
+// CampaignsUpdateParamsConfigRights: What the business may do with the clips beyond the creator's own post.
+// Creators see it before they join; joining accepts it. Absent: nothing beyond the post itself
+type CampaignsUpdateParamsConfigRights struct {
+	// The business may repost the clip on its own channels, crediting the creator.
+	OrganicRepost *bool `json:"organicRepost"`
+	// The business may run the clip as a paid ad. The creator is then asked for an ad code for each verified
+	// clip (a TikTok Spark Ads code, a Meta partnership ad code): creator.publications.ad_code.set.
+	PaidAds *bool `json:"paidAds"`
+	// How long the rights last, counted from the day the clip is submitted; absent: for as long as the clip is
+	// online.
+	DurationDays *int64 `json:"durationDays"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsUpdateParamsConfigRights) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.OrganicRepost != nil {
+		m["organicRepost"] = p.OrganicRepost
+	}
+	if p.PaidAds != nil {
+		m["paidAds"] = p.PaidAds
+	}
+	if p.DurationDays != nil {
+		m["durationDays"] = p.DurationDays
+	}
+	return json.Marshal(m)
+}
+
 type CampaignsUpdateParamsConfigTiersItem struct {
 	// Required.
 	FromViews int64 `json:"fromViews"`
@@ -2150,6 +2218,11 @@ type ContentDraftPostMatch struct {
 	CheckedAt Time     `json:"checkedAt"`
 	Ok        bool     `json:"ok"`
 	Problems  []string `json:"problems"`
+	// The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are
+	// moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link
+	// to a page and not a video file; absent where the platform gives no pictures. One of: match, differ,
+	// unread.
+	Frames *string `json:"frames,omitempty"`
 }
 
 type ContentDraftRoundsItem struct {
@@ -2758,6 +2831,9 @@ type CreatorCampaignOfferTerms struct {
 	// One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it
 	// too, so they earn per view and per referred customer. They get their referral link in that campaign.
 	ReferralCampaignID *string `json:"referralCampaignId,omitempty"`
+	// What the business may do with the clips beyond the creator's own post. Creators see it before they join;
+	// joining accepts it. Absent: nothing beyond the post itself.
+	Rights *CreatorCampaignOfferTermsRights `json:"rights,omitempty"`
 	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
 	// Keep holdDays at least as long, so the earnings are still on hold then.
 	KeepUpDays *int64 `json:"keepUpDays,omitempty"`
@@ -2838,6 +2914,19 @@ type CreatorCampaignOfferTermsProduct struct {
 	Description    *string `json:"description,omitempty"`
 	TargetAudience *string `json:"targetAudience,omitempty"`
 	URL            *string `json:"url,omitempty"`
+}
+
+// CreatorCampaignOfferTermsRights: What the business may do with the clips beyond the creator's own post.
+// Creators see it before they join; joining accepts it. Absent: nothing beyond the post itself
+type CreatorCampaignOfferTermsRights struct {
+	// The business may repost the clip on its own channels, crediting the creator.
+	OrganicRepost bool `json:"organicRepost"`
+	// The business may run the clip as a paid ad. The creator is then asked for an ad code for each verified
+	// clip (a TikTok Spark Ads code, a Meta partnership ad code): creator.publications.ad_code.set.
+	PaidAds bool `json:"paidAds"`
+	// How long the rights last, counted from the day the clip is submitted; absent: for as long as the clip is
+	// online.
+	DurationDays *int64 `json:"durationDays,omitempty"`
 }
 
 type CreatorCampaignOfferTermsTiersItem struct {
@@ -3192,6 +3281,11 @@ type CreatorDraftPostMatch struct {
 	CheckedAt Time     `json:"checkedAt"`
 	Ok        bool     `json:"ok"`
 	Problems  []string `json:"problems"`
+	// The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are
+	// moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link
+	// to a page and not a video file; absent where the platform gives no pictures. One of: match, differ,
+	// unread.
+	Frames *string `json:"frames,omitempty"`
 }
 
 type CreatorDraftRoundsItem struct {
@@ -4065,6 +4159,9 @@ type CreatorProfile struct {
 type CreatorProfileAudience struct {
 	// Percent of the audience per country, five at most.
 	Countries map[string]int64 `json:"countries,omitempty"`
+	// Present when the figures were read from that platform's own analytics of the creator's connected account;
+	// absent: stated by the creator.
+	Verified *string `json:"verified,omitempty"`
 	// The largest age group. One of: 13-17, 18-24, 25-34, 35-44, 45+.
 	AgeGroup      *string `json:"ageGroup,omitempty"`
 	FemalePercent *int64  `json:"femalePercent,omitempty"`
@@ -4102,8 +4199,17 @@ type CreatorPublication struct {
 	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
 	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
 	SyncError    *string `json:"syncError,omitempty"`
-	CampaignName string  `json:"campaignName"`
-	Currency     string  `json:"currency"`
+	Angle        *string `json:"angle,omitempty"`
+	AdCode       *string `json:"adCode,omitempty"`
+	AdCodeAt     *Time   `json:"adCodeAt,omitempty"`
+	// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns
+	// nothing meanwhile.
+	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
+	CampaignName  string  `json:"campaignName"`
+	Currency      string  `json:"currency"`
+	// What the business may do with the clip beyond the creator's own post (the campaign's `config.rights`);
+	// null when the campaign asks for nothing.
+	Rights *CreatorPublicationRights `json:"rights,omitempty"`
 	// View counts over time, oldest first.
 	History []CreatorPublicationHistoryItem `json:"history"`
 }
@@ -4117,7 +4223,32 @@ type CreatorPublicationHistoryItem struct {
 	CollectedAt Time  `json:"collectedAt"`
 }
 
-type CreatorPublicationRow struct {
+// CreatorPublicationRights: What the business may do with the clip beyond the creator's own post (the
+// campaign's `config.rights`); null when the campaign asks for nothing
+type CreatorPublicationRights struct {
+	OrganicRepost bool `json:"organicRepost"`
+	PaidAds       bool `json:"paidAds"`
+	// When the rights end; null: for as long as the clip is online.
+	Until   *Time `json:"until,omitempty"`
+	Expired bool  `json:"expired"`
+	// Whether the creator has given the ad code.
+	AdCode bool `json:"adCode"`
+}
+
+// CreatorPublicationsAdCodeSetParams: the input of creator.publications.ad_code.set.
+type CreatorPublicationsAdCodeSetParams struct {
+	// The code exactly as the platform shows it; null withdraws it.
+	Code Nullable[string] `json:"code"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CreatorPublicationsAdCodeSetParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["code"] = p.Code
+	return json.Marshal(m)
+}
+
+type CreatorPublicationsAdCodeSetResult struct {
 	ID              string  `json:"id"`
 	ParticipationID string  `json:"participationId"`
 	CampaignID      string  `json:"campaignId"`
@@ -4139,6 +4270,12 @@ type CreatorPublicationRow struct {
 	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
 	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
 	SyncError    *string `json:"syncError,omitempty"`
+	Angle        *string `json:"angle,omitempty"`
+	AdCode       *string `json:"adCode,omitempty"`
+	AdCodeAt     *Time   `json:"adCodeAt,omitempty"`
+	// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns
+	// nothing meanwhile.
+	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
 }
 
 // CreatorPublicationsListParams: the input of creator.publications.list.
@@ -4183,6 +4320,8 @@ type CreatorPublicationsSubmitParams struct {
 	Description *string `json:"description"`
 	// A link that supports the submission, such as an analytics screenshot.
 	EvidenceURL *string `json:"evidenceUrl"`
+	// Which of the brief's `angles` the clip takes; must be one of them when the brief lists any.
+	Angle *string `json:"angle"`
 	// The approved draft this clip was made from. Required when the campaign approves every publication first,
 	// or the creator's first one (422 says so).
 	DraftID *string `json:"draftId"`
@@ -4200,10 +4339,43 @@ func (p CreatorPublicationsSubmitParams) MarshalJSON() ([]byte, error) {
 	if p.EvidenceURL != nil {
 		m["evidenceUrl"] = p.EvidenceURL
 	}
+	if p.Angle != nil {
+		m["angle"] = p.Angle
+	}
 	if p.DraftID != nil {
 		m["draftId"] = p.DraftID
 	}
 	return json.Marshal(m)
+}
+
+type CreatorPublicationsSubmitResult struct {
+	ID              string  `json:"id"`
+	ParticipationID string  `json:"participationId"`
+	CampaignID      string  `json:"campaignId"`
+	CreatorID       string  `json:"creatorId"`
+	SocialAccountID *string `json:"socialAccountId,omitempty"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform      string  `json:"platform"`
+	URL           string  `json:"url"`
+	NormalizedURL string  `json:"normalizedUrl"`
+	Description   *string `json:"description,omitempty"`
+	EvidenceURL   *string `json:"evidenceUrl,omitempty"`
+	// One of: submitted, pending_verification, verified, rejected, restricted, removed, unavailable.
+	Status     string  `json:"status"`
+	ReviewNote *string `json:"reviewNote,omitempty"`
+	Views      int64   `json:"views"`
+	// Gross amount this publication has put into the earnings ledger so far.
+	SettledCents int64   `json:"settledCents"`
+	SubmittedAt  Time    `json:"submittedAt"`
+	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError    *string `json:"syncError,omitempty"`
+	Angle        *string `json:"angle,omitempty"`
+	AdCode       *string `json:"adCode,omitempty"`
+	AdCodeAt     *Time   `json:"adCodeAt,omitempty"`
+	// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns
+	// nothing meanwhile.
+	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
 }
 
 // CreatorPublicationsUpdateParams: the input of creator.publications.update.
@@ -4222,6 +4394,36 @@ func (p CreatorPublicationsUpdateParams) MarshalJSON() ([]byte, error) {
 		m["evidenceUrl"] = p.EvidenceURL
 	}
 	return json.Marshal(m)
+}
+
+type CreatorPublicationsUpdateResult struct {
+	ID              string  `json:"id"`
+	ParticipationID string  `json:"participationId"`
+	CampaignID      string  `json:"campaignId"`
+	CreatorID       string  `json:"creatorId"`
+	SocialAccountID *string `json:"socialAccountId,omitempty"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform      string  `json:"platform"`
+	URL           string  `json:"url"`
+	NormalizedURL string  `json:"normalizedUrl"`
+	Description   *string `json:"description,omitempty"`
+	EvidenceURL   *string `json:"evidenceUrl,omitempty"`
+	// One of: submitted, pending_verification, verified, rejected, restricted, removed, unavailable.
+	Status     string  `json:"status"`
+	ReviewNote *string `json:"reviewNote,omitempty"`
+	Views      int64   `json:"views"`
+	// Gross amount this publication has put into the earnings ledger so far.
+	SettledCents int64   `json:"settledCents"`
+	SubmittedAt  Time    `json:"submittedAt"`
+	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError    *string `json:"syncError,omitempty"`
+	Angle        *string `json:"angle,omitempty"`
+	AdCode       *string `json:"adCode,omitempty"`
+	AdCodeAt     *Time   `json:"adCodeAt,omitempty"`
+	// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns
+	// nothing meanwhile.
+	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
 }
 
 // CreatorRating: From visible reviews
@@ -4644,6 +4846,9 @@ type CreatorSearchResult struct {
 type CreatorSearchResultAudience struct {
 	// Percent of the audience per country, five at most.
 	Countries map[string]int64 `json:"countries,omitempty"`
+	// Present when the figures were read from that platform's own analytics of the creator's connected account;
+	// absent: stated by the creator.
+	Verified *string `json:"verified,omitempty"`
 	// The largest age group. One of: 13-17, 18-24, 25-34, 35-44, 45+.
 	AgeGroup      *string `json:"ageGroup,omitempty"`
 	FemalePercent *int64  `json:"femalePercent,omitempty"`
@@ -5217,11 +5422,14 @@ type FavoritesRemoveResult struct {
 }
 
 type Invitation struct {
-	ID            string  `json:"id"`
-	CampaignID    string  `json:"campaignId"`
-	Token         string  `json:"token"`
-	CreatorID     *string `json:"creatorId,omitempty"`
-	Email         *string `json:"email,omitempty"`
+	ID         string  `json:"id"`
+	CampaignID string  `json:"campaignId"`
+	Token      string  `json:"token"`
+	CreatorID  *string `json:"creatorId,omitempty"`
+	Email      *string `json:"email,omitempty"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform      *string `json:"platform,omitempty"`
+	Handle        *string `json:"handle,omitempty"`
 	Message       *string `json:"message,omitempty"`
 	FollowUpDays  []int64 `json:"followUpDays"`
 	FollowUpsSent int64   `json:"followUpsSent"`
@@ -5265,7 +5473,7 @@ func (p InvitationsCreateParams) MarshalJSON() ([]byte, error) {
 }
 
 type InvitationsCreateParamsTarget struct {
-	// Required. One of: creators, email, emails, list, campaign, open.
+	// Required. One of: creators, email, emails, list, campaign, handles, open.
 	Kind       string   `json:"kind"`
 	CreatorIDs []string `json:"creatorIds"`
 	Email      *string  `json:"email"`
@@ -5276,7 +5484,8 @@ type InvitationsCreateParamsTarget struct {
 	// Only creators whose verified clips there have at least this many views in total.
 	MinViews *int64 `json:"minViews"`
 	// Only the best this many, by views.
-	Limit *int64 `json:"limit"`
+	Limit   *int64                                     `json:"limit"`
+	Handles []InvitationsCreateParamsTargetHandlesItem `json:"handles"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -5304,6 +5513,24 @@ func (p InvitationsCreateParamsTarget) MarshalJSON() ([]byte, error) {
 	if p.Limit != nil {
 		m["limit"] = p.Limit
 	}
+	if p.Handles != nil {
+		m["handles"] = p.Handles
+	}
+	return json.Marshal(m)
+}
+
+type InvitationsCreateParamsTargetHandlesItem struct {
+	// Required. One of: tiktok, instagram, youtube, facebook, x.
+	Platform string `json:"platform"`
+	// Required. @handle, handle or the profile's address.
+	Handle string `json:"handle"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p InvitationsCreateParamsTargetHandlesItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["platform"] = p.Platform
+	m["handle"] = p.Handle
 	return json.Marshal(m)
 }
 
@@ -5931,10 +6158,34 @@ type Organization struct {
 	VerifiedAt         *Time                         `json:"verifiedAt,omitempty"`
 	SuspendedAt        *Time                         `json:"suspendedAt,omitempty"`
 	CreatedAt          Time                          `json:"createdAt"`
+	// Whether the organization has saved its own Anthropic API key (organization.ai_key.set); the key itself is
+	// never returned.
+	AiKeySet bool `json:"aiKeySet"`
 	// One of: owner, admin, campaign_manager, recruiter, analyst, finance, viewer.
 	Role string `json:"role"`
 	// From public reviews by creators; null without any.
 	Rating *OrganizationRating `json:"rating,omitempty"`
+}
+
+type OrganizationAiKeyRemoveResult struct {
+	Configured bool `json:"configured"`
+}
+
+// OrganizationAiKeySetParams: the input of organization.ai_key.set.
+type OrganizationAiKeySetParams struct {
+	// Required. An Anthropic API key (sk-ant-...), from console.anthropic.com.
+	APIKey string `json:"apiKey"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationAiKeySetParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["apiKey"] = p.APIKey
+	return json.Marshal(m)
+}
+
+type OrganizationAiKeySetResult struct {
+	Configured bool `json:"configured"`
 }
 
 // OrganizationCampaignDefaultsUpdateParams: the input of organization.campaign_defaults.update.
@@ -7081,6 +7332,9 @@ type PublicCampaignTerms struct {
 	// One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it
 	// too, so they earn per view and per referred customer. They get their referral link in that campaign.
 	ReferralCampaignID *string `json:"referralCampaignId,omitempty"`
+	// What the business may do with the clips beyond the creator's own post. Creators see it before they join;
+	// joining accepts it. Absent: nothing beyond the post itself.
+	Rights *PublicCampaignTermsRights `json:"rights,omitempty"`
 	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
 	// Keep holdDays at least as long, so the earnings are still on hold then.
 	KeepUpDays *int64 `json:"keepUpDays,omitempty"`
@@ -7160,6 +7414,19 @@ type PublicCampaignTermsProduct struct {
 	Description    *string `json:"description,omitempty"`
 	TargetAudience *string `json:"targetAudience,omitempty"`
 	URL            *string `json:"url,omitempty"`
+}
+
+// PublicCampaignTermsRights: What the business may do with the clips beyond the creator's own post. Creators
+// see it before they join; joining accepts it. Absent: nothing beyond the post itself
+type PublicCampaignTermsRights struct {
+	// The business may repost the clip on its own channels, crediting the creator.
+	OrganicRepost bool `json:"organicRepost"`
+	// The business may run the clip as a paid ad. The creator is then asked for an ad code for each verified
+	// clip (a TikTok Spark Ads code, a Meta partnership ad code): creator.publications.ad_code.set.
+	PaidAds bool `json:"paidAds"`
+	// How long the rights last, counted from the day the clip is submitted; absent: for as long as the clip is
+	// online.
+	DurationDays *int64 `json:"durationDays,omitempty"`
 }
 
 type PublicCampaignTermsTiersItem struct {
@@ -7351,6 +7618,9 @@ type PublicCreator struct {
 type PublicCreatorAudience struct {
 	// Percent of the audience per country, five at most.
 	Countries map[string]int64 `json:"countries,omitempty"`
+	// Present when the figures were read from that platform's own analytics of the creator's connected account;
+	// absent: stated by the creator.
+	Verified *string `json:"verified,omitempty"`
 	// The largest age group. One of: 13-17, 18-24, 25-34, 35-44, 45+.
 	AgeGroup      *string `json:"ageGroup,omitempty"`
 	FemalePercent *int64  `json:"femalePercent,omitempty"`
@@ -7518,7 +7788,7 @@ type PublicReview struct {
 	AuthorPath string `json:"authorPath"`
 }
 
-type Publication struct {
+type PublicationDetail struct {
 	ID              string  `json:"id"`
 	ParticipationID string  `json:"participationId"`
 	CampaignID      string  `json:"campaignId"`
@@ -7539,33 +7809,21 @@ type Publication struct {
 	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
 	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
 	SyncError    *string `json:"syncError,omitempty"`
-}
-
-type PublicationDetail struct {
-	ID              string  `json:"id"`
-	ParticipationID string  `json:"participationId"`
-	CampaignID      string  `json:"campaignId"`
-	CreatorID       string  `json:"creatorId"`
-	SocialAccountID *string `json:"socialAccountId,omitempty"`
-	// One of: tiktok, instagram, youtube, facebook, x.
-	Platform      string  `json:"platform"`
-	URL           string  `json:"url"`
-	NormalizedURL string  `json:"normalizedUrl"`
-	Description   *string `json:"description,omitempty"`
-	EvidenceURL   *string `json:"evidenceUrl,omitempty"`
-	// One of: submitted, pending_verification, verified, rejected, restricted, removed, unavailable.
-	Status       string                         `json:"status"`
-	ReviewNote   *string                        `json:"reviewNote,omitempty"`
-	Views        int64                          `json:"views"`
-	SettledCents int64                          `json:"settledCents"`
-	SubmittedAt  Time                           `json:"submittedAt"`
-	VerifiedAt   *Time                          `json:"verifiedAt,omitempty"`
-	LastSyncedAt *Time                          `json:"lastSyncedAt,omitempty"`
-	SyncError    *string                        `json:"syncError,omitempty"`
-	CampaignName string                         `json:"campaignName"`
-	Currency     string                         `json:"currency"`
-	History      []PublicationDetailHistoryItem `json:"history"`
-	Daily        []PublicationDetailDailyItem   `json:"daily"`
+	// Which of the brief's angles the clip takes, when the creator said.
+	Angle *string `json:"angle,omitempty"`
+	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
+	// code), in a campaign whose `config.rights.paidAds` is on.
+	AdCode   *string `json:"adCode,omitempty"`
+	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// The earlier publication this is the same video as (by the same creator on another account, or by another
+	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
+	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
+	// pictures of the video (YouTube).
+	DuplicateOfID *string                        `json:"duplicateOfId,omitempty"`
+	CampaignName  string                         `json:"campaignName"`
+	Currency      string                         `json:"currency"`
+	History       []PublicationDetailHistoryItem `json:"history"`
+	Daily         []PublicationDetailDailyItem   `json:"daily"`
 }
 
 type PublicationDetailDailyItem struct {
@@ -7594,19 +7852,50 @@ type PublicationWithCreator struct {
 	Description   *string `json:"description,omitempty"`
 	EvidenceURL   *string `json:"evidenceUrl,omitempty"`
 	// One of: submitted, pending_verification, verified, rejected, restricted, removed, unavailable.
-	Status          string  `json:"status"`
-	ReviewNote      *string `json:"reviewNote,omitempty"`
-	Views           int64   `json:"views"`
-	SettledCents    int64   `json:"settledCents"`
-	SubmittedAt     Time    `json:"submittedAt"`
-	VerifiedAt      *Time   `json:"verifiedAt,omitempty"`
-	LastSyncedAt    *Time   `json:"lastSyncedAt,omitempty"`
-	SyncError       *string `json:"syncError,omitempty"`
+	Status       string  `json:"status"`
+	ReviewNote   *string `json:"reviewNote,omitempty"`
+	Views        int64   `json:"views"`
+	SettledCents int64   `json:"settledCents"`
+	SubmittedAt  Time    `json:"submittedAt"`
+	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError    *string `json:"syncError,omitempty"`
+	// Which of the brief's angles the clip takes, when the creator said.
+	Angle *string `json:"angle,omitempty"`
+	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
+	// code), in a campaign whose `config.rights.paidAds` is on.
+	AdCode   *string `json:"adCode,omitempty"`
+	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// The earlier publication this is the same video as (by the same creator on another account, or by another
+	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
+	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
+	// pictures of the video (YouTube).
+	DuplicateOfID   *string `json:"duplicateOfId,omitempty"`
 	CreatorName     string  `json:"creatorName"`
 	CreatorUsername string  `json:"creatorUsername"`
 	AccountHandle   *string `json:"accountHandle,omitempty"`
 	// In the library listing.
 	CampaignName *string `json:"campaignName,omitempty"`
+	// In the library listing: the currency of `settledCents`.
+	Currency *string `json:"currency,omitempty"`
+	// In the library listing: the file of the approved draft the clip was made from, the clean copy to download;
+	// null when the campaign did not review drafts.
+	DownloadURL *string `json:"downloadUrl,omitempty"`
+	// In the library listing: what the organization may do with the clip under the campaign's `config.rights`;
+	// null when the campaign asks for nothing.
+	Rights *PublicationWithCreatorRights `json:"rights,omitempty"`
+}
+
+// PublicationWithCreatorRights: In the library listing: what the organization may do with the clip under the
+// campaign's `config.rights`; null when the campaign asks for nothing
+type PublicationWithCreatorRights struct {
+	OrganicRepost bool `json:"organicRepost"`
+	PaidAds       bool `json:"paidAds"`
+	// When the rights end; null: for as long as the clip is online.
+	Until   *Time `json:"until,omitempty"`
+	Expired bool  `json:"expired"`
+	// Whether the creator has given the ad code (the code itself is `adCode`).
+	AdCode bool `json:"adCode"`
 }
 
 // PublicationsListParams: the input of publications.list.
@@ -7619,6 +7908,10 @@ type PublicationsListParams struct {
 	Status string `json:"-"`
 	// One of: tiktok, instagram, youtube, facebook, x.
 	Platform string `json:"-"`
+	// Library only: one creator's clips.
+	CreatorID string `json:"-"`
+	// Library only: clips that take this one of the brief's angles.
+	Angle    string `json:"-"`
 	MinViews int64  `json:"-"`
 	// Library only; newest when absent. One of: newest, views.
 	Sort string `json:"-"`
@@ -7640,6 +7933,12 @@ func (p *PublicationsListParams) query() url.Values {
 	}
 	if p.Platform != "" {
 		q.Set("platform", p.Platform)
+	}
+	if p.CreatorID != "" {
+		q.Set("creatorId", p.CreatorID)
+	}
+	if p.Angle != "" {
+		q.Set("angle", p.Angle)
 	}
 	if p.MinViews != 0 {
 		q.Set("minViews", strconv.FormatInt(p.MinViews, 10))
@@ -7690,6 +7989,40 @@ func (p PublicationsReviewParams) MarshalJSON() ([]byte, error) {
 		m["note"] = p.Note
 	}
 	return json.Marshal(m)
+}
+
+type PublicationsReviewResult struct {
+	ID              string  `json:"id"`
+	ParticipationID string  `json:"participationId"`
+	CampaignID      string  `json:"campaignId"`
+	CreatorID       string  `json:"creatorId"`
+	SocialAccountID *string `json:"socialAccountId,omitempty"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform      string  `json:"platform"`
+	URL           string  `json:"url"`
+	NormalizedURL string  `json:"normalizedUrl"`
+	Description   *string `json:"description,omitempty"`
+	EvidenceURL   *string `json:"evidenceUrl,omitempty"`
+	// One of: submitted, pending_verification, verified, rejected, restricted, removed, unavailable.
+	Status       string  `json:"status"`
+	ReviewNote   *string `json:"reviewNote,omitempty"`
+	Views        int64   `json:"views"`
+	SettledCents int64   `json:"settledCents"`
+	SubmittedAt  Time    `json:"submittedAt"`
+	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError    *string `json:"syncError,omitempty"`
+	// Which of the brief's angles the clip takes, when the creator said.
+	Angle *string `json:"angle,omitempty"`
+	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
+	// code), in a campaign whose `config.rights.paidAds` is on.
+	AdCode   *string `json:"adCode,omitempty"`
+	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// The earlier publication this is the same video as (by the same creator on another account, or by another
+	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
+	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
+	// pictures of the video (YouTube).
+	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
 }
 
 // RepliesCreateParams: the input of replies.create.
@@ -8025,6 +8358,40 @@ func (p SandboxPublicationsSetViewsParams) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m)
 }
 
+type SandboxPublicationsSetViewsResult struct {
+	ID              string  `json:"id"`
+	ParticipationID string  `json:"participationId"`
+	CampaignID      string  `json:"campaignId"`
+	CreatorID       string  `json:"creatorId"`
+	SocialAccountID *string `json:"socialAccountId,omitempty"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform      string  `json:"platform"`
+	URL           string  `json:"url"`
+	NormalizedURL string  `json:"normalizedUrl"`
+	Description   *string `json:"description,omitempty"`
+	EvidenceURL   *string `json:"evidenceUrl,omitempty"`
+	// One of: submitted, pending_verification, verified, rejected, restricted, removed, unavailable.
+	Status       string  `json:"status"`
+	ReviewNote   *string `json:"reviewNote,omitempty"`
+	Views        int64   `json:"views"`
+	SettledCents int64   `json:"settledCents"`
+	SubmittedAt  Time    `json:"submittedAt"`
+	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError    *string `json:"syncError,omitempty"`
+	// Which of the brief's angles the clip takes, when the creator said.
+	Angle *string `json:"angle,omitempty"`
+	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
+	// code), in a campaign whose `config.rights.paidAds` is on.
+	AdCode   *string `json:"adCode,omitempty"`
+	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// The earlier publication this is the same video as (by the same creator on another account, or by another
+	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
+	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
+	// pictures of the video (YouTube).
+	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
+}
+
 // SandboxPublicationsSubmitParams: the input of sandbox.publications.submit.
 type SandboxPublicationsSubmitParams struct {
 	// Required.
@@ -8053,6 +8420,40 @@ func (p SandboxPublicationsSubmitParams) MarshalJSON() ([]byte, error) {
 		m["draftId"] = p.DraftID
 	}
 	return json.Marshal(m)
+}
+
+type SandboxPublicationsSubmitResult struct {
+	ID              string  `json:"id"`
+	ParticipationID string  `json:"participationId"`
+	CampaignID      string  `json:"campaignId"`
+	CreatorID       string  `json:"creatorId"`
+	SocialAccountID *string `json:"socialAccountId,omitempty"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform      string  `json:"platform"`
+	URL           string  `json:"url"`
+	NormalizedURL string  `json:"normalizedUrl"`
+	Description   *string `json:"description,omitempty"`
+	EvidenceURL   *string `json:"evidenceUrl,omitempty"`
+	// One of: submitted, pending_verification, verified, rejected, restricted, removed, unavailable.
+	Status       string  `json:"status"`
+	ReviewNote   *string `json:"reviewNote,omitempty"`
+	Views        int64   `json:"views"`
+	SettledCents int64   `json:"settledCents"`
+	SubmittedAt  Time    `json:"submittedAt"`
+	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError    *string `json:"syncError,omitempty"`
+	// Which of the brief's angles the clip takes, when the creator said.
+	Angle *string `json:"angle,omitempty"`
+	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
+	// code), in a campaign whose `config.rights.paidAds` is on.
+	AdCode   *string `json:"adCode,omitempty"`
+	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// The earlier publication this is the same video as (by the same creator on another account, or by another
+	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
+	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
+	// pictures of the video (YouTube).
+	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
 }
 
 // SavedAnswersCreateParams: the input of saved_answers.create.
