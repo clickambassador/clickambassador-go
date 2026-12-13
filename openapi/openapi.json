@@ -62,6 +62,9 @@
       "name": "invitations"
     },
     {
+      "name": "invoices"
+    },
+    {
       "name": "ledger"
     },
     {
@@ -138,6 +141,9 @@
     },
     {
       "name": "rules"
+    },
+    {
+      "name": "sandbox"
     },
     {
       "name": "saved_answers"
@@ -378,6 +384,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "sandbox": {
+                    "description": "Make it a sandbox, for good: it funds campaigns with test money, its campaigns never reach the marketplace or real creators, and the sandbox.* operations act for test creators (join, send drafts, post clips with any number of views). Nothing in it is ever charged or paid out",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1163,6 +1173,12 @@
                                 "minimum": 0,
                                 "maximum": 10
                               },
+                              "sampleFeeCents": {
+                                "description": "Paid once to each creator, from the budget, when their first draft is approved (or, with `audition`, when their application is): pay for the sample itself, whatever the clip later earns",
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "slaHours": {
                                 "description": "A draft unanswered this long is approved by itself, so creators are not left waiting; absent means it waits",
                                 "type": "integer",
@@ -1175,7 +1191,7 @@
                             "default": {
                               "mode": "escrow"
                             },
-                            "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives. Creators see the mode and the money available",
+                            "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get shows it). Creators see the mode and the money available",
                             "oneOf": [
                               {
                                 "type": "object",
@@ -1201,17 +1217,57 @@
                                     "exclusiveMinimum": 0,
                                     "maximum": 9007199254740991,
                                     "description": "What must be paid in before publishing, in cents; at least the most one publication can earn"
+                                  },
+                                  "autoTopUp": {
+                                    "description": "Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for lack of money. Needs one payment by card through campaigns.fund first",
+                                    "type": "object",
+                                    "properties": {
+                                      "belowCents": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "description": "Charge when less than this is left in the budget"
+                                      },
+                                      "amountCents": {
+                                        "type": "integer",
+                                        "minimum": 100,
+                                        "maximum": 9007199254740991,
+                                        "description": "What each charge adds, in cents"
+                                      }
+                                    },
+                                    "required": [
+                                      "belowCents",
+                                      "amountCents"
+                                    ]
                                   }
                                 },
                                 "required": [
                                   "mode",
                                   "minFloatCents"
                                 ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "const": "postpaid"
+                                  }
+                                },
+                                "required": [
+                                  "mode"
+                                ]
                               }
                             ]
                           },
                           "maxSpendPerDayCents": {
                             "description": "The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is credited on later days",
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "maxSpendPerWeekCents": {
+                            "description": "The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is earned beyond it is credited in later weeks",
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 9007199254740991
@@ -1263,6 +1319,50 @@
                               "exclusiveMinimum": 0,
                               "maximum": 9007199254740991
                             }
+                          },
+                          "cpmCentsByCountry": {
+                            "description": "A different base rate by the creator's country (the country on their profile, not where the viewers are: platforms do not report that), like {\"US\": 500}. Wins over cpmCentsByPlatform",
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{2}$"
+                            },
+                            "additionalProperties": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "budgetShareByPlatform": {
+                            "description": "The most of the budget, in percent, that publications on a platform may earn, like {\"tiktok\": 60, \"youtube\": 40}; platforms not listed have no limit of their own",
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "tiktok",
+                                "instagram",
+                                "youtube",
+                                "facebook",
+                                "x"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            }
+                          },
+                          "referralCampaignId": {
+                            "description": "One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it too, so they earn per view and per referred customer. They get their referral link in that campaign",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "keepUpDays": {
+                            "description": "A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned. Keep holdDays at least as long, so the earnings are still on hold then",
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
                           },
                           "viewWindowDays": {
                             "description": "Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count while the campaign runs",
@@ -1344,6 +1444,37 @@
                               }
                             ],
                             "holdDays": 7
+                          },
+                          {
+                            "cpmCents": 300,
+                            "cpmCentsByPlatform": {
+                              "youtube": 500
+                            },
+                            "cpmCentsByCountry": {
+                              "US": 600
+                            },
+                            "budgetShareByPlatform": {
+                              "tiktok": 60
+                            },
+                            "viewWindowDays": 30,
+                            "keepUpDays": 7,
+                            "holdDays": 7,
+                            "funding": {
+                              "mode": "rolling",
+                              "minFloatCents": 50000,
+                              "autoTopUp": {
+                                "belowCents": 20000,
+                                "amountCents": 100000
+                              }
+                            },
+                            "maxSpendPerDayCents": 20000,
+                            "maxSpendPerWeekCents": 100000,
+                            "approval": {
+                              "content": "first_post",
+                              "maxRevisions": 2,
+                              "slaHours": 48,
+                              "sampleFeeCents": 2500
+                            }
                           }
                         ]
                       },
@@ -1541,7 +1672,7 @@
                             "default": {
                               "mode": "escrow"
                             },
-                            "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives. Creators see the mode and the money available",
+                            "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get shows it). Creators see the mode and the money available",
                             "oneOf": [
                               {
                                 "type": "object",
@@ -1567,17 +1698,57 @@
                                     "exclusiveMinimum": 0,
                                     "maximum": 9007199254740991,
                                     "description": "What must be paid in before publishing, in cents; at least the most one publication can earn"
+                                  },
+                                  "autoTopUp": {
+                                    "description": "Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for lack of money. Needs one payment by card through campaigns.fund first",
+                                    "type": "object",
+                                    "properties": {
+                                      "belowCents": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "description": "Charge when less than this is left in the budget"
+                                      },
+                                      "amountCents": {
+                                        "type": "integer",
+                                        "minimum": 100,
+                                        "maximum": 9007199254740991,
+                                        "description": "What each charge adds, in cents"
+                                      }
+                                    },
+                                    "required": [
+                                      "belowCents",
+                                      "amountCents"
+                                    ]
                                   }
                                 },
                                 "required": [
                                   "mode",
                                   "minFloatCents"
                                 ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "const": "postpaid"
+                                  }
+                                },
+                                "required": [
+                                  "mode"
+                                ]
                               }
                             ]
                           },
                           "maxSpendPerDayCents": {
                             "description": "The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is credited on later days",
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "maxSpendPerWeekCents": {
+                            "description": "The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is earned beyond it is credited in later weeks",
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 9007199254740991
@@ -1735,6 +1906,28 @@
                         "type": "string",
                         "minLength": 1
                       },
+                      "minSeconds": {
+                        "description": "Shortest clip accepted, in seconds; drafts are checked against it",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3600
+                      },
+                      "maxSeconds": {
+                        "description": "Longest clip accepted, in seconds; drafts are checked against it",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3600
+                      },
+                      "aspectRatio": {
+                        "description": "The frame a clip must have; drafts are checked against it",
+                        "type": "string",
+                        "enum": [
+                          "9:16",
+                          "16:9",
+                          "1:1",
+                          "4:5"
+                        ]
+                      },
                       "editingRequirements": {
                         "description": "Captions, format, watermark and similar rules",
                         "type": "string",
@@ -1787,7 +1980,17 @@
                         "hashtags": [
                           "#acme"
                         ],
+                        "angles": [
+                          "Before and after",
+                          "A day with it"
+                        ],
+                        "prohibitedClaims": [
+                          "Guaranteed results"
+                        ],
                         "lengthGuidance": "15 to 45 seconds",
+                        "minSeconds": 15,
+                        "maxSeconds": 45,
+                        "aspectRatio": "9:16",
                         "disclosure": "#ad",
                         "exampleUrls": [
                           "https://www.tiktok.com/@acme/video/1"
@@ -2265,6 +2468,12 @@
                                 "minimum": 0,
                                 "maximum": 10
                               },
+                              "sampleFeeCents": {
+                                "description": "Paid once to each creator, from the budget, when their first draft is approved (or, with `audition`, when their application is): pay for the sample itself, whatever the clip later earns",
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "slaHours": {
                                 "description": "A draft unanswered this long is approved by itself, so creators are not left waiting; absent means it waits",
                                 "type": "integer",
@@ -2277,7 +2486,7 @@
                             "default": {
                               "mode": "escrow"
                             },
-                            "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives. Creators see the mode and the money available",
+                            "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get shows it). Creators see the mode and the money available",
                             "oneOf": [
                               {
                                 "type": "object",
@@ -2303,17 +2512,57 @@
                                     "exclusiveMinimum": 0,
                                     "maximum": 9007199254740991,
                                     "description": "What must be paid in before publishing, in cents; at least the most one publication can earn"
+                                  },
+                                  "autoTopUp": {
+                                    "description": "Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for lack of money. Needs one payment by card through campaigns.fund first",
+                                    "type": "object",
+                                    "properties": {
+                                      "belowCents": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "description": "Charge when less than this is left in the budget"
+                                      },
+                                      "amountCents": {
+                                        "type": "integer",
+                                        "minimum": 100,
+                                        "maximum": 9007199254740991,
+                                        "description": "What each charge adds, in cents"
+                                      }
+                                    },
+                                    "required": [
+                                      "belowCents",
+                                      "amountCents"
+                                    ]
                                   }
                                 },
                                 "required": [
                                   "mode",
                                   "minFloatCents"
                                 ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "const": "postpaid"
+                                  }
+                                },
+                                "required": [
+                                  "mode"
+                                ]
                               }
                             ]
                           },
                           "maxSpendPerDayCents": {
                             "description": "The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is credited on later days",
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "maxSpendPerWeekCents": {
+                            "description": "The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is earned beyond it is credited in later weeks",
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 9007199254740991
@@ -2365,6 +2614,50 @@
                               "exclusiveMinimum": 0,
                               "maximum": 9007199254740991
                             }
+                          },
+                          "cpmCentsByCountry": {
+                            "description": "A different base rate by the creator's country (the country on their profile, not where the viewers are: platforms do not report that), like {\"US\": 500}. Wins over cpmCentsByPlatform",
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{2}$"
+                            },
+                            "additionalProperties": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "budgetShareByPlatform": {
+                            "description": "The most of the budget, in percent, that publications on a platform may earn, like {\"tiktok\": 60, \"youtube\": 40}; platforms not listed have no limit of their own",
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "tiktok",
+                                "instagram",
+                                "youtube",
+                                "facebook",
+                                "x"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            }
+                          },
+                          "referralCampaignId": {
+                            "description": "One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it too, so they earn per view and per referred customer. They get their referral link in that campaign",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "keepUpDays": {
+                            "description": "A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned. Keep holdDays at least as long, so the earnings are still on hold then",
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
                           },
                           "viewWindowDays": {
                             "description": "Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count while the campaign runs",
@@ -2446,6 +2739,37 @@
                               }
                             ],
                             "holdDays": 7
+                          },
+                          {
+                            "cpmCents": 300,
+                            "cpmCentsByPlatform": {
+                              "youtube": 500
+                            },
+                            "cpmCentsByCountry": {
+                              "US": 600
+                            },
+                            "budgetShareByPlatform": {
+                              "tiktok": 60
+                            },
+                            "viewWindowDays": 30,
+                            "keepUpDays": 7,
+                            "holdDays": 7,
+                            "funding": {
+                              "mode": "rolling",
+                              "minFloatCents": 50000,
+                              "autoTopUp": {
+                                "belowCents": 20000,
+                                "amountCents": 100000
+                              }
+                            },
+                            "maxSpendPerDayCents": 20000,
+                            "maxSpendPerWeekCents": 100000,
+                            "approval": {
+                              "content": "first_post",
+                              "maxRevisions": 2,
+                              "slaHours": 48,
+                              "sampleFeeCents": 2500
+                            }
                           }
                         ]
                       },
@@ -2643,7 +2967,7 @@
                             "default": {
                               "mode": "escrow"
                             },
-                            "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives. Creators see the mode and the money available",
+                            "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get shows it). Creators see the mode and the money available",
                             "oneOf": [
                               {
                                 "type": "object",
@@ -2669,17 +2993,57 @@
                                     "exclusiveMinimum": 0,
                                     "maximum": 9007199254740991,
                                     "description": "What must be paid in before publishing, in cents; at least the most one publication can earn"
+                                  },
+                                  "autoTopUp": {
+                                    "description": "Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for lack of money. Needs one payment by card through campaigns.fund first",
+                                    "type": "object",
+                                    "properties": {
+                                      "belowCents": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "description": "Charge when less than this is left in the budget"
+                                      },
+                                      "amountCents": {
+                                        "type": "integer",
+                                        "minimum": 100,
+                                        "maximum": 9007199254740991,
+                                        "description": "What each charge adds, in cents"
+                                      }
+                                    },
+                                    "required": [
+                                      "belowCents",
+                                      "amountCents"
+                                    ]
                                   }
                                 },
                                 "required": [
                                   "mode",
                                   "minFloatCents"
                                 ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string",
+                                    "const": "postpaid"
+                                  }
+                                },
+                                "required": [
+                                  "mode"
+                                ]
                               }
                             ]
                           },
                           "maxSpendPerDayCents": {
                             "description": "The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is credited on later days",
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "maxSpendPerWeekCents": {
+                            "description": "The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is earned beyond it is credited in later weeks",
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 9007199254740991
@@ -2837,6 +3201,28 @@
                         "type": "string",
                         "minLength": 1
                       },
+                      "minSeconds": {
+                        "description": "Shortest clip accepted, in seconds; drafts are checked against it",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3600
+                      },
+                      "maxSeconds": {
+                        "description": "Longest clip accepted, in seconds; drafts are checked against it",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3600
+                      },
+                      "aspectRatio": {
+                        "description": "The frame a clip must have; drafts are checked against it",
+                        "type": "string",
+                        "enum": [
+                          "9:16",
+                          "16:9",
+                          "1:1",
+                          "4:5"
+                        ]
+                      },
                       "editingRequirements": {
                         "description": "Captions, format, watermark and similar rules",
                         "type": "string",
@@ -2889,7 +3275,17 @@
                         "hashtags": [
                           "#acme"
                         ],
+                        "angles": [
+                          "Before and after",
+                          "A day with it"
+                        ],
+                        "prohibitedClaims": [
+                          "Guaranteed results"
+                        ],
                         "lengthGuidance": "15 to 45 seconds",
+                        "minSeconds": 15,
+                        "maxSeconds": 45,
+                        "aspectRatio": "9:16",
                         "disclosure": "#ad",
                         "exampleUrls": [
                           "https://www.tiktok.com/@acme/video/1"
@@ -5864,7 +6260,7 @@
       "post": {
         "operationId": "invitations.create",
         "summary": "Invite creators, an email address, or create an open link",
-        "description": "Invites up to 500 creators by id (each is notified), one email address (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.",
+        "description": "Also in bulk: a list of email addresses, one of the organization's creator lists, or the creators of another of its campaigns (`target.kind` emails, list, campaign). With `followUpDays` an unanswered invitation is sent again by itself. Invites up to 500 creators by id (each is notified), one email address (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.",
         "tags": [
           "business",
           "invitations"
@@ -5954,6 +6350,77 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "emails"
+                          },
+                          "emails": {
+                            "minItems": 1,
+                            "maxItems": 200,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "email"
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "emails"
+                        ],
+                        "description": "People who are not on the platform yet: each gets an email with their own link"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "list"
+                          },
+                          "listId": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "listId"
+                        ],
+                        "description": "Everyone on one of the organization's creator lists (creator_lists.list)"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "campaign"
+                          },
+                          "campaignId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Another campaign of the organization to invite from"
+                          },
+                          "minViews": {
+                            "description": "Only creators whose verified clips there have at least this many views in total",
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "limit": {
+                            "description": "Only the best this many, by views",
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "campaignId"
+                        ],
+                        "description": "The active and completed creators of another campaign, best first: invite a clipping campaign's top clippers into a referral program"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "open"
                           }
                         },
@@ -5964,9 +6431,20 @@
                     ]
                   },
                   "message": {
+                    "description": "A personal note in the invitation. {name}, {username}, {campaign} and {brand} are filled in for each creator",
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 2000
+                  },
+                  "followUpDays": {
+                    "description": "Send the invitation again this many days after it was created while it is unanswered, like [3, 7]; ascending, three at most",
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 60
+                    }
                   },
                   "expiresAt": {
                     "type": "string",
@@ -6807,11 +7285,178 @@
         }
       }
     },
+    "/api/v1/drafts/bulk-review": {
+      "post": {
+        "operationId": "drafts.bulk_review",
+        "summary": "Give several drafts the same answer",
+        "description": "Approves, sends back or rejects up to 100 pending drafts of the organization in one call, with one note for all (required unless approving). Each draft is answered by itself: `results` says which went through and why another did not (already answered, the revision limit); an id that is not one of the organization's drafts fails the whole call with 404. Approving pays a campaign's sample fee where one is set.",
+        "tags": [
+          "business",
+          "drafts"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "publications:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "publications:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "publications:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "description": "What the creator reads",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "comments": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "atSeconds": {
+                          "description": "Where in the video, in seconds",
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ]
+                    }
+                  },
+                  "draftIds": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "request_changes",
+                      "reject"
+                    ]
+                  }
+                },
+                "required": [
+                  "draftIds",
+                  "decision"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "ok": {
+                                "type": "boolean"
+                              },
+                              "error": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "ok"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "results"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/v1/publications": {
       "get": {
         "operationId": "publications.list",
-        "summary": "List the publications submitted to a clipping campaign",
-        "description": "Every clip creators submitted to one clipping campaign, with its views, what it has earned and who posted it. Filter by status: `submitted` and `pending_verification` are waiting for review. Reads only.",
+        "summary": "List the clips creators posted: one campaign's, or the organization's whole library",
+        "description": "With `campaignId`: every clip submitted to that clipping campaign, oldest first, with its views, what it has earned and who posted it. Without it: the organization's clip library across all campaigns, newest first, or most viewed first with `sort=views`. Filter by status (`submitted` and `pending_verification` are waiting for review), platform and `minViews`. Reads only.",
         "tags": [
           "business",
           "publications"
@@ -6864,8 +7509,9 @@
           {
             "name": "campaignId",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
+              "description": "One campaign; the whole organization when absent",
               "type": "string",
               "format": "uuid"
             }
@@ -6884,6 +7530,43 @@
                 "restricted",
                 "removed",
                 "unavailable"
+              ]
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tiktok",
+                "instagram",
+                "youtube",
+                "facebook",
+                "x"
+              ]
+            }
+          },
+          {
+            "name": "minViews",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Library only; newest when absent",
+              "type": "string",
+              "enum": [
+                "newest",
+                "views"
               ]
             }
           }
@@ -7262,7 +7945,7 @@
       "get": {
         "operationId": "conversions.list",
         "summary": "Referral results of an ambassador campaign, per ambassador",
-        "description": "Clicks, conversions, revenue and commission for one ambassador campaign: campaign totals plus one row per ambassador with their referral link and code. A null count means the program's platform does not report it. Reads only.",
+        "description": "Clicks, conversions, revenue and commission for one ambassador campaign: campaign totals (with what a sign-up and a paying customer cost in commission) plus one row per ambassador with their referral link and code. A null count means the program's platform does not report it. Reads only.",
         "tags": [
           "business",
           "conversions"
@@ -7409,6 +8092,38 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "signups": {
+                          "type": "integer",
+                          "description": "Conversions that are a lead or a sign-up"
+                        },
+                        "purchases": {
+                          "type": "integer",
+                          "description": "Conversions that are a first payment; renewals are not counted"
+                        },
+                        "costPerSignupCents": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "Integer cents"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "All commissions of the campaign divided by its sign-ups; null without one"
+                        },
+                        "costPerCustomerCents": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "description": "Integer cents"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "All commissions of the campaign divided by its purchases; null without one"
                         }
                       },
                       "required": [
@@ -7422,7 +8137,11 @@
                         "revenueCents",
                         "commissionCents",
                         "costPerAcquisitionCents",
-                        "revenuePerAmbassadorCents"
+                        "revenuePerAmbassadorCents",
+                        "signups",
+                        "purchases",
+                        "costPerSignupCents",
+                        "costPerCustomerCents"
                       ],
                       "additionalProperties": false
                     }
@@ -8304,6 +9023,78 @@
         }
       }
     },
+    "/api/v1/invoices": {
+      "get": {
+        "operationId": "invoices.list",
+        "summary": "The organization's invoices and its credit",
+        "description": "For campaigns on invoiced funding (`config.funding.mode` postpaid): `credit` is the limit Click Ambassador gave the organization, what its invoiced campaigns use of it and what is free for a new budget; `overdue` true blocks publishing and budget raises. `invoices` are the monthly bills, newest first, each with its spend per campaign (`lines`), due date and, when it can be paid online, `payUrl`. An invoice past its due date pauses the running invoiced campaigns. Reads only.",
+        "tags": [
+          "business",
+          "invoices"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "finance:read"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "finance:read"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "finance:read"
+        ],
+        "x-ca-flags": {
+          "mutates": false,
+          "idempotent": true,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Invoices"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/v1/disputes": {
       "get": {
         "operationId": "disputes.list",
@@ -9046,6 +9837,28 @@
               "type": "string",
               "minLength": 2,
               "maxLength": 2
+            }
+          },
+          {
+            "name": "audienceCountry",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Creators who say part of their audience is in this country (self-reported)",
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 2
+            }
+          },
+          {
+            "name": "minAudiencePercent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "With audienceCountry: at least this percent there; 1 when absent",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -11332,6 +12145,27 @@
                               "type": "string"
                             }
                           },
+                          "failures": {
+                            "type": "integer",
+                            "description": "Failed attempts in a row; 25 pause the address"
+                          },
+                          "disabledAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "disabledReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -11342,6 +12176,9 @@
                           "orgId",
                           "url",
                           "events",
+                          "failures",
+                          "disabledAt",
+                          "disabledReason",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -11414,7 +12251,7 @@
                   },
                   "events": {
                     "description": "Only these event types; all when absent",
-                    "maxItems": 35,
+                    "maxItems": 39,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -11423,6 +12260,10 @@
                         "campaign.published",
                         "campaign.status_changed",
                         "campaign.budget_threshold",
+                        "campaign.topup_failed",
+                        "invoice.issued",
+                        "invoice.paid",
+                        "invoice.overdue",
                         "creator.invited",
                         "creator.applied",
                         "creator.approved",
@@ -11506,6 +12347,212 @@
       }
     },
     "/api/v1/webhooks/{id}": {
+      "patch": {
+        "operationId": "webhooks.update",
+        "summary": "Change, pause or resume a webhook address",
+        "description": "Another https address, other event types (an empty list means all), or `enabled`: false pauses the address, true resumes it and starts its failure count again. An address is paused by itself after 25 failed attempts in a row (`disabledAt`, `disabledReason`); events that happened while it was paused are not sent later.",
+        "tags": [
+          "business",
+          "webhooks"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "organization:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "organization:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "organization:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "events": {
+                    "maxItems": 39,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "campaign.created",
+                        "campaign.published",
+                        "campaign.status_changed",
+                        "campaign.budget_threshold",
+                        "campaign.topup_failed",
+                        "invoice.issued",
+                        "invoice.paid",
+                        "invoice.overdue",
+                        "creator.invited",
+                        "creator.applied",
+                        "creator.approved",
+                        "creator.rejected",
+                        "participation.activated",
+                        "participation.suspended",
+                        "draft.submitted",
+                        "draft.decided",
+                        "publication.submitted",
+                        "publication.verified",
+                        "publication.rejected",
+                        "publication.metrics.updated",
+                        "referral.link.created",
+                        "conversion.recorded",
+                        "commission.approved",
+                        "commission.reversed",
+                        "earning.created",
+                        "payout.requested",
+                        "payout.completed",
+                        "payout.failed",
+                        "order.requested",
+                        "order.accepted",
+                        "order.declined",
+                        "order.delivered",
+                        "order.revision_requested",
+                        "order.completed",
+                        "order.cancelled",
+                        "review.created",
+                        "fraud.alert_opened",
+                        "dispute.opened",
+                        "dispute.resolved"
+                      ]
+                    }
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "orgId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "failures": {
+                          "type": "integer",
+                          "description": "Failed attempts in a row; 25 pause the address"
+                        },
+                        "disabledAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "disabledReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "orgId",
+                        "url",
+                        "events",
+                        "failures",
+                        "disabledAt",
+                        "disabledReason",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
       "delete": {
         "operationId": "webhooks.delete",
         "summary": "Stop sending events to an address",
@@ -11582,6 +12629,988 @@
                         "deleted"
                       ],
                       "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{id}/rotate-secret": {
+      "post": {
+        "operationId": "webhooks.rotate_secret",
+        "summary": "Replace a webhook address's signing secret",
+        "description": "The answer carries the new secret, once. The old one stops verifying immediately, so update the receiver straight away.",
+        "tags": [
+          "business",
+          "webhooks"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "organization:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "organization:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "organization:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WebhookWithSecret"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{id}/test": {
+      "post": {
+        "operationId": "webhooks.test",
+        "summary": "Send a test event to a webhook address",
+        "description": "Posts `{id, type: \"webhook.test\", data}` to the address now, signed like every delivery, and answers with what came back: `ok` (a 2xx status), `status`, or `error` when the address did not answer. Works on a paused address too; it is not counted as a delivery or a failure.",
+        "tags": [
+          "business",
+          "webhooks"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "organization:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "organization:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "organization:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "status",
+                        "error"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/{id}/deliveries": {
+      "get": {
+        "operationId": "webhooks.deliveries.list",
+        "summary": "What was sent to a webhook address and what came back",
+        "description": "The last deliveries to the address, newest first: the event, how many attempts it took, the last HTTP status or error, and when it was delivered (null: not yet, it is being retried or was given up). Kept 30 days. Reads only.",
+        "tags": [
+          "business",
+          "webhooks"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "organization:read"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "organization:read"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "organization:read"
+        ],
+        "x-ca-flags": {
+          "mutates": false,
+          "idempotent": true,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "50 when absent",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WebhookDelivery"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/creators": {
+      "get": {
+        "operationId": "sandbox.creators.list",
+        "summary": "The sandbox organization's test creators",
+        "description": "Test creators with their account on each platform. Empty outside a sandbox organization. Reads only.",
+        "tags": [
+          "business",
+          "sandbox"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "campaigns:read"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "campaigns:read"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "campaigns:read"
+        ],
+        "x-ca-flags": {
+          "mutates": false,
+          "idempotent": true,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TestCreator"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "sandbox.creators.create",
+        "summary": "Make a test creator",
+        "description": "Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. A creator that exists only in this sandbox: no login, hidden from every directory and search, never paid. It has a verified account on each platform asked for (all five when `accounts` is absent), so eligibility rules about platforms, followers and country can be tried from both sides. 50 at most.",
+        "tags": [
+          "business",
+          "sandbox"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "campaigns:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "campaigns:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "campaigns:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "country": {
+                    "description": "ISO 3166-1 alpha-2, US when absent; decides cpmCentsByCountry and country eligibility",
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$"
+                  },
+                  "accounts": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "platform": {
+                          "type": "string",
+                          "enum": [
+                            "tiktok",
+                            "instagram",
+                            "youtube",
+                            "facebook",
+                            "x"
+                          ]
+                        },
+                        "followers": {
+                          "description": "10,000 when absent",
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "platform"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TestCreator"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/join": {
+      "post": {
+        "operationId": "sandbox.join",
+        "summary": "A test creator joins a campaign",
+        "description": "Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.campaigns.join does for a real creator: joins an open campaign, applies to one that takes applications (answer it with participations.approve), or accepts the invitation you sent it (invitations.create with its id) on an invite-only one. Eligibility is enforced. In an ambassador campaign the participation carries the creator's `referralCode` and `referralUrl`: report customers for it with conversions.report.",
+        "tags": [
+          "business",
+          "sandbox"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "campaigns:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "campaigns:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "campaigns:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "campaignId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "creatorId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A test creator (sandbox.creators.list)"
+                  },
+                  "applicationNote": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "answers": {
+                    "description": "Answers to the campaign's application questions, by question id",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "campaignId",
+                  "creatorId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Participation"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/drafts": {
+      "post": {
+        "operationId": "sandbox.drafts.submit",
+        "summary": "A test creator sends a draft for approval",
+        "description": "Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.drafts.submit does for a real creator, in a campaign whose `approval.content` is first_post or every_post. The draft is checked against the brief and waits in drafts.list for drafts.approve, drafts.request_changes or drafts.reject.",
+        "tags": [
+          "business",
+          "sandbox"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "campaigns:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "campaigns:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "campaigns:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "campaignId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "creatorId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "platform": {
+                    "type": "string",
+                    "enum": [
+                      "tiktok",
+                      "instagram",
+                      "youtube",
+                      "facebook",
+                      "x"
+                    ]
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Any address: nothing is fetched"
+                  },
+                  "caption": {
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "hashtags": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "durationSeconds": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "width": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "height": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "campaignId",
+                  "creatorId",
+                  "platform",
+                  "url"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ContentDraft"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/publications": {
+      "post": {
+        "operationId": "sandbox.publications.submit",
+        "summary": "A test creator posts a clip with a number of views",
+        "description": "Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.publications.submit does for a real creator, with a made-up address on the platform, followed by a view count as the platform would report it: the clip is verified and its earnings are computed from the campaign's terms (rates, thresholds, caps, limits, budget), in test money. Where the campaign asks for an approved draft, pass its `draftId`. Change the views later with sandbox.publications.set_views.",
+        "tags": [
+          "business",
+          "sandbox"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "campaigns:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "campaigns:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "campaigns:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "campaignId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "creatorId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "platform": {
+                    "type": "string",
+                    "enum": [
+                      "tiktok",
+                      "instagram",
+                      "youtube",
+                      "facebook",
+                      "x"
+                    ]
+                  },
+                  "views": {
+                    "description": "0 when absent",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "draftId": {
+                    "description": "The approved draft this clip was made from; when absent, the creator's newest approved draft without a post is used",
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "campaignId",
+                  "creatorId",
+                  "platform"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Publication"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/sandbox/publications/{id}/views": {
+      "post": {
+        "operationId": "sandbox.publications.set_views",
+        "summary": "Set what the platform reports for a sandbox clip",
+        "description": "Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. The clip's total views as of now, settled as a real metrics sync is: more views earn more, within the campaign's terms. `removed: true` takes the post down, which withdraws its earnings when the campaign's `keepUpDays` has not passed.",
+        "tags": [
+          "business",
+          "sandbox"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "campaigns:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "campaigns:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "business",
+        "x-ca-scopes": [
+          "campaigns:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "views": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "removed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "views"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Publication"
                     }
                   },
                   "required": [
@@ -16416,6 +18445,48 @@
                       }
                     ]
                   },
+                  "audience": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "countries": {
+                            "description": "Percent of your audience per country, like {\"US\": 60, \"GB\": 20}; five countries at most, 100 in total at most",
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{2}$"
+                            },
+                            "additionalProperties": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            }
+                          },
+                          "ageGroup": {
+                            "description": "Your largest age group",
+                            "type": "string",
+                            "enum": [
+                              "13-17",
+                              "18-24",
+                              "25-34",
+                              "35-44",
+                              "45+"
+                            ]
+                          },
+                          "femalePercent": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Figures from your own platform analytics. Shown as self-reported, in the Audience section of your profile, and businesses can search by audience country"
+                  },
                   "availability": {
                     "type": "string",
                     "enum": [
@@ -19891,6 +21962,20 @@
                     "type": "string",
                     "maxLength": 2000
                   },
+                  "durationSeconds": {
+                    "description": "Length of the video in seconds; needed when the brief sets minSeconds or maxSeconds",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "width": {
+                    "description": "Frame width in pixels; with height, needed when the brief sets aspectRatio",
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "height": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
                   "campaignId": {
                     "type": "string",
                     "format": "uuid"
@@ -20102,6 +22187,20 @@
                     "description": "Anything the reviewer should know",
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "durationSeconds": {
+                    "description": "Length of the video in seconds; needed when the brief sets minSeconds or maxSeconds",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "width": {
+                    "description": "Frame width in pixels; with height, needed when the brief sets aspectRatio",
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "height": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
                   }
                 },
                 "required": [
@@ -25926,6 +28025,12 @@
               "null"
             ]
           },
+          "creditLimitCents": {
+            "type": "integer"
+          },
+          "sandbox": {
+            "type": "boolean"
+          },
           "verifiedAt": {
             "anyOf": [
               {
@@ -25981,6 +28086,8 @@
           "country",
           "contactEmail",
           "platformFeeBps",
+          "creditLimitCents",
+          "sandbox",
           "verifiedAt",
           "suspendedAt",
           "createdAt",
@@ -26254,6 +28361,9 @@
               "archived"
             ]
           },
+          "sandbox": {
+            "type": "boolean"
+          },
           "accessMode": {
             "type": "string",
             "enum": [
@@ -26378,6 +28488,7 @@
           "name",
           "description",
           "status",
+          "sandbox",
           "accessMode",
           "startsAt",
           "endsAt",
@@ -26932,6 +29043,15 @@
               "null"
             ]
           },
+          "followUpDays": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "followUpsSent": {
+            "type": "integer"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -26975,6 +29095,8 @@
           "creatorId",
           "email",
           "message",
+          "followUpDays",
+          "followUpsSent",
           "status",
           "expiresAt",
           "createdBy",
@@ -27053,6 +29175,16 @@
                   "type": "string",
                   "format": "date-time"
                 },
+                "durationSeconds": {
+                  "description": "Length of the video, as the upload stated it",
+                  "type": "number"
+                },
+                "width": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                },
                 "decision": {
                   "type": "string",
                   "enum": [
@@ -27129,7 +29261,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "The current caption and hashtags against the brief: mentions, hashtags, disclosure, prohibited claims"
+            "description": "The current version against the brief: mentions, hashtags, disclosure, prohibited claims (word for word, and by meaning where a reader is configured), length and frame"
           },
           "publicationId": {
             "anyOf": [
@@ -27141,6 +29273,38 @@
                 "type": "null"
               }
             ]
+          },
+          "postMatch": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "checkedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ok": {
+                    "type": "boolean"
+                  },
+                  "problems": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "checkedAt",
+                  "ok",
+                  "problems"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The published post compared with this draft (hashtags, length), where the platform lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile"
           },
           "submittedAt": {
             "type": "string",
@@ -27181,6 +29345,7 @@
           "rounds",
           "checks",
           "publicationId",
+          "postMatch",
           "submittedAt",
           "decidedAt",
           "createdAt",
@@ -27315,6 +29480,10 @@
               "string",
               "null"
             ]
+          },
+          "campaignName": {
+            "description": "In the library listing",
+            "type": "string"
           }
         },
         "required": [
@@ -28227,6 +30396,154 @@
         ],
         "additionalProperties": false
       },
+      "Invoices": {
+        "type": "object",
+        "properties": {
+          "credit": {
+            "type": "object",
+            "properties": {
+              "limitCents": {
+                "type": "integer",
+                "description": "Integer cents"
+              },
+              "usedCents": {
+                "type": "integer",
+                "description": "Integer cents"
+              },
+              "availableCents": {
+                "type": "integer",
+                "description": "Integer cents"
+              },
+              "overdue": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "limitCents",
+              "usedCents",
+              "availableCents",
+              "overdue"
+            ],
+            "additionalProperties": false
+          },
+          "invoices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Invoice"
+            }
+          }
+        },
+        "required": [
+          "credit",
+          "invoices"
+        ],
+        "additionalProperties": false
+      },
+      "Invoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "campaignId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "cents": {
+                  "type": "integer",
+                  "description": "Negative when reversed earnings are credited back"
+                }
+              },
+              "required": [
+                "campaignId",
+                "name",
+                "cents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "void"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "externalId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "orgId",
+          "period",
+          "amountCents",
+          "currency",
+          "lines",
+          "status",
+          "provider",
+          "externalId",
+          "payUrl",
+          "dueAt",
+          "paidAt",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
       "Dispute": {
         "type": "object",
         "properties": {
@@ -28720,6 +31037,44 @@
               "type": "string"
             }
           },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "countries": {
+                    "description": "Percent of the audience per country, five at most",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
+                  },
+                  "ageGroup": {
+                    "description": "The largest age group",
+                    "type": "string",
+                    "enum": [
+                      "13-17",
+                      "18-24",
+                      "25-34",
+                      "35-44",
+                      "45+"
+                    ]
+                  },
+                  "femalePercent": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who watches, as the creator states it from their own platform analytics. Self-reported: Click Ambassador has not checked it"
+          },
           "socialAccounts": {
             "type": "array",
             "items": {
@@ -28760,6 +31115,7 @@
           "languages",
           "categories",
           "creatorTypes",
+          "audience",
           "socialAccounts",
           "verifiedViews",
           "pipelineStatus"
@@ -29808,6 +32164,27 @@
               "type": "string"
             }
           },
+          "failures": {
+            "type": "integer",
+            "description": "Failed attempts in a row; 25 pause the address"
+          },
+          "disabledAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "disabledReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -29822,8 +32199,145 @@
           "orgId",
           "url",
           "events",
+          "failures",
+          "disabledAt",
+          "disabledReason",
           "createdAt",
           "secret"
+        ],
+        "additionalProperties": false
+      },
+      "WebhookDelivery": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deliveredAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "endpointId",
+          "eventId",
+          "eventType",
+          "attempts",
+          "status",
+          "error",
+          "deliveredAt",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "TestCreator": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The socialAccountId of this creator on the platform"
+                },
+                "platform": {
+                  "type": "string",
+                  "enum": [
+                    "tiktok",
+                    "instagram",
+                    "youtube",
+                    "facebook",
+                    "x"
+                  ]
+                },
+                "handle": {
+                  "type": "string"
+                },
+                "followers": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "platform",
+                "handle",
+                "followers"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "country",
+          "createdAt",
+          "accounts"
         ],
         "additionalProperties": false
       },
@@ -31354,6 +33868,12 @@
               "null"
             ]
           },
+          "creditLimitCents": {
+            "type": "integer"
+          },
+          "sandbox": {
+            "type": "boolean"
+          },
           "verifiedAt": {
             "anyOf": [
               {
@@ -31434,6 +33954,8 @@
           "country",
           "contactEmail",
           "platformFeeBps",
+          "creditLimitCents",
+          "sandbox",
           "verifiedAt",
           "suspendedAt",
           "createdAt",
@@ -31639,6 +34161,44 @@
               "null"
             ]
           },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "countries": {
+                    "description": "Percent of the audience per country, five at most",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
+                  },
+                  "ageGroup": {
+                    "description": "The largest age group",
+                    "type": "string",
+                    "enum": [
+                      "13-17",
+                      "18-24",
+                      "25-34",
+                      "35-44",
+                      "45+"
+                    ]
+                  },
+                  "femalePercent": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who watches, as the creator states it from their own platform analytics. Self-reported: Click Ambassador has not checked it"
+          },
           "availability": {
             "type": "string",
             "enum": [
@@ -31741,6 +34301,7 @@
           "preferredPlatforms",
           "creatorTypes",
           "audienceNotes",
+          "audience",
           "availability",
           "links",
           "sections",
@@ -33372,6 +35933,28 @@
                     "type": "string",
                     "minLength": 1
                   },
+                  "minSeconds": {
+                    "description": "Shortest clip accepted, in seconds; drafts are checked against it",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600
+                  },
+                  "maxSeconds": {
+                    "description": "Longest clip accepted, in seconds; drafts are checked against it",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600
+                  },
+                  "aspectRatio": {
+                    "description": "The frame a clip must have; drafts are checked against it",
+                    "type": "string",
+                    "enum": [
+                      "9:16",
+                      "16:9",
+                      "1:1",
+                      "4:5"
+                    ]
+                  },
                   "editingRequirements": {
                     "description": "Captions, format, watermark and similar rules",
                     "type": "string",
@@ -33507,6 +36090,11 @@
                             "minimum": 0,
                             "maximum": 10
                           },
+                          "sampleFeeCents": {
+                            "description": "Paid once to each creator, from the budget, when their first draft is approved (or, with `audition`, when their application is): pay for the sample itself, whatever the clip later earns",
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
                           "slaHours": {
                             "description": "A draft unanswered this long is approved by itself, so creators are not left waiting; absent means it waits",
                             "type": "integer",
@@ -33524,7 +36112,7 @@
                         "default": {
                           "mode": "escrow"
                         },
-                        "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives. Creators see the mode and the money available",
+                        "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get shows it). Creators see the mode and the money available",
                         "oneOf": [
                           {
                             "type": "object",
@@ -33550,6 +36138,27 @@
                                 "type": "integer",
                                 "exclusiveMinimum": 0,
                                 "description": "What must be paid in before publishing, in cents; at least the most one publication can earn"
+                              },
+                              "autoTopUp": {
+                                "description": "Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for lack of money. Needs one payment by card through campaigns.fund first",
+                                "type": "object",
+                                "properties": {
+                                  "belowCents": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "description": "Charge when less than this is left in the budget"
+                                  },
+                                  "amountCents": {
+                                    "type": "integer",
+                                    "minimum": 100,
+                                    "description": "What each charge adds, in cents"
+                                  }
+                                },
+                                "required": [
+                                  "belowCents",
+                                  "amountCents"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -33557,11 +36166,29 @@
                               "minFloatCents"
                             ],
                             "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "mode": {
+                                "type": "string",
+                                "const": "postpaid"
+                              }
+                            },
+                            "required": [
+                              "mode"
+                            ],
+                            "additionalProperties": false
                           }
                         ]
                       },
                       "maxSpendPerDayCents": {
                         "description": "The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is credited on later days",
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "maxSpendPerWeekCents": {
+                        "description": "The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is earned beyond it is credited in later weeks",
                         "type": "integer",
                         "exclusiveMinimum": 0
                       },
@@ -33609,6 +36236,48 @@
                           "type": "integer",
                           "exclusiveMinimum": 0
                         }
+                      },
+                      "cpmCentsByCountry": {
+                        "description": "A different base rate by the creator's country (the country on their profile, not where the viewers are: platforms do not report that), like {\"US\": 500}. Wins over cpmCentsByPlatform",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "budgetShareByPlatform": {
+                        "description": "The most of the budget, in percent, that publications on a platform may earn, like {\"tiktok\": 60, \"youtube\": 40}; platforms not listed have no limit of their own",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "enum": [
+                            "tiktok",
+                            "instagram",
+                            "youtube",
+                            "facebook",
+                            "x"
+                          ]
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        }
+                      },
+                      "referralCampaignId": {
+                        "description": "One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it too, so they earn per view and per referred customer. They get their referral link in that campaign",
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "keepUpDays": {
+                        "description": "A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned. Keep holdDays at least as long, so the earnings are still on hold then",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365
                       },
                       "viewWindowDays": {
                         "description": "Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count while the campaign runs",
@@ -34138,6 +36807,28 @@
                         "description": "How long a clip should be, like 15 to 45 seconds",
                         "type": "string",
                         "minLength": 1
+                      },
+                      "minSeconds": {
+                        "description": "Shortest clip accepted, in seconds; drafts are checked against it",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3600
+                      },
+                      "maxSeconds": {
+                        "description": "Longest clip accepted, in seconds; drafts are checked against it",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3600
+                      },
+                      "aspectRatio": {
+                        "description": "The frame a clip must have; drafts are checked against it",
+                        "type": "string",
+                        "enum": [
+                          "9:16",
+                          "16:9",
+                          "1:1",
+                          "4:5"
+                        ]
                       },
                       "editingRequirements": {
                         "description": "Captions, format, watermark and similar rules",
@@ -34712,6 +37403,16 @@
                   "type": "string",
                   "format": "date-time"
                 },
+                "durationSeconds": {
+                  "description": "Length of the video, as the upload stated it",
+                  "type": "number"
+                },
+                "width": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                },
                 "decision": {
                   "type": "string",
                   "enum": [
@@ -34789,7 +37490,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "The current caption and hashtags against the brief; fix what is not ok before the reviewer has to ask"
+            "description": "The current version against the brief; fix what is not ok before the reviewer has to ask"
           },
           "publicationId": {
             "anyOf": [
@@ -34801,6 +37502,38 @@
                 "type": "null"
               }
             ]
+          },
+          "postMatch": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "checkedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ok": {
+                    "type": "boolean"
+                  },
+                  "problems": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "checkedAt",
+                  "ok",
+                  "problems"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The published post compared with this draft (hashtags, length), where the platform lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile"
           },
           "submittedAt": {
             "type": "string",
@@ -34841,6 +37574,7 @@
           "rounds",
           "checks",
           "publicationId",
+          "postMatch",
           "submittedAt",
           "decidedAt",
           "createdAt",
@@ -37019,6 +39753,28 @@
                     "type": "string",
                     "minLength": 1
                   },
+                  "minSeconds": {
+                    "description": "Shortest clip accepted, in seconds; drafts are checked against it",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600
+                  },
+                  "maxSeconds": {
+                    "description": "Longest clip accepted, in seconds; drafts are checked against it",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600
+                  },
+                  "aspectRatio": {
+                    "description": "The frame a clip must have; drafts are checked against it",
+                    "type": "string",
+                    "enum": [
+                      "9:16",
+                      "16:9",
+                      "1:1",
+                      "4:5"
+                    ]
+                  },
                   "editingRequirements": {
                     "description": "Captions, format, watermark and similar rules",
                     "type": "string",
@@ -37154,6 +39910,11 @@
                             "minimum": 0,
                             "maximum": 10
                           },
+                          "sampleFeeCents": {
+                            "description": "Paid once to each creator, from the budget, when their first draft is approved (or, with `audition`, when their application is): pay for the sample itself, whatever the clip later earns",
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
                           "slaHours": {
                             "description": "A draft unanswered this long is approved by itself, so creators are not left waiting; absent means it waits",
                             "type": "integer",
@@ -37171,7 +39932,7 @@
                         "default": {
                           "mode": "escrow"
                         },
-                        "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives. Creators see the mode and the money available",
+                        "description": "How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get shows it). Creators see the mode and the money available",
                         "oneOf": [
                           {
                             "type": "object",
@@ -37197,6 +39958,27 @@
                                 "type": "integer",
                                 "exclusiveMinimum": 0,
                                 "description": "What must be paid in before publishing, in cents; at least the most one publication can earn"
+                              },
+                              "autoTopUp": {
+                                "description": "Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for lack of money. Needs one payment by card through campaigns.fund first",
+                                "type": "object",
+                                "properties": {
+                                  "belowCents": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "description": "Charge when less than this is left in the budget"
+                                  },
+                                  "amountCents": {
+                                    "type": "integer",
+                                    "minimum": 100,
+                                    "description": "What each charge adds, in cents"
+                                  }
+                                },
+                                "required": [
+                                  "belowCents",
+                                  "amountCents"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -37204,11 +39986,29 @@
                               "minFloatCents"
                             ],
                             "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "mode": {
+                                "type": "string",
+                                "const": "postpaid"
+                              }
+                            },
+                            "required": [
+                              "mode"
+                            ],
+                            "additionalProperties": false
                           }
                         ]
                       },
                       "maxSpendPerDayCents": {
                         "description": "The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is credited on later days",
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "maxSpendPerWeekCents": {
+                        "description": "The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is earned beyond it is credited in later weeks",
                         "type": "integer",
                         "exclusiveMinimum": 0
                       },
@@ -37256,6 +40056,48 @@
                           "type": "integer",
                           "exclusiveMinimum": 0
                         }
+                      },
+                      "cpmCentsByCountry": {
+                        "description": "A different base rate by the creator's country (the country on their profile, not where the viewers are: platforms do not report that), like {\"US\": 500}. Wins over cpmCentsByPlatform",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{2}$"
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "budgetShareByPlatform": {
+                        "description": "The most of the budget, in percent, that publications on a platform may earn, like {\"tiktok\": 60, \"youtube\": 40}; platforms not listed have no limit of their own",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "enum": [
+                            "tiktok",
+                            "instagram",
+                            "youtube",
+                            "facebook",
+                            "x"
+                          ]
+                        },
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        }
+                      },
+                      "referralCampaignId": {
+                        "description": "One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it too, so they earn per view and per referred customer. They get their referral link in that campaign",
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "keepUpDays": {
+                        "description": "A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned. Keep holdDays at least as long, so the earnings are still on hold then",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365
                       },
                       "viewWindowDays": {
                         "description": "Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count while the campaign runs",
@@ -38103,6 +40945,44 @@
               "null"
             ]
           },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "countries": {
+                    "description": "Percent of the audience per country, five at most",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
+                  },
+                  "ageGroup": {
+                    "description": "The largest age group",
+                    "type": "string",
+                    "enum": [
+                      "13-17",
+                      "18-24",
+                      "25-34",
+                      "35-44",
+                      "45+"
+                    ]
+                  },
+                  "femalePercent": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who watches, as the creator states it from their own platform analytics. Self-reported: Click Ambassador has not checked it"
+          },
           "links": {
             "type": "array",
             "items": {
@@ -38203,6 +41083,7 @@
           "rating",
           "sections",
           "audienceNotes",
+          "audience",
           "links",
           "portfolio",
           "packages",
