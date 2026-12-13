@@ -2034,11 +2034,14 @@ func (s *CreatorPayoutsService) Request(ctx context.Context, params *CreatorPayo
 // CreatorPublicationsService groups the creator.publications.* operations.
 type CreatorPublicationsService struct {
 	t *transport
+
+	AdCode *CreatorPublicationsAdCodeService
 }
 
 func newCreatorPublicationsService(t *transport) *CreatorPublicationsService {
 	return &CreatorPublicationsService{
-		t: t,
+		t:      t,
+		AdCode: newCreatorPublicationsAdCodeService(t),
 	}
 }
 
@@ -2091,12 +2094,12 @@ func (s *CreatorPublicationsService) ListAll(ctx context.Context, params *Creato
 // submitting. Costs nothing.
 //
 // POST /api/v1/creator/publications. Audience: creator. Scopes: content:write. Flags: . Supports WithDryRun.
-func (s *CreatorPublicationsService) Submit(ctx context.Context, params *CreatorPublicationsSubmitParams, opts ...RequestOption) (*CreatorPublicationRow, error) {
+func (s *CreatorPublicationsService) Submit(ctx context.Context, params *CreatorPublicationsSubmitParams, opts ...RequestOption) (*CreatorPublicationsSubmitResult, error) {
 	if params == nil {
 		params = &CreatorPublicationsSubmitParams{}
 	}
 	var out struct {
-		Data *CreatorPublicationRow `json:"data"`
+		Data *CreatorPublicationsSubmitResult `json:"data"`
 	}
 	err := s.t.do(ctx, "creator.publications.submit", nil, nil, params, &out, opts)
 	return out.Data, err
@@ -2109,14 +2112,45 @@ func (s *CreatorPublicationsService) Submit(ctx context.Context, params *Creator
 // open a dispute instead.
 //
 // PATCH /api/v1/creator/publications/{id}. Audience: creator. Scopes: content:write. Flags: idempotent.
-func (s *CreatorPublicationsService) Update(ctx context.Context, id string, params *CreatorPublicationsUpdateParams, opts ...RequestOption) (*CreatorPublicationRow, error) {
+func (s *CreatorPublicationsService) Update(ctx context.Context, id string, params *CreatorPublicationsUpdateParams, opts ...RequestOption) (*CreatorPublicationsUpdateResult, error) {
 	if params == nil {
 		params = &CreatorPublicationsUpdateParams{}
 	}
 	var out struct {
-		Data *CreatorPublicationRow `json:"data"`
+		Data *CreatorPublicationsUpdateResult `json:"data"`
 	}
 	err := s.t.do(ctx, "creator.publications.update", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// CreatorPublicationsAdCodeService groups the creator.publications.ad_code.* operations.
+type CreatorPublicationsAdCodeService struct {
+	t *transport
+}
+
+func newCreatorPublicationsAdCodeService(t *transport) *CreatorPublicationsAdCodeService {
+	return &CreatorPublicationsAdCodeService{
+		t: t,
+	}
+}
+
+// Set runs creator.publications.ad_code.set. Give the brand the ad code of a clip, or withdraw it.
+//
+// In a campaign whose rights include paid ads (`rights.paidAds` on the publication), the brand needs the
+// creator's authorization to run each clip as an ad: on TikTok the Spark Ads code (the clip's Ad settings,
+// Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`; send null to withdraw
+// it. The brand reads it on the publication. Refused (422) where the campaign does not run ads. Moves no
+// money.
+//
+// PUT /api/v1/creator/publications/{id}/ad-code. Audience: creator. Scopes: content:write. Flags: idempotent.
+func (s *CreatorPublicationsAdCodeService) Set(ctx context.Context, id string, params *CreatorPublicationsAdCodeSetParams, opts ...RequestOption) (*CreatorPublicationsAdCodeSetResult, error) {
+	if params == nil {
+		params = &CreatorPublicationsAdCodeSetParams{}
+	}
+	var out struct {
+		Data *CreatorPublicationsAdCodeSetResult `json:"data"`
+	}
+	err := s.t.do(ctx, "creator.publications.ad_code.set", []string{id}, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -2920,8 +2954,9 @@ func (s *InvitationsService) Create(ctx context.Context, params *InvitationsCrea
 
 // List runs invitations.list. List a campaign's invitations.
 //
-// Invitations sent for one campaign: to creators, to email addresses, and open links, with their status.
-// `token` is the secret part of the invitation link. Reads only.
+// Invitations sent for one campaign: to creators, to email addresses, to social handles (`platform` and
+// `handle`), and open links, with their status. `token` is the secret part of the invitation link
+// (https://clickambassador.com/invite/{token}). Reads only.
 //
 // GET /api/v1/invitations. Audience: business. Scopes: invitations:read. Flags: read only.
 func (s *InvitationsService) List(ctx context.Context, params *InvitationsListParams, opts ...RequestOption) (*InvitationsListResponse, error) {
@@ -3483,6 +3518,7 @@ func (s *OrdersService) RequestRevision(ctx context.Context, id string, params *
 type OrganizationService struct {
 	t *transport
 
+	AiKey            *OrganizationAiKeyService
 	CampaignDefaults *OrganizationCampaignDefaultsService
 	Page             *OrganizationPageService
 }
@@ -3490,6 +3526,7 @@ type OrganizationService struct {
 func newOrganizationService(t *transport) *OrganizationService {
 	return &OrganizationService{
 		t:                t,
+		AiKey:            newOrganizationAiKeyService(t),
 		CampaignDefaults: newOrganizationCampaignDefaultsService(t),
 		Page:             newOrganizationPageService(t),
 	}
@@ -3525,6 +3562,52 @@ func (s *OrganizationService) Update(ctx context.Context, params *OrganizationUp
 		Data *Organization `json:"data"`
 	}
 	err := s.t.do(ctx, "organization.update", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// OrganizationAiKeyService groups the organization.ai_key.* operations.
+type OrganizationAiKeyService struct {
+	t *transport
+}
+
+func newOrganizationAiKeyService(t *transport) *OrganizationAiKeyService {
+	return &OrganizationAiKeyService{
+		t: t,
+	}
+}
+
+// Remove runs organization.ai_key.remove. Remove the organization's Anthropic API key.
+//
+// Deletes the stored key. From then on drafts are checked for prohibited claims word for word only, and
+// nothing more is billed to the key. Checks already made stay on their drafts.
+//
+// DELETE /api/v1/organization/ai-key. Audience: business. Scopes: organization:write. Flags: idempotent,
+// destructive.
+func (s *OrganizationAiKeyService) Remove(ctx context.Context, opts ...RequestOption) (*OrganizationAiKeyRemoveResult, error) {
+	var out struct {
+		Data *OrganizationAiKeyRemoveResult `json:"data"`
+	}
+	err := s.t.do(ctx, "organization.ai_key.remove", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Set runs organization.ai_key.set. Save the organization's own Anthropic API key.
+//
+// AI features run on the organization's own Anthropic key, never on one of ours: with a key saved, a
+// creator's draft is also read for prohibited claims made in other words, and Anthropic bills the key's owner
+// for those few calls. Without a key the drafts are still checked word for word. The key is checked with
+// Anthropic first (a wrong one is refused with `invalid`), stored encrypted, replaces any earlier key and is
+// never returned: organization.get only says `aiKeySet`. Needs a member who manages the organization.
+//
+// PUT /api/v1/organization/ai-key. Audience: business. Scopes: organization:write. Flags: idempotent.
+func (s *OrganizationAiKeyService) Set(ctx context.Context, params *OrganizationAiKeySetParams, opts ...RequestOption) (*OrganizationAiKeySetResult, error) {
+	if params == nil {
+		params = &OrganizationAiKeySetParams{}
+	}
+	var out struct {
+		Data *OrganizationAiKeySetResult `json:"data"`
+	}
+	err := s.t.do(ctx, "organization.ai_key.set", nil, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -4589,12 +4672,12 @@ func (s *PublicationsService) ListAll(ctx context.Context, params *PublicationsL
 //
 // POST /api/v1/publications/{id}/review. Audience: business. Scopes: publications:write, money:write. Flags:
 // moves money.
-func (s *PublicationsService) Review(ctx context.Context, id string, params *PublicationsReviewParams, opts ...RequestOption) (*Publication, error) {
+func (s *PublicationsService) Review(ctx context.Context, id string, params *PublicationsReviewParams, opts ...RequestOption) (*PublicationsReviewResult, error) {
 	if params == nil {
 		params = &PublicationsReviewParams{}
 	}
 	var out struct {
-		Data *Publication `json:"data"`
+		Data *PublicationsReviewResult `json:"data"`
 	}
 	err := s.t.do(ctx, "publications.review", []string{id}, nil, params, &out, opts)
 	return out.Data, err
@@ -5021,12 +5104,12 @@ func newSandboxPublicationsService(t *transport) *SandboxPublicationsService {
 // passed.
 //
 // POST /api/v1/sandbox/publications/{id}/views. Audience: business. Scopes: campaigns:write. Flags: .
-func (s *SandboxPublicationsService) SetViews(ctx context.Context, id string, params *SandboxPublicationsSetViewsParams, opts ...RequestOption) (*Publication, error) {
+func (s *SandboxPublicationsService) SetViews(ctx context.Context, id string, params *SandboxPublicationsSetViewsParams, opts ...RequestOption) (*SandboxPublicationsSetViewsResult, error) {
 	if params == nil {
 		params = &SandboxPublicationsSetViewsParams{}
 	}
 	var out struct {
-		Data *Publication `json:"data"`
+		Data *SandboxPublicationsSetViewsResult `json:"data"`
 	}
 	err := s.t.do(ctx, "sandbox.publications.set_views", []string{id}, nil, params, &out, opts)
 	return out.Data, err
@@ -5041,12 +5124,12 @@ func (s *SandboxPublicationsService) SetViews(ctx context.Context, id string, pa
 // approved draft, pass its `draftId`. Change the views later with sandbox.publications.set_views.
 //
 // POST /api/v1/sandbox/publications. Audience: business. Scopes: campaigns:write. Flags: .
-func (s *SandboxPublicationsService) Submit(ctx context.Context, params *SandboxPublicationsSubmitParams, opts ...RequestOption) (*Publication, error) {
+func (s *SandboxPublicationsService) Submit(ctx context.Context, params *SandboxPublicationsSubmitParams, opts ...RequestOption) (*SandboxPublicationsSubmitResult, error) {
 	if params == nil {
 		params = &SandboxPublicationsSubmitParams{}
 	}
 	var out struct {
-		Data *Publication `json:"data"`
+		Data *SandboxPublicationsSubmitResult `json:"data"`
 	}
 	err := s.t.do(ctx, "sandbox.publications.submit", nil, nil, params, &out, opts)
 	return out.Data, err
