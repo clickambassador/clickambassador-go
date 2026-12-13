@@ -23,6 +23,7 @@ type Client struct {
 	Earnings               *EarningsService
 	Favorites              *FavoritesService
 	Invitations            *InvitationsService
+	Invoices               *InvoicesService
 	Marketplace            *MarketplaceService
 	MarketplacePreferences *MarketplacePreferencesService
 	Me                     *MeService
@@ -47,6 +48,7 @@ type Client struct {
 	Replies                *RepliesService
 	Reviews                *ReviewsService
 	Rules                  *RulesService
+	Sandbox                *SandboxService
 	SavedAnswers           *SavedAnswersService
 	SavedSearches          *SavedSearchesService
 	SocialAccounts         *SocialAccountsService
@@ -72,6 +74,7 @@ func newClient(t *transport) *Client {
 		Earnings:               newEarningsService(t),
 		Favorites:              newFavoritesService(t),
 		Invitations:            newInvitationsService(t),
+		Invoices:               newInvoicesService(t),
 		Marketplace:            newMarketplaceService(t),
 		MarketplacePreferences: newMarketplacePreferencesService(t),
 		Me:                     newMeService(t),
@@ -96,6 +99,7 @@ func newClient(t *transport) *Client {
 		Replies:                newRepliesService(t),
 		Reviews:                newReviewsService(t),
 		Rules:                  newRulesService(t),
+		Sandbox:                newSandboxService(t),
 		SavedAnswers:           newSavedAnswersService(t),
 		SavedSearches:          newSavedSearchesService(t),
 		SocialAccounts:         newSocialAccountsService(t),
@@ -966,9 +970,9 @@ func newConversionsService(t *transport) *ConversionsService {
 
 // List runs conversions.list. Referral results of an ambassador campaign, per ambassador.
 //
-// Clicks, conversions, revenue and commission for one ambassador campaign: campaign totals plus one row per
-// ambassador with their referral link and code. A null count means the program's platform does not report it.
-// Reads only.
+// Clicks, conversions, revenue and commission for one ambassador campaign: campaign totals (with what a
+// sign-up and a paying customer cost in commission) plus one row per ambassador with their referral link and
+// code. A null count means the program's platform does not report it. Reads only.
 //
 // GET /api/v1/conversions. Audience: business. Scopes: conversions:read. Flags: read only.
 func (s *ConversionsService) List(ctx context.Context, params *ConversionsListParams, opts ...RequestOption) (*ConversionsListResponse, error) {
@@ -2697,6 +2701,25 @@ func (s *DraftsService) Approve(ctx context.Context, id string, params *DraftsAp
 	return out.Data, err
 }
 
+// BulkReview runs drafts.bulk_review. Give several drafts the same answer.
+//
+// Approves, sends back or rejects up to 100 pending drafts of the organization in one call, with one note for
+// all (required unless approving). Each draft is answered by itself: `results` says which went through and
+// why another did not (already answered, the revision limit); an id that is not one of the organization's
+// drafts fails the whole call with 404. Approving pays a campaign's sample fee where one is set.
+//
+// POST /api/v1/drafts/bulk-review. Audience: business. Scopes: publications:write. Flags: .
+func (s *DraftsService) BulkReview(ctx context.Context, params *DraftsBulkReviewParams, opts ...RequestOption) (*DraftsBulkReviewResult, error) {
+	if params == nil {
+		params = &DraftsBulkReviewParams{}
+	}
+	var out struct {
+		Data *DraftsBulkReviewResult `json:"data"`
+	}
+	err := s.t.do(ctx, "drafts.bulk_review", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
 // Get runs drafts.get. One draft with every version and answer.
 //
 // The draft, its rounds and its brief checks. Reads only.
@@ -2877,9 +2900,11 @@ func newInvitationsService(t *transport) *InvitationsService {
 
 // Create runs invitations.create. Invite creators, an email address, or create an open link.
 //
-// Invites up to 500 creators by id (each is notified), one email address (an email is sent), or makes an open
-// link anyone can accept. Creators already invited or participating are skipped and listed in
-// skippedCreatorIds. Free; nothing is owed until an invited creator earns.
+// Also in bulk: a list of email addresses, one of the organization's creator lists, or the creators of
+// another of its campaigns (`target.kind` emails, list, campaign). With `followUpDays` an unanswered
+// invitation is sent again by itself. Invites up to 500 creators by id (each is notified), one email address
+// (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are
+// skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.
 //
 // POST /api/v1/invitations. Audience: business. Scopes: invitations:write. Flags: .
 func (s *InvitationsService) Create(ctx context.Context, params *InvitationsCreateParams, opts ...RequestOption) (*InvitationsCreateResponse, error) {
@@ -2948,6 +2973,34 @@ func (s *InvitationsService) Revoke(ctx context.Context, id string, opts ...Requ
 		Data *Invitation `json:"data"`
 	}
 	err := s.t.do(ctx, "invitations.revoke", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// InvoicesService groups the invoices.* operations.
+type InvoicesService struct {
+	t *transport
+}
+
+func newInvoicesService(t *transport) *InvoicesService {
+	return &InvoicesService{
+		t: t,
+	}
+}
+
+// List runs invoices.list. The organization's invoices and its credit.
+//
+// For campaigns on invoiced funding (`config.funding.mode` postpaid): `credit` is the limit Click Ambassador
+// gave the organization, what its invoiced campaigns use of it and what is free for a new budget; `overdue`
+// true blocks publishing and budget raises. `invoices` are the monthly bills, newest first, each with its
+// spend per campaign (`lines`), due date and, when it can be paid online, `payUrl`. An invoice past its due
+// date pauses the running invoiced campaigns. Reads only.
+//
+// GET /api/v1/invoices. Audience: business. Scopes: finance:read. Flags: read only.
+func (s *InvoicesService) List(ctx context.Context, opts ...RequestOption) (*Invoices, error) {
+	var out struct {
+		Data *Invoices `json:"data"`
+	}
+	err := s.t.do(ctx, "invoices.list", nil, nil, nil, &out, opts)
 	return out.Data, err
 }
 
@@ -4498,10 +4551,13 @@ func (s *PublicationsService) Get(ctx context.Context, id string, opts ...Reques
 	return out.Data, err
 }
 
-// List runs publications.list. List the publications submitted to a clipping campaign.
+// List runs publications.list. List the clips creators posted: one campaign's, or the organization's whole
+// library.
 //
-// Every clip creators submitted to one clipping campaign, with its views, what it has earned and who posted
-// it. Filter by status: `submitted` and `pending_verification` are waiting for review. Reads only.
+// With `campaignId`: every clip submitted to that clipping campaign, oldest first, with its views, what it
+// has earned and who posted it. Without it: the organization's clip library across all campaigns, newest
+// first, or most viewed first with `sort=views`. Filter by status (`submitted` and `pending_verification` are
+// waiting for review), platform and `minViews`. Reads only.
 //
 // GET /api/v1/publications. Audience: business. Scopes: publications:read. Flags: read only.
 func (s *PublicationsService) List(ctx context.Context, params *PublicationsListParams, opts ...RequestOption) (*PublicationsListResponse, error) {
@@ -4831,6 +4887,168 @@ func (s *RulesService) Update(ctx context.Context, id string, params *RulesUpdat
 		Data *AutomationRule `json:"data"`
 	}
 	err := s.t.do(ctx, "rules.update", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// SandboxService groups the sandbox.* operations.
+type SandboxService struct {
+	t *transport
+
+	Creators     *SandboxCreatorsService
+	Drafts       *SandboxDraftsService
+	Publications *SandboxPublicationsService
+}
+
+func newSandboxService(t *transport) *SandboxService {
+	return &SandboxService{
+		t:            t,
+		Creators:     newSandboxCreatorsService(t),
+		Drafts:       newSandboxDraftsService(t),
+		Publications: newSandboxPublicationsService(t),
+	}
+}
+
+// Join runs sandbox.join. A test creator joins a campaign.
+//
+// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What
+// creator.campaigns.join does for a real creator: joins an open campaign, applies to one that takes
+// applications (answer it with participations.approve), or accepts the invitation you sent it
+// (invitations.create with its id) on an invite-only one. Eligibility is enforced. In an ambassador campaign
+// the participation carries the creator's `referralCode` and `referralUrl`: report customers for it with
+// conversions.report.
+//
+// POST /api/v1/sandbox/join. Audience: business. Scopes: campaigns:write. Flags: .
+func (s *SandboxService) Join(ctx context.Context, params *SandboxJoinParams, opts ...RequestOption) (*Participation, error) {
+	if params == nil {
+		params = &SandboxJoinParams{}
+	}
+	var out struct {
+		Data *Participation `json:"data"`
+	}
+	err := s.t.do(ctx, "sandbox.join", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// SandboxCreatorsService groups the sandbox.creators.* operations.
+type SandboxCreatorsService struct {
+	t *transport
+}
+
+func newSandboxCreatorsService(t *transport) *SandboxCreatorsService {
+	return &SandboxCreatorsService{
+		t: t,
+	}
+}
+
+// Create runs sandbox.creators.create. Make a test creator.
+//
+// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. A creator that
+// exists only in this sandbox: no login, hidden from every directory and search, never paid. It has a
+// verified account on each platform asked for (all five when `accounts` is absent), so eligibility rules
+// about platforms, followers and country can be tried from both sides. 50 at most.
+//
+// POST /api/v1/sandbox/creators. Audience: business. Scopes: campaigns:write. Flags: .
+func (s *SandboxCreatorsService) Create(ctx context.Context, params *SandboxCreatorsCreateParams, opts ...RequestOption) (*TestCreator, error) {
+	if params == nil {
+		params = &SandboxCreatorsCreateParams{}
+	}
+	var out struct {
+		Data *TestCreator `json:"data"`
+	}
+	err := s.t.do(ctx, "sandbox.creators.create", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// List runs sandbox.creators.list. The sandbox organization's test creators.
+//
+// Test creators with their account on each platform. Empty outside a sandbox organization. Reads only.
+//
+// GET /api/v1/sandbox/creators. Audience: business. Scopes: campaigns:read. Flags: read only.
+func (s *SandboxCreatorsService) List(ctx context.Context, opts ...RequestOption) ([]TestCreator, error) {
+	var out struct {
+		Data []TestCreator `json:"data"`
+	}
+	err := s.t.do(ctx, "sandbox.creators.list", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// SandboxDraftsService groups the sandbox.drafts.* operations.
+type SandboxDraftsService struct {
+	t *transport
+}
+
+func newSandboxDraftsService(t *transport) *SandboxDraftsService {
+	return &SandboxDraftsService{
+		t: t,
+	}
+}
+
+// Submit runs sandbox.drafts.submit. A test creator sends a draft for approval.
+//
+// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What
+// creator.drafts.submit does for a real creator, in a campaign whose `approval.content` is first_post or
+// every_post. The draft is checked against the brief and waits in drafts.list for drafts.approve,
+// drafts.request_changes or drafts.reject.
+//
+// POST /api/v1/sandbox/drafts. Audience: business. Scopes: campaigns:write. Flags: .
+func (s *SandboxDraftsService) Submit(ctx context.Context, params *SandboxDraftsSubmitParams, opts ...RequestOption) (*ContentDraft, error) {
+	if params == nil {
+		params = &SandboxDraftsSubmitParams{}
+	}
+	var out struct {
+		Data *ContentDraft `json:"data"`
+	}
+	err := s.t.do(ctx, "sandbox.drafts.submit", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// SandboxPublicationsService groups the sandbox.publications.* operations.
+type SandboxPublicationsService struct {
+	t *transport
+}
+
+func newSandboxPublicationsService(t *transport) *SandboxPublicationsService {
+	return &SandboxPublicationsService{
+		t: t,
+	}
+}
+
+// SetViews runs sandbox.publications.set_views. Set what the platform reports for a sandbox clip.
+//
+// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. The clip's total
+// views as of now, settled as a real metrics sync is: more views earn more, within the campaign's terms.
+// `removed: true` takes the post down, which withdraws its earnings when the campaign's `keepUpDays` has not
+// passed.
+//
+// POST /api/v1/sandbox/publications/{id}/views. Audience: business. Scopes: campaigns:write. Flags: .
+func (s *SandboxPublicationsService) SetViews(ctx context.Context, id string, params *SandboxPublicationsSetViewsParams, opts ...RequestOption) (*Publication, error) {
+	if params == nil {
+		params = &SandboxPublicationsSetViewsParams{}
+	}
+	var out struct {
+		Data *Publication `json:"data"`
+	}
+	err := s.t.do(ctx, "sandbox.publications.set_views", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Submit runs sandbox.publications.submit. A test creator posts a clip with a number of views.
+//
+// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What
+// creator.publications.submit does for a real creator, with a made-up address on the platform, followed by a
+// view count as the platform would report it: the clip is verified and its earnings are computed from the
+// campaign's terms (rates, thresholds, caps, limits, budget), in test money. Where the campaign asks for an
+// approved draft, pass its `draftId`. Change the views later with sandbox.publications.set_views.
+//
+// POST /api/v1/sandbox/publications. Audience: business. Scopes: campaigns:write. Flags: .
+func (s *SandboxPublicationsService) Submit(ctx context.Context, params *SandboxPublicationsSubmitParams, opts ...RequestOption) (*Publication, error) {
+	if params == nil {
+		params = &SandboxPublicationsSubmitParams{}
+	}
+	var out struct {
+		Data *Publication `json:"data"`
+	}
+	err := s.t.do(ctx, "sandbox.publications.submit", nil, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -5212,11 +5430,14 @@ func (s *TokensService) Revoke(ctx context.Context, id string, opts ...RequestOp
 // WebhooksService groups the webhooks.* operations.
 type WebhooksService struct {
 	t *transport
+
+	Deliveries *WebhooksDeliveriesService
 }
 
 func newWebhooksService(t *transport) *WebhooksService {
 	return &WebhooksService{
-		t: t,
+		t:          t,
+		Deliveries: newWebhooksDeliveriesService(t),
 	}
 }
 
@@ -5266,5 +5487,81 @@ func (s *WebhooksService) List(ctx context.Context, opts ...RequestOption) ([]We
 		Data []WebhooksListResultItem `json:"data"`
 	}
 	err := s.t.do(ctx, "webhooks.list", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// RotateSecret runs webhooks.rotate_secret. Replace a webhook address's signing secret.
+//
+// The answer carries the new secret, once. The old one stops verifying immediately, so update the receiver
+// straight away.
+//
+// POST /api/v1/webhooks/{id}/rotate-secret. Audience: business. Scopes: organization:write. Flags: .
+func (s *WebhooksService) RotateSecret(ctx context.Context, id string, opts ...RequestOption) (*WebhookWithSecret, error) {
+	var out struct {
+		Data *WebhookWithSecret `json:"data"`
+	}
+	err := s.t.do(ctx, "webhooks.rotate_secret", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Test runs webhooks.test. Send a test event to a webhook address.
+//
+// Posts `{id, type: "webhook.test", data}` to the address now, signed like every delivery, and answers with
+// what came back: `ok` (a 2xx status), `status`, or `error` when the address did not answer. Works on a
+// paused address too; it is not counted as a delivery or a failure.
+//
+// POST /api/v1/webhooks/{id}/test. Audience: business. Scopes: organization:write. Flags: .
+func (s *WebhooksService) Test(ctx context.Context, id string, opts ...RequestOption) (*WebhooksTestResult, error) {
+	var out struct {
+		Data *WebhooksTestResult `json:"data"`
+	}
+	err := s.t.do(ctx, "webhooks.test", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Update runs webhooks.update. Change, pause or resume a webhook address.
+//
+// Another https address, other event types (an empty list means all), or `enabled`: false pauses the address,
+// true resumes it and starts its failure count again. An address is paused by itself after 25 failed attempts
+// in a row (`disabledAt`, `disabledReason`); events that happened while it was paused are not sent later.
+//
+// PATCH /api/v1/webhooks/{id}. Audience: business. Scopes: organization:write. Flags: .
+func (s *WebhooksService) Update(ctx context.Context, id string, params *WebhooksUpdateParams, opts ...RequestOption) (*WebhooksUpdateResult, error) {
+	if params == nil {
+		params = &WebhooksUpdateParams{}
+	}
+	var out struct {
+		Data *WebhooksUpdateResult `json:"data"`
+	}
+	err := s.t.do(ctx, "webhooks.update", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// WebhooksDeliveriesService groups the webhooks.deliveries.* operations.
+type WebhooksDeliveriesService struct {
+	t *transport
+}
+
+func newWebhooksDeliveriesService(t *transport) *WebhooksDeliveriesService {
+	return &WebhooksDeliveriesService{
+		t: t,
+	}
+}
+
+// List runs webhooks.deliveries.list. What was sent to a webhook address and what came back.
+//
+// The last deliveries to the address, newest first: the event, how many attempts it took, the last HTTP
+// status or error, and when it was delivered (null: not yet, it is being retried or was given up). Kept 30
+// days. Reads only.
+//
+// GET /api/v1/webhooks/{id}/deliveries. Audience: business. Scopes: organization:read. Flags: read only.
+func (s *WebhooksDeliveriesService) List(ctx context.Context, id string, params *WebhooksDeliveriesListParams, opts ...RequestOption) ([]WebhookDelivery, error) {
+	if params == nil {
+		params = &WebhooksDeliveriesListParams{}
+	}
+	var out struct {
+		Data []WebhookDelivery `json:"data"`
+	}
+	err := s.t.do(ctx, "webhooks.deliveries.list", []string{id}, params.query(), nil, &out, opts)
 	return out.Data, err
 }
