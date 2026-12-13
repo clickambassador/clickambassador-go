@@ -92,6 +92,9 @@
       "name": "organization"
     },
     {
+      "name": "organizations"
+    },
+    {
       "name": "packages"
     },
     {
@@ -198,6 +201,204 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/Me"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/v1/organizations": {
+      "get": {
+        "operationId": "organizations.list",
+        "summary": "The organizations an account token can act in",
+        "description": "Account tokens only. Every organization the token's user belongs to, with their role there. Send an organization's `id` as the header `X-Organization-Id` to call business operations inside it.",
+        "tags": [
+          "business",
+          "creator",
+          "organizations"
+        ],
+        "security": [
+          {
+            "apiToken": []
+          },
+          {
+            "organizationApiKey": []
+          }
+        ],
+        "x-ca-audience": "any",
+        "x-ca-scopes": [],
+        "x-ca-flags": {
+          "mutates": false,
+          "idempotent": true,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AccountOrganization"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "organizations.create",
+        "summary": "Create an organization with its first brand",
+        "description": "Account tokens only. Creates a company with the token's user as owner and its first brand, as the dashboard's onboarding does. Then send the new `id` as `X-Organization-Id` to set it up: organization.update, organization.page.update, brands, campaigns. Free. Send an Idempotency-Key so a retry does not create a second one.",
+        "tags": [
+          "business",
+          "creator",
+          "organizations"
+        ],
+        "security": [
+          {
+            "apiToken": [
+              "organizations:write"
+            ]
+          },
+          {
+            "organizationApiKey": [
+              "organizations:write"
+            ]
+          }
+        ],
+        "x-ca-audience": "any",
+        "x-ca-scopes": [
+          "organizations:write"
+        ],
+        "x-ca-flags": {
+          "mutates": true,
+          "idempotent": false,
+          "destructive": false,
+          "moneyMovement": false
+        },
+        "x-ca-dry-run": false,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "website": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "industry": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "logoUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "country": {
+                    "description": "ISO 3166-1 alpha-2",
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 2
+                  },
+                  "contactEmail": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "brandName": {
+                    "description": "The first brand; the organization's name when absent",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "headers": {
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountOrganization"
                     }
                   },
                   "required": [
@@ -3656,24 +3857,27 @@
         "security": [
           {
             "apiToken": [
-              "participations:write"
+              "participations:write",
+              "money:write"
             ]
           },
           {
             "organizationApiKey": [
-              "participations:write"
+              "participations:write",
+              "money:write"
             ]
           }
         ],
         "x-ca-audience": "business",
         "x-ca-scopes": [
-          "participations:write"
+          "participations:write",
+          "money:write"
         ],
         "x-ca-flags": {
           "mutates": true,
           "idempotent": true,
           "destructive": false,
-          "moneyMovement": false
+          "moneyMovement": true
         },
         "x-ca-dry-run": false,
         "parameters": [
@@ -4682,7 +4886,7 @@
       "post": {
         "operationId": "publications.review",
         "summary": "Approve, reject, flag or send back a publication",
-        "description": "Decides on a submitted clip. `approve` verifies it, so its views earn from the campaign budget; `reject` ends it; `request_changes` sends it back to the creator; `flag` raises it for a fraud check. Every decision except `approve` needs a note the creator can read.",
+        "description": "Decides on a submitted clip. `approve` verifies it, so its views earn from the campaign budget; `reject` ends it; `request_changes` sends it back to the creator; `flag` raises it for a fraud check. Every decision except `approve` needs a note the creator can read. What an approval credits at once counts against the token's daily cap; passing it undoes the call.",
         "tags": [
           "business",
           "publications"
@@ -4690,24 +4894,27 @@
         "security": [
           {
             "apiToken": [
-              "publications:write"
+              "publications:write",
+              "money:write"
             ]
           },
           {
             "organizationApiKey": [
-              "publications:write"
+              "publications:write",
+              "money:write"
             ]
           }
         ],
         "x-ca-audience": "business",
         "x-ca-scopes": [
-          "publications:write"
+          "publications:write",
+          "money:write"
         ],
         "x-ca-flags": {
           "mutates": true,
           "idempotent": false,
           "destructive": false,
-          "moneyMovement": false
+          "moneyMovement": true
         },
         "x-ca-dry-run": false,
         "parameters": [
@@ -4879,7 +5086,7 @@
       "post": {
         "operationId": "publications.metrics.record",
         "summary": "Record a publication's view count by hand",
-        "description": "For a clip whose platform cannot be synced: stores the view count a reviewer read off the post as a manual snapshot and settles the clip, so views above what was already paid earn from the campaign budget at the campaign's rate. Returns what was credited now and the clip's total.",
+        "description": "For a clip whose platform cannot be synced: stores the view count a reviewer read off the post as a manual snapshot and settles the clip, so views above what was already paid earn from the campaign budget at the campaign's rate. Returns what was credited now and the clip's total. What is credited counts against the token's daily cap; passing it undoes the call.",
         "tags": [
           "business",
           "publications"
@@ -4887,24 +5094,27 @@
         "security": [
           {
             "apiToken": [
-              "publications:write"
+              "publications:write",
+              "money:write"
             ]
           },
           {
             "organizationApiKey": [
-              "publications:write"
+              "publications:write",
+              "money:write"
             ]
           }
         ],
         "x-ca-audience": "business",
         "x-ca-scopes": [
-          "publications:write"
+          "publications:write",
+          "money:write"
         ],
         "x-ca-flags": {
           "mutates": true,
           "idempotent": false,
           "destructive": false,
-          "moneyMovement": false
+          "moneyMovement": true
         },
         "x-ca-dry-run": false,
         "parameters": [
@@ -5185,7 +5395,7 @@
       "post": {
         "operationId": "conversions.report",
         "summary": "Report a customer event for attribution",
-        "description": "Report a customer event (lead, signup, purchase, renewal, refund). Name the creator once per customer with creatorCode or clickId; later events need only externalCustomerId. The bearer is an organization token or key, or the campaign's conversion secret (cas_...), which is how a program on another platform reports. The answer is { data: { attributed } }; false means no creator referred the customer. An attributed event creates the creator's commission, charged to the campaign; repeating an eventId changes nothing.",
+        "description": "Report a customer event (lead, signup, purchase, renewal, refund). Name the creator once per customer with creatorCode or clickId; later events need only externalCustomerId. The bearer is an organization token or key, or the campaign's conversion secret (cas_...), which is how a program on another platform reports. The answer is { data: { attributed } }; false means no creator referred the customer. An attributed event creates the creator's commission, charged to the campaign; repeating an eventId changes nothing. With a token or key the commission counts against its daily cap, and passing it undoes the call.",
         "tags": [
           "business",
           "conversions"
@@ -5193,12 +5403,14 @@
         "security": [
           {
             "apiToken": [
-              "conversions:write"
+              "conversions:write",
+              "money:write"
             ]
           },
           {
             "organizationApiKey": [
-              "conversions:write"
+              "conversions:write",
+              "money:write"
             ]
           },
           {
@@ -5207,13 +5419,14 @@
         ],
         "x-ca-audience": "business",
         "x-ca-scopes": [
-          "conversions:write"
+          "conversions:write",
+          "money:write"
         ],
         "x-ca-flags": {
           "mutates": true,
           "idempotent": true,
           "destructive": false,
-          "moneyMovement": false
+          "moneyMovement": true
         },
         "x-ca-dry-run": false,
         "parameters": [
@@ -8684,7 +8897,7 @@
       "post": {
         "operationId": "rules.create",
         "summary": "Add an automation rule to a campaign",
-        "description": "Adds a rule that runs from now on. `auto_approve` accepts applicants as they apply, with the creating member's permissions. `view_milestone` pays `bonusCents` from the campaign budget each time a verified publication reaches `views`, once per publication: that is a standing commitment of money. The other triggers only notify. View-based triggers are for clipping campaigns.",
+        "description": "Adds a rule that runs from now on. `auto_approve` accepts applicants as they apply, with the creating member's permissions. `view_milestone` pays `bonusCents` from the campaign budget each time a verified publication reaches `views`, once per publication: that is a standing commitment of money, so creating or changing such a rule needs the scope `money:write` and `bonusCents` within the token's daily cap. The other triggers only notify. View-based triggers are for clipping campaigns.",
         "tags": [
           "business",
           "rules"
@@ -18259,19 +18472,21 @@
         "security": [
           {
             "apiToken": [
-              "payouts:write"
+              "payouts:write",
+              "money:write"
             ]
           }
         ],
         "x-ca-audience": "creator",
         "x-ca-scopes": [
-          "payouts:write"
+          "payouts:write",
+          "money:write"
         ],
         "x-ca-flags": {
           "mutates": true,
           "idempotent": true,
           "destructive": false,
-          "moneyMovement": false
+          "moneyMovement": true
         },
         "x-ca-dry-run": false,
         "parameters": [
@@ -22493,7 +22708,8 @@
             "type": "string",
             "enum": [
               "organization",
-              "creator"
+              "creator",
+              "account"
             ]
           },
           "orgId": {
@@ -22588,6 +22804,159 @@
           "lastUsedAt",
           "revokedAt",
           "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "AccountOrganization": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "business",
+              "agency"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "industry": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coverUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tagline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accentColor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "featuredCampaignId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contactEmail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "platformFeeBps": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "verifiedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suspendedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "campaign_manager",
+              "recruiter",
+              "analyst",
+              "finance",
+              "viewer"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "slug",
+          "website",
+          "industry",
+          "description",
+          "logoUrl",
+          "coverUrl",
+          "tagline",
+          "accentColor",
+          "featuredCampaignId",
+          "country",
+          "contactEmail",
+          "platformFeeBps",
+          "verifiedAt",
+          "suspendedAt",
+          "createdAt",
+          "role"
         ],
         "additionalProperties": false
       },
@@ -32627,6 +32996,17 @@
               "null"
             ]
           },
+          "orgId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "readAt": {
             "anyOf": [
               {
@@ -32649,6 +33029,7 @@
           "title",
           "body",
           "href",
+          "orgId",
           "readAt",
           "createdAt"
         ],
@@ -34255,6 +34636,10 @@
     "tokens:write": {
       "audience": "any",
       "description": "Create and revoke API tokens, never with more access than the calling token"
+    },
+    "organizations:write": {
+      "audience": "any",
+      "description": "Create organizations (account tokens only)"
     },
     "money:write": {
       "audience": "any",

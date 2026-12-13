@@ -11,7 +11,7 @@ import (
 type APIToken struct {
 	ID     string `json:"id"`
 	UserID string `json:"userId"`
-	// One of: organization, creator.
+	// One of: organization, creator, account.
 	Kind               string   `json:"kind"`
 	OrgID              *string  `json:"orgId,omitempty"`
 	CreatorID          *string  `json:"creatorId,omitempty"`
@@ -23,6 +23,30 @@ type APIToken struct {
 	LastUsedAt         *Time    `json:"lastUsedAt,omitempty"`
 	RevokedAt          *Time    `json:"revokedAt,omitempty"`
 	CreatedAt          Time     `json:"createdAt"`
+}
+
+type AccountOrganization struct {
+	ID string `json:"id"`
+	// One of: business, agency.
+	Kind               string  `json:"kind"`
+	Name               string  `json:"name"`
+	Slug               string  `json:"slug"`
+	Website            *string `json:"website,omitempty"`
+	Industry           *string `json:"industry,omitempty"`
+	Description        *string `json:"description,omitempty"`
+	LogoURL            *string `json:"logoUrl,omitempty"`
+	CoverURL           *string `json:"coverUrl,omitempty"`
+	Tagline            *string `json:"tagline,omitempty"`
+	AccentColor        *string `json:"accentColor,omitempty"`
+	FeaturedCampaignID *string `json:"featuredCampaignId,omitempty"`
+	Country            *string `json:"country,omitempty"`
+	ContactEmail       *string `json:"contactEmail,omitempty"`
+	PlatformFeeBPS     *int64  `json:"platformFeeBps,omitempty"`
+	VerifiedAt         *Time   `json:"verifiedAt,omitempty"`
+	SuspendedAt        *Time   `json:"suspendedAt,omitempty"`
+	CreatedAt          Time    `json:"createdAt"`
+	// One of: owner, admin, campaign_manager, recruiter, analyst, finance, viewer.
+	Role string `json:"role"`
 }
 
 type AmbassadorCampaignAnalytics struct {
@@ -2246,6 +2270,7 @@ type CreatorNotification struct {
 	Title     string  `json:"title"`
 	Body      *string `json:"body,omitempty"`
 	Href      *string `json:"href,omitempty"`
+	OrgID     *string `json:"orgId,omitempty"`
 	ReadAt    *Time   `json:"readAt,omitempty"`
 	CreatedAt Time    `json:"createdAt"`
 }
@@ -4365,6 +4390,49 @@ func (p OrganizationUpdateParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.ContactEmail.set {
 		m["contactEmail"] = p.ContactEmail
+	}
+	return json.Marshal(m)
+}
+
+// OrganizationsCreateParams: the input of organizations.create.
+type OrganizationsCreateParams struct {
+	// Required.
+	Name        string  `json:"name"`
+	Website     *string `json:"website"`
+	Industry    *string `json:"industry"`
+	Description *string `json:"description"`
+	LogoURL     *string `json:"logoUrl"`
+	// ISO 3166-1 alpha-2.
+	Country      *string `json:"country"`
+	ContactEmail *string `json:"contactEmail"`
+	// The first brand; the organization's name when absent.
+	BrandName *string `json:"brandName"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationsCreateParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	if p.Website != nil {
+		m["website"] = p.Website
+	}
+	if p.Industry != nil {
+		m["industry"] = p.Industry
+	}
+	if p.Description != nil {
+		m["description"] = p.Description
+	}
+	if p.LogoURL != nil {
+		m["logoUrl"] = p.LogoURL
+	}
+	if p.Country != nil {
+		m["country"] = p.Country
+	}
+	if p.ContactEmail != nil {
+		m["contactEmail"] = p.ContactEmail
+	}
+	if p.BrandName != nil {
+		m["brandName"] = p.BrandName
 	}
 	return json.Marshal(m)
 }
