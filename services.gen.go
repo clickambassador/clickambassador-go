@@ -31,6 +31,7 @@ type Client struct {
 	Operations             *OperationsService
 	Orders                 *OrdersService
 	Organization           *OrganizationService
+	Organizations          *OrganizationsService
 	Packages               *PackagesService
 	Participations         *ParticipationsService
 	PayoutAccount          *PayoutAccountService
@@ -77,6 +78,7 @@ func newClient(t *transport) *Client {
 		Operations:             newOperationsService(t),
 		Orders:                 newOrdersService(t),
 		Organization:           newOrganizationService(t),
+		Organizations:          newOrganizationsService(t),
 		Packages:               newPackagesService(t),
 		Participations:         newParticipationsService(t),
 		PayoutAccount:          newPayoutAccountService(t),
@@ -965,9 +967,11 @@ func (s *ConversionsService) ListAll(ctx context.Context, params *ConversionsLis
 // creatorCode or clickId; later events need only externalCustomerId. The bearer is an organization token or
 // key, or the campaign's conversion secret (cas_...), which is how a program on another platform reports. The
 // answer is { data: { attributed } }; false means no creator referred the customer. An attributed event
-// creates the creator's commission, charged to the campaign; repeating an eventId changes nothing.
+// creates the creator's commission, charged to the campaign; repeating an eventId changes nothing. With a
+// token or key the commission counts against its daily cap, and passing it undoes the call.
 //
-// POST /api/v1/conversions. Audience: business. Scopes: conversions:write. Flags: idempotent.
+// POST /api/v1/conversions. Audience: business. Scopes: conversions:write, money:write. Flags: idempotent,
+// moves money.
 func (s *ConversionsService) Report(ctx context.Context, params *ConversionsReportParams, opts ...RequestOption) (*ConversionsReportResult, error) {
 	if params == nil {
 		params = &ConversionsReportParams{}
@@ -3295,6 +3299,50 @@ func (s *OrganizationPageService) Update(ctx context.Context, params *Organizati
 	return out.Data, err
 }
 
+// OrganizationsService groups the organizations.* operations.
+type OrganizationsService struct {
+	t *transport
+}
+
+func newOrganizationsService(t *transport) *OrganizationsService {
+	return &OrganizationsService{
+		t: t,
+	}
+}
+
+// Create runs organizations.create. Create an organization with its first brand.
+//
+// Account tokens only. Creates a company with the token's user as owner and its first brand, as the
+// dashboard's onboarding does. Then send the new `id` as `X-Organization-Id` to set it up:
+// organization.update, organization.page.update, brands, campaigns. Free. Send an Idempotency-Key so a retry
+// does not create a second one.
+//
+// POST /api/v1/organizations. Audience: any. Scopes: organizations:write. Flags: .
+func (s *OrganizationsService) Create(ctx context.Context, params *OrganizationsCreateParams, opts ...RequestOption) (*AccountOrganization, error) {
+	if params == nil {
+		params = &OrganizationsCreateParams{}
+	}
+	var out struct {
+		Data *AccountOrganization `json:"data"`
+	}
+	err := s.t.do(ctx, "organizations.create", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// List runs organizations.list. The organizations an account token can act in.
+//
+// Account tokens only. Every organization the token's user belongs to, with their role there. Send an
+// organization's `id` as the header `X-Organization-Id` to call business operations inside it.
+//
+// GET /api/v1/organizations. Audience: any. Any valid token. Flags: read only.
+func (s *OrganizationsService) List(ctx context.Context, opts ...RequestOption) ([]AccountOrganization, error) {
+	var out struct {
+		Data []AccountOrganization `json:"data"`
+	}
+	err := s.t.do(ctx, "organizations.list", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
 // PackagesService groups the packages.* operations.
 type PackagesService struct {
 	t *transport
@@ -3585,7 +3633,8 @@ func newParticipationsTermsService(t *transport) *ParticipationsTermsService {
 // commission model. Send `terms: null` to return the creator to the campaign's terms. Applies to what is
 // earned from now on, charged to the campaign budget at the new rate.
 //
-// PUT /api/v1/participations/{id}/terms. Audience: business. Scopes: participations:write. Flags: idempotent.
+// PUT /api/v1/participations/{id}/terms. Audience: business. Scopes: participations:write, money:write.
+// Flags: idempotent, moves money.
 func (s *ParticipationsTermsService) Set(ctx context.Context, id string, params *ParticipationsTermsSetParams, opts ...RequestOption) (*Participation, error) {
 	if params == nil {
 		params = &ParticipationsTermsSetParams{}
@@ -3695,7 +3744,8 @@ func (s *PayoutProfileService) Get(ctx context.Context, opts ...RequestOption) (
 // methods take none and need the account from payout_account.onboarding.start. Currency, minimum and schedule
 // keep their value when left out. A method the platform cannot pay right now is refused.
 //
-// PUT /api/v1/creator/payout-profile. Audience: creator. Scopes: payouts:write. Flags: idempotent.
+// PUT /api/v1/creator/payout-profile. Audience: creator. Scopes: payouts:write, money:write. Flags:
+// idempotent, moves money.
 func (s *PayoutProfileService) Update(ctx context.Context, params *PayoutProfileUpdateParams, opts ...RequestOption) (*CreatorPayoutProfile, error) {
 	if params == nil {
 		params = &PayoutProfileUpdateParams{}
@@ -4227,9 +4277,11 @@ func (s *PublicationsService) ListAll(ctx context.Context, params *PublicationsL
 //
 // Decides on a submitted clip. `approve` verifies it, so its views earn from the campaign budget; `reject`
 // ends it; `request_changes` sends it back to the creator; `flag` raises it for a fraud check. Every decision
-// except `approve` needs a note the creator can read.
+// except `approve` needs a note the creator can read. What an approval credits at once counts against the
+// token's daily cap; passing it undoes the call.
 //
-// POST /api/v1/publications/{id}/review. Audience: business. Scopes: publications:write. Flags: .
+// POST /api/v1/publications/{id}/review. Audience: business. Scopes: publications:write, money:write. Flags:
+// moves money.
 func (s *PublicationsService) Review(ctx context.Context, id string, params *PublicationsReviewParams, opts ...RequestOption) (*Publication, error) {
 	if params == nil {
 		params = &PublicationsReviewParams{}
@@ -4256,9 +4308,11 @@ func newPublicationsMetricsService(t *transport) *PublicationsMetricsService {
 //
 // For a clip whose platform cannot be synced: stores the view count a reviewer read off the post as a manual
 // snapshot and settles the clip, so views above what was already paid earn from the campaign budget at the
-// campaign's rate. Returns what was credited now and the clip's total.
+// campaign's rate. Returns what was credited now and the clip's total. What is credited counts against the
+// token's daily cap; passing it undoes the call.
 //
-// POST /api/v1/publications/{id}/metrics. Audience: business. Scopes: publications:write. Flags: .
+// POST /api/v1/publications/{id}/metrics. Audience: business. Scopes: publications:write, money:write. Flags:
+// moves money.
 func (s *PublicationsMetricsService) Record(ctx context.Context, id string, params *PublicationsMetricsRecordParams, opts ...RequestOption) (*PublicationsMetricsRecordResult, error) {
 	if params == nil {
 		params = &PublicationsMetricsRecordParams{}
@@ -4463,7 +4517,8 @@ func newRulesService(t *transport) *RulesService {
 //
 // Adds a rule that runs from now on. `auto_approve` accepts applicants as they apply, with the creating
 // member's permissions. `view_milestone` pays `bonusCents` from the campaign budget each time a verified
-// publication reaches `views`, once per publication: that is a standing commitment of money. The other
+// publication reaches `views`, once per publication: that is a standing commitment of money, so creating or
+// changing such a rule needs the scope `money:write` and `bonusCents` within the token's daily cap. The other
 // triggers only notify. View-based triggers are for clipping campaigns.
 //
 // POST /api/v1/rules. Audience: business. Scopes: campaigns:write. Flags: .
