@@ -8,7 +8,7 @@ is a creator-distribution marketplace: businesses run clipping campaigns (paid p
 ambassador campaigns (paid per referral outcome); creators join, publish, earn and get paid.
 
 Everything the dashboard can do, for a business and for a creator, is an API operation, and every operation
-is a typed method here: 280 operations, generated from version 1.0.0 of the API's OpenAPI document
+is a typed method here: 279 operations, generated from version 1.0.0 of the API's OpenAPI document
 (`clickambassador.APIVersion`). No dependencies beyond the standard library. Go 1.22 or later.
 
 ## Install

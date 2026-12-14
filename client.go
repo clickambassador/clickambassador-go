@@ -26,7 +26,7 @@ import (
 )
 
 // Version is the version of this package.
-const Version = "0.1.1"
+const Version = "0.1.2"
 
 const (
 	defaultBaseURL    = "https://clickambassador.com"
