@@ -10,6 +10,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -112,6 +113,10 @@ func newSpecMock(t *testing.T) (*specMock, *httptest.Server) {
 			m.routes = append(m.routes, specRoute{strings.ToUpper(method), re, op.(obj)})
 		}
 	}
+	// A literal path wins over a templated one that also matches it (/publications/ad-codes, /publications/{id}).
+	sort.SliceStable(m.routes, func(i, j int) bool {
+		return strings.Count(m.routes[i].re.String(), "[^/]+") < strings.Count(m.routes[j].re.String(), "[^/]+")
+	})
 	return m, httptest.NewServer(http.HandlerFunc(m.serve))
 }
 

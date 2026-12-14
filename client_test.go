@@ -158,7 +158,7 @@ func TestDryRun(t *testing.T) {
 		t.Errorf("err=%v dryRun=%v", err, res.DryRun)
 	}
 	// An operation without dry-run support must never be sent: the server would run it for real.
-	if _, err := client.Campaigns.Pause(context.Background(), "c1", WithDryRun()); !errors.Is(err, ErrInvalid) || calls != 1 {
+	if _, err := client.Campaigns.Refund(context.Background(), "c1", WithDryRun()); !errors.Is(err, ErrInvalid) || calls != 1 {
 		t.Errorf("calls=%d err=%v", calls, err)
 	}
 }

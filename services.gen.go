@@ -16,11 +16,14 @@ type Client struct {
 	Conversations          *ConversationsService
 	Conversions            *ConversionsService
 	Creator                *CreatorService
+	CreatorFields          *CreatorFieldsService
 	CreatorLists           *CreatorListsService
+	CreatorTasks           *CreatorTasksService
 	Creators               *CreatorsService
 	Disputes               *DisputesService
 	Drafts                 *DraftsService
 	Earnings               *EarningsService
+	Exports                *ExportsService
 	Favorites              *FavoritesService
 	Invitations            *InvitationsService
 	Invoices               *InvoicesService
@@ -44,8 +47,10 @@ type Client struct {
 	Profile                *ProfileService
 	Public                 *PublicService
 	Publications           *PublicationsService
+	RateCards              *RateCardsService
 	ReferralLinks          *ReferralLinksService
 	Replies                *RepliesService
+	Reports                *ReportsService
 	Reviews                *ReviewsService
 	Rules                  *RulesService
 	Sandbox                *SandboxService
@@ -67,11 +72,14 @@ func newClient(t *transport) *Client {
 		Conversations:          newConversationsService(t),
 		Conversions:            newConversionsService(t),
 		Creator:                newCreatorService(t),
+		CreatorFields:          newCreatorFieldsService(t),
 		CreatorLists:           newCreatorListsService(t),
+		CreatorTasks:           newCreatorTasksService(t),
 		Creators:               newCreatorsService(t),
 		Disputes:               newDisputesService(t),
 		Drafts:                 newDraftsService(t),
 		Earnings:               newEarningsService(t),
+		Exports:                newExportsService(t),
 		Favorites:              newFavoritesService(t),
 		Invitations:            newInvitationsService(t),
 		Invoices:               newInvoicesService(t),
@@ -95,8 +103,10 @@ func newClient(t *transport) *Client {
 		Profile:                newProfileService(t),
 		Public:                 newPublicService(t),
 		Publications:           newPublicationsService(t),
+		RateCards:              newRateCardsService(t),
 		ReferralLinks:          newReferralLinksService(t),
 		Replies:                newRepliesService(t),
+		Reports:                newReportsService(t),
 		Reviews:                newReviewsService(t),
 		Rules:                  newRulesService(t),
 		Sandbox:                newSandboxService(t),
@@ -128,11 +138,16 @@ func newAnalyticsService(t *transport) *AnalyticsService {
 // AnalyticsCampaignService groups the analytics.campaign.* operations.
 type AnalyticsCampaignService struct {
 	t *transport
+
+	Clips  *AnalyticsCampaignClipsService
+	Funnel *AnalyticsCampaignFunnelService
 }
 
 func newAnalyticsCampaignService(t *transport) *AnalyticsCampaignService {
 	return &AnalyticsCampaignService{
-		t: t,
+		t:      t,
+		Clips:  newAnalyticsCampaignClipsService(t),
+		Funnel: newAnalyticsCampaignFunnelService(t),
 	}
 }
 
@@ -162,6 +177,63 @@ func (s *AnalyticsCampaignService) GetCSV(ctx context.Context, id string, params
 	var out []byte
 	err := s.t.do(ctx, "analytics.campaign.get", []string{id}, params.query(), nil, &out, append(opts, withAccept("text/csv")))
 	return out, err
+}
+
+// AnalyticsCampaignClipsService groups the analytics.campaign.clips.* operations.
+type AnalyticsCampaignClipsService struct {
+	t *transport
+}
+
+func newAnalyticsCampaignClipsService(t *transport) *AnalyticsCampaignClipsService {
+	return &AnalyticsCampaignClipsService{
+		t: t,
+	}
+}
+
+// Get runs analytics.campaign.clips.get. Funnel per clip.
+//
+// For a clipping campaign with a linked referral program (`config.referralCampaignId`): every clip, most
+// viewed first, from views to clicks on its own referral link to sign-ups, paying customers and revenue, with
+// its creator and angle, so cost per paying customer can be compared per clip, angle and creator. Numbers
+// that are not known are null; see `customersByClip`. Reads only.
+//
+// GET /api/v1/analytics/campaigns/{id}/clips. Audience: business. Scopes: analytics:read. Flags: read only.
+func (s *AnalyticsCampaignClipsService) Get(ctx context.Context, id string, opts ...RequestOption) (*ClipFunnel, error) {
+	var out struct {
+		Data *ClipFunnel `json:"data"`
+	}
+	err := s.t.do(ctx, "analytics.campaign.clips.get", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// AnalyticsCampaignFunnelService groups the analytics.campaign.funnel.* operations.
+type AnalyticsCampaignFunnelService struct {
+	t *transport
+}
+
+func newAnalyticsCampaignFunnelService(t *transport) *AnalyticsCampaignFunnelService {
+	return &AnalyticsCampaignFunnelService{
+		t: t,
+	}
+}
+
+// Get runs analytics.campaign.funnel.get. Funnel per creator, angle and platform, with CAC and ROAS.
+//
+// The clip funnel of analytics.campaign.clips.get added up: `totals`, and one row per creator, per angle and
+// per platform, each most viewed first, from views to clicks, sign-ups, paying customers and revenue, with
+// `cacCents` (cost per paying customer) and `roas` (revenue per unit spent) where both sides are known and
+// null otherwise. Customers reach a clip through Click Ambassador's own attribution (a program on another
+// platform, reported with the click id) or, for a Referalli program, through the clip id its link carries as
+// the sub-ID, read back from Referalli within the hour; `customersByClip` says whether they are known yet.
+// For a clipping campaign with a linked referral program. Reads only.
+//
+// GET /api/v1/analytics/campaigns/{id}/funnel. Audience: business. Scopes: analytics:read. Flags: read only.
+func (s *AnalyticsCampaignFunnelService) Get(ctx context.Context, id string, opts ...RequestOption) (*CampaignFunnel, error) {
+	var out struct {
+		Data *CampaignFunnel `json:"data"`
+	}
+	err := s.t.do(ctx, "analytics.campaign.funnel.get", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
 }
 
 // AnalyticsOrganizationService groups the analytics.organization.* operations.
@@ -220,7 +292,7 @@ func newAssetsService(t *transport) *AssetsService {
 // access see it at once. The asset is linked by URL; to store the file here first, see assets.upload_url.
 // Free.
 //
-// POST /api/v1/assets. Audience: business. Scopes: content:write. Flags: .
+// POST /api/v1/assets. Audience: business. Scopes: content:write. Flags: . Supports WithDryRun.
 func (s *AssetsService) Create(ctx context.Context, params *AssetsCreateParams, opts ...RequestOption) (*Asset, error) {
 	if params == nil {
 		params = &AssetsCreateParams{}
@@ -238,6 +310,7 @@ func (s *AssetsService) Create(ctx context.Context, params *AssetsCreateParams, 
 // its address is not touched. Cannot be undone.
 //
 // DELETE /api/v1/assets/{id}. Audience: business. Scopes: content:write. Flags: idempotent, destructive.
+// Supports WithDryRun.
 func (s *AssetsService) Delete(ctx context.Context, id string, opts ...RequestOption) (*AssetsDeleteResult, error) {
 	var out struct {
 		Data *AssetsDeleteResult `json:"data"`
@@ -250,7 +323,8 @@ func (s *AssetsService) Delete(ctx context.Context, id string, opts ...RequestOp
 //
 // Files and copy the organization gives creators to work with (videos, images, logos, captions), newest
 // first. Without a filter: everything. `campaignId`: one campaign's assets. `library=true`: only assets not
-// tied to a campaign. Reads only.
+// tied to a campaign. An asset with `angleId` or `platform` belongs to the kit of that angle or platform of
+// its campaign. Reads only.
 //
 // GET /api/v1/assets. Audience: business. Scopes: content:read. Flags: read only.
 func (s *AssetsService) List(ctx context.Context, params *AssetsListParams, opts ...RequestOption) (*AssetsListResponse, error) {
@@ -278,7 +352,8 @@ func (s *AssetsService) ListAll(ctx context.Context, params *AssetsListParams, o
 // Changes the fields sent and leaves the rest. Setting `campaignId` moves the asset between the library
 // (null) and a campaign of this organization.
 //
-// PATCH /api/v1/assets/{id}. Audience: business. Scopes: content:write. Flags: idempotent.
+// PATCH /api/v1/assets/{id}. Audience: business. Scopes: content:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *AssetsService) Update(ctx context.Context, id string, params *AssetsUpdateParams, opts ...RequestOption) (*Asset, error) {
 	if params == nil {
 		params = &AssetsUpdateParams{}
@@ -325,7 +400,7 @@ func newBrandsService(t *transport) *BrandsService {
 // Adds a brand campaigns can run under, with its website, description and logo address. Needs a member who
 // manages the organization. Free.
 //
-// POST /api/v1/brands. Audience: business. Scopes: organization:write. Flags: .
+// POST /api/v1/brands. Audience: business. Scopes: organization:write. Flags: . Supports WithDryRun.
 func (s *BrandsService) Create(ctx context.Context, params *BrandsCreateParams, opts ...RequestOption) (*Brand, error) {
 	if params == nil {
 		params = &BrandsCreateParams{}
@@ -342,6 +417,7 @@ func (s *BrandsService) Create(ctx context.Context, params *BrandsCreateParams, 
 // Removes the brand for good. Campaigns that used it keep running without a brand.
 //
 // DELETE /api/v1/brands/{id}. Audience: business. Scopes: organization:write. Flags: idempotent, destructive.
+// Supports WithDryRun.
 func (s *BrandsService) Delete(ctx context.Context, id string, opts ...RequestOption) (*BrandsDeleteResult, error) {
 	var out struct {
 		Data *BrandsDeleteResult `json:"data"`
@@ -369,7 +445,8 @@ func (s *BrandsService) List(ctx context.Context, opts ...RequestOption) ([]Bran
 // Replaces the brand's name, website, description and logo address with what is sent; a field left out is
 // cleared. Campaigns under the brand show the change at once.
 //
-// PUT /api/v1/brands/{id}. Audience: business. Scopes: organization:write. Flags: idempotent.
+// PUT /api/v1/brands/{id}. Audience: business. Scopes: organization:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *BrandsService) Update(ctx context.Context, id string, params *BrandsUpdateParams, opts ...RequestOption) (*Brand, error) {
 	if params == nil {
 		params = &BrandsUpdateParams{}
@@ -390,6 +467,8 @@ type CampaignsService struct {
 	ConversionSecret *CampaignsConversionSecretService
 	Listing          *CampaignsListingService
 	Program          *CampaignsProgramService
+	Referral         *CampaignsReferralService
+	Terms            *CampaignsTermsService
 }
 
 func newCampaignsService(t *transport) *CampaignsService {
@@ -400,6 +479,8 @@ func newCampaignsService(t *transport) *CampaignsService {
 		ConversionSecret: newCampaignsConversionSecretService(t),
 		Listing:          newCampaignsListingService(t),
 		Program:          newCampaignsProgramService(t),
+		Referral:         newCampaignsReferralService(t),
+		Terms:            newCampaignsTermsService(t),
 	}
 }
 
@@ -408,7 +489,8 @@ func newCampaignsService(t *transport) *CampaignsService {
 // Hides a completed or cancelled campaign from the working lists. Its records and money history stay
 // readable; an archived campaign can no longer be edited.
 //
-// POST /api/v1/campaigns/{id}/archive. Audience: business. Scopes: campaigns:write. Flags: .
+// POST /api/v1/campaigns/{id}/archive. Audience: business. Scopes: campaigns:write. Flags: . Supports
+// WithDryRun.
 func (s *CampaignsService) Archive(ctx context.Context, id string, opts ...RequestOption) (*Campaign, error) {
 	var out struct {
 		Data *Campaign `json:"data"`
@@ -417,18 +499,47 @@ func (s *CampaignsService) Archive(ctx context.Context, id string, opts ...Reque
 	return out.Data, err
 }
 
-// Cancel runs campaigns.cancel. Cancel a campaign.
+// Cancel runs campaigns.cancel. Cancel a campaign, optionally refunding its unspent budget at once.
 //
-// Calls a campaign off before or while it runs. Creators are told, nothing more is earned, earnings already
-// recorded stay owed, and the unspent budget can be returned with campaigns.refund. Cannot be undone.
+// Calls a campaign off before or while it runs. Creators are told, nothing more is earned, and earnings
+// already recorded stay owed. Cannot be undone. The unspent budget returns by itself once no earning is still
+// waiting out its hold; with `refund: true` (needs the finance.manage permission) what is unspent now is sent
+// back in the same call and the answer's `refund` says how much and by which route. Money reserved for
+// earnings on hold is not part of it: what remains of it after the holds returns by itself. A card refund is
+// sent at once; the bank usually shows it within 5 to 10 business days. dry_run=true answers what would be
+// refunded.
 //
 // POST /api/v1/campaigns/{id}/cancel. Audience: business. Scopes: campaigns:write. Flags: idempotent,
-// destructive.
-func (s *CampaignsService) Cancel(ctx context.Context, id string, opts ...RequestOption) (*Campaign, error) {
+// destructive. Supports WithDryRun.
+func (s *CampaignsService) Cancel(ctx context.Context, id string, params *CampaignsCancelParams, opts ...RequestOption) (*CampaignsCancelResult, error) {
+	if params == nil {
+		params = &CampaignsCancelParams{}
+	}
+	var out struct {
+		Data *CampaignsCancelResult `json:"data"`
+	}
+	err := s.t.do(ctx, "campaigns.cancel", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Clone runs campaigns.clone. Copy a campaign into a new draft.
+//
+// Creates a draft with the source campaign's type, description, brand, access mode, platforms, eligibility,
+// config, brief, listing and its own assets, in any status of the source. The planned budget is the source's
+// budget. Not copied: start and end dates, money paid in, participants, invitations, and a connected
+// Referalli program (its credentials belong to one campaign: set it again with campaigns.program.connect).
+// Nothing is visible to creators and no money moves until the draft is funded and published.
+//
+// POST /api/v1/campaigns/{id}/clone. Audience: business. Scopes: campaigns:write. Flags: . Supports
+// WithDryRun.
+func (s *CampaignsService) Clone(ctx context.Context, id string, params *CampaignsCloneParams, opts ...RequestOption) (*Campaign, error) {
+	if params == nil {
+		params = &CampaignsCloneParams{}
+	}
 	var out struct {
 		Data *Campaign `json:"data"`
 	}
-	err := s.t.do(ctx, "campaigns.cancel", []string{id}, nil, nil, &out, opts)
+	err := s.t.do(ctx, "campaigns.clone", []string{id}, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -439,7 +550,7 @@ func (s *CampaignsService) Cancel(ctx context.Context, id string, opts ...Reques
 // reopened.
 //
 // POST /api/v1/campaigns/{id}/complete. Audience: business. Scopes: campaigns:write. Flags: idempotent,
-// destructive.
+// destructive. Supports WithDryRun.
 func (s *CampaignsService) Complete(ctx context.Context, id string, opts ...RequestOption) (*Campaign, error) {
 	var out struct {
 		Data *Campaign `json:"data"`
@@ -464,6 +575,32 @@ func (s *CampaignsService) Create(ctx context.Context, params *CampaignsCreatePa
 		Data *Campaign `json:"data"`
 	}
 	err := s.t.do(ctx, "campaigns.create", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Diff runs campaigns.diff. Compare a campaign document with the live campaign, changing nothing.
+//
+// Send the campaign as you want it (the fields of campaigns.update, and `listing` as campaigns.listing.update
+// takes it); the answer lists every field that differs, with its value now (`from`), in the document (`to`)
+// and the operation that would make the change (`via`): campaigns.update, campaigns.terms.update for the
+// money terms of a published clipping campaign, campaigns.listing.update, campaigns.fund or
+// campaigns.budget.lower for the budget of a published one. Only the fields sent are compared; an object sent
+// (`config`, `eligibility`, `brief`, `listing`) stands for the whole object, so a field it leaves out reads
+// as removed (`to: null`). Defaults, key order and date spelling make no difference. A connected referral
+// program is not part of the document. Needs the permission to manage campaigns. Nothing is changed, with or
+// without dry_run; a change the campaign's status would refuse is still listed, and its operation's own dry
+// run says so.
+//
+// POST /api/v1/campaigns/{id}/diff. Audience: business. Scopes: campaigns:read. Flags: idempotent. Supports
+// WithDryRun.
+func (s *CampaignsService) Diff(ctx context.Context, id string, params *CampaignsDiffParams, opts ...RequestOption) (*CampaignDiff, error) {
+	if params == nil {
+		params = &CampaignsDiffParams{}
+	}
+	var out struct {
+		Data *CampaignDiff `json:"data"`
+	}
+	err := s.t.do(ctx, "campaigns.diff", []string{id}, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -534,7 +671,8 @@ func (s *CampaignsService) ListAll(ctx context.Context, params *CampaignsListPar
 // Stops new joins, submissions and earnings on an active campaign until it is resumed. What creators already
 // earned stays owed. Reversible.
 //
-// POST /api/v1/campaigns/{id}/pause. Audience: business. Scopes: campaigns:write. Flags: .
+// POST /api/v1/campaigns/{id}/pause. Audience: business. Scopes: campaigns:write. Flags: . Supports
+// WithDryRun.
 func (s *CampaignsService) Pause(ctx context.Context, id string, opts ...RequestOption) (*Campaign, error) {
 	var out struct {
 		Data *Campaign `json:"data"`
@@ -584,7 +722,8 @@ func (s *CampaignsService) Refund(ctx context.Context, id string, opts ...Reques
 // join, submit and earn from the budget. The campaigns state machine refuses any other starting status with a
 // 409.
 //
-// POST /api/v1/campaigns/{id}/resume. Audience: business. Scopes: campaigns:write. Flags: .
+// POST /api/v1/campaigns/{id}/resume. Audience: business. Scopes: campaigns:write. Flags: . Supports
+// WithDryRun.
 func (s *CampaignsService) Resume(ctx context.Context, id string, opts ...RequestOption) (*Campaign, error) {
 	var out struct {
 		Data *Campaign `json:"data"`
@@ -596,10 +735,19 @@ func (s *CampaignsService) Resume(ctx context.Context, id string, opts ...Reques
 // Update runs campaigns.update. Update a draft, paused or budget-exhausted campaign.
 //
 // Changes the fields sent and leaves the rest. Only a draft, paused or budget-exhausted campaign can be
-// edited; a running one must be paused first (campaigns.pause). A connected program's credentials cannot be
-// written here.
+// edited; a running one must be paused first (campaigns.pause). After publishing, `config` is fixed here:
+// rates, caps and the other money terms of a clipping campaign change with campaigns.terms.update, on a
+// running campaign too. The one exception is `{"config": {"onBudgetExhausted": "pause" | "end"}}` sent alone:
+// it changes on any published campaign, running too, and `end` on a campaign whose budget is already used up
+// completes it at once. Two more travel alone the same way: `{"config": {"funding": {"autoTopUp":
+// {belowCents, amountCents, maxPerMonthCents?}}}}` (or `autoTopUp: null` to switch it off) changes the
+// automatic top-up of a rolling-funded campaign in any published status, running too, and nothing else of
+// `funding`; `{"config": {"controls": [...]}}` replaces the rules of a published ambassador campaign while it
+// is paused or budget-exhausted (a clipping campaign's controls change with campaigns.terms.update). A
+// connected program's credentials cannot be written here.
 //
-// PATCH /api/v1/campaigns/{id}. Audience: business. Scopes: campaigns:write. Flags: idempotent.
+// PATCH /api/v1/campaigns/{id}. Audience: business. Scopes: campaigns:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *CampaignsService) Update(ctx context.Context, id string, params *CampaignsUpdateParams, opts ...RequestOption) (*Campaign, error) {
 	if params == nil {
 		params = &CampaignsUpdateParams{}
@@ -627,7 +775,10 @@ func newCampaignsBudgetService(t *transport) *CampaignsBudgetService {
 // The budget, what creators have earned and been paid, what is reserved (earned, not yet paid), what is left,
 // and how much money was actually paid in. For a draft `budgetCents` is only the plan: it can be published
 // once `fundedCents` reaches it. `needsBudget` is false when the campaign's own referral program pays
-// creators. Reads only.
+// creators. `dailySpendCents` is what the campaign's ledger charged per day over the last 7 days (fees
+// included), and `forecastExhaustedAt` when the remaining budget runs out at that pace: a projection, not a
+// promise. Both are null with less than a day of earnings history or nothing spent in the window; the date is
+// null too when the campaign is not active. Reads only.
 //
 // GET /api/v1/campaigns/{id}/budget. Audience: business. Scopes: finance:read. Flags: read only.
 func (s *CampaignsBudgetService) Get(ctx context.Context, id string, opts ...RequestOption) (*CampaignBudget, error) {
@@ -635,6 +786,30 @@ func (s *CampaignsBudgetService) Get(ctx context.Context, id string, opts ...Req
 		Data *CampaignBudget `json:"data"`
 	}
 	err := s.t.do(ctx, "campaigns.budget.get", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Lower runs campaigns.budget.lower. Take unspent money out of a running campaign's budget.
+//
+// Lowers the budget of a published campaign (scheduled, active, paused or out of budget) by `amountCents`
+// without pausing it, and sends that money back to the payments it came from, newest first. Only what is
+// neither earned nor set aside for creators can go: asking for more answers 409 with the amount that is free.
+// An invoiced campaign paid nothing in, so its budget only drops (`refundedCents` 0). Lowering the budget to
+// what is already earned uses it up: the campaign then waits for funds, or ends when
+// `config.onBudgetExhausted` is `end`. To raise the budget use campaigns.fund, which also works while the
+// campaign runs. Each call moves money, so send an Idempotency-Key. Money returns to the business, so nothing
+// counts against the daily spending cap. dry_run=true checks and answers what would move.
+//
+// POST /api/v1/campaigns/{id}/budget/lower. Audience: business. Scopes: finance:write, money:write. Flags:
+// moves money. Supports WithDryRun.
+func (s *CampaignsBudgetService) Lower(ctx context.Context, id string, params *CampaignsBudgetLowerParams, opts ...RequestOption) (*CampaignsBudgetLowerResult, error) {
+	if params == nil {
+		params = &CampaignsBudgetLowerParams{}
+	}
+	var out struct {
+		Data *CampaignsBudgetLowerResult `json:"data"`
+	}
+	err := s.t.do(ctx, "campaigns.budget.lower", []string{id}, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -725,6 +900,7 @@ func (s *CampaignsListingService) Get(ctx context.Context, id string, opts ...Re
 // except archived, also while the campaign runs; it never changes the terms creators agreed to. Free.
 //
 // PUT /api/v1/campaigns/{id}/listing. Audience: business. Scopes: campaigns:write. Flags: idempotent.
+// Supports WithDryRun.
 func (s *CampaignsListingService) Update(ctx context.Context, id string, params *CampaignsListingUpdateParams, opts ...RequestOption) (*CampaignListing, error) {
 	if params == nil {
 		params = &CampaignsListingUpdateParams{}
@@ -838,6 +1014,95 @@ func (s *CampaignsProgramService) Reconcile(ctx context.Context, id string, opts
 	return out.Data, err
 }
 
+// CampaignsReferralService groups the campaigns.referral.* operations.
+type CampaignsReferralService struct {
+	t *transport
+}
+
+func newCampaignsReferralService(t *transport) *CampaignsReferralService {
+	return &CampaignsReferralService{
+		t: t,
+	}
+}
+
+// Link runs campaigns.referral.link. Merge a running clipping campaign and a referral program into one deal.
+//
+// Links a published clipping campaign (`id`) to one of the organization's ambassador campaigns that is
+// scheduled or active: sets the clipping campaign's `config.referralCampaignId` and enters every creator
+// active in it into the referral program once. Creators already in the program keep their participation,
+// referral link and earnings as they are; nothing is moved or closed, and both campaigns keep their budgets
+// and ledgers. From then on the listing shows one headline, each clip has its own referral link, new joiners
+// are entered in both, and `config.cpmBoost` can be set (campaigns.terms.update). Creators who come in this
+// way are not held back by the program's `eligibility.maxActiveCreators` and do not use its seats. Repeating
+// the call enters only who is missing; a campaign already linked to another program answers 409. A draft is
+// linked with campaigns.update instead. dry_run=true answers how many creators would be entered.
+//
+// POST /api/v1/campaigns/{id}/referral. Audience: business. Scopes: campaigns:write. Flags: idempotent.
+// Supports WithDryRun.
+func (s *CampaignsReferralService) Link(ctx context.Context, id string, params *CampaignsReferralLinkParams, opts ...RequestOption) (*CampaignsReferralLinkResult, error) {
+	if params == nil {
+		params = &CampaignsReferralLinkParams{}
+	}
+	var out struct {
+		Data *CampaignsReferralLinkResult `json:"data"`
+	}
+	err := s.t.do(ctx, "campaigns.referral.link", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// CampaignsTermsService groups the campaigns.terms.* operations.
+type CampaignsTermsService struct {
+	t *transport
+}
+
+func newCampaignsTermsService(t *transport) *CampaignsTermsService {
+	return &CampaignsTermsService{
+		t: t,
+	}
+}
+
+// List runs campaigns.terms.list. Every version of a campaign's money terms.
+//
+// The terms' history, oldest first: what changed, when it took or takes effect, and whether it is in force
+// (`appliedAt`). Empty when the terms never changed since publishing; the campaign's `termsVersion` names the
+// version in force.
+//
+// GET /api/v1/campaigns/{id}/terms. Audience: business. Scopes: campaigns:read. Flags: read only.
+func (s *CampaignsTermsService) List(ctx context.Context, id string, opts ...RequestOption) ([]CampaignTermsVersion, error) {
+	var out struct {
+		Data []CampaignTermsVersion `json:"data"`
+	}
+	err := s.t.do(ctx, "campaigns.terms.list", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Update runs campaigns.terms.update. Change the rates and caps of a published clipping campaign.
+//
+// Changes money terms while the campaign runs (no pause needed): cpmCents, cpmCentsByPlatform,
+// cpmCentsByCountry, countryRateBasis, tiers, minQualifyingViews, publicationBonusCents,
+// creatorReferralBonusCents, milestones, maxPayoutPerPublicationCents, maxPayoutPerCreatorCents,
+// viewWindowDays, keepUpDays, controls, boosts, pools, cpmBoost, payout. Send only the fields to change; null
+// removes one. With no creator joined it applies at once (`kind: edit`). A change in creators' favour on
+// every field (a higher rate or bonus, a higher or removed cap, a lower view minimum) is a `raise`: it
+// applies at once, to clips already submitted too. Anything else is a `cut`: it waits `noticeDays` (7 when
+// absent, 3 at least), the listing shows the coming change, creators who joined are notified (webhook
+// campaign.terms_changed) and may leave, and it then applies only to clips submitted from that moment; clips
+// submitted before keep the terms they had (`termsVersion` on a publication). A change still waiting is
+// replaced by a new one. Use dry_run to see which kind a change would be and when it would apply.
+//
+// POST /api/v1/campaigns/{id}/terms. Audience: business. Scopes: campaigns:write. Flags: . Supports
+// WithDryRun.
+func (s *CampaignsTermsService) Update(ctx context.Context, id string, params *CampaignsTermsUpdateParams, opts ...RequestOption) (*CampaignTermsVersion, error) {
+	if params == nil {
+		params = &CampaignsTermsUpdateParams{}
+	}
+	var out struct {
+		Data *CampaignTermsVersion `json:"data"`
+	}
+	err := s.t.do(ctx, "campaigns.terms.update", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
 // ConversationsService groups the conversations.* operations.
 type ConversationsService struct {
 	t *transport
@@ -856,6 +1121,7 @@ func newConversationsService(t *transport) *ConversationsService {
 // false.
 //
 // PUT /api/v1/conversations/{id}/block. Audience: business. Scopes: messages:write. Flags: idempotent.
+// Supports WithDryRun.
 func (s *ConversationsService) Block(ctx context.Context, id string, params *ConversationsBlockParams, opts ...RequestOption) (*ConversationsBlockResult, error) {
 	if params == nil {
 		params = &ConversationsBlockParams{}
@@ -910,6 +1176,7 @@ func (s *ConversationsService) List(ctx context.Context, params *ConversationsLi
 // state is per member: colleagues still see it unread. Free.
 //
 // POST /api/v1/conversations/{id}/read. Audience: business. Scopes: messages:write. Flags: idempotent.
+// Supports WithDryRun.
 func (s *ConversationsService) MarkRead(ctx context.Context, id string, opts ...RequestOption) (*ConversationsMarkReadResult, error) {
 	var out struct {
 		Data *ConversationsMarkReadResult `json:"data"`
@@ -924,6 +1191,7 @@ func (s *ConversationsService) MarkRead(ctx context.Context, id string, opts ...
 // payment off the platform. The creator is not told. A new report reopens one that was resolved.
 //
 // POST /api/v1/conversations/{id}/report. Audience: business. Scopes: messages:write. Flags: idempotent.
+// Supports WithDryRun.
 func (s *ConversationsService) Report(ctx context.Context, id string, params *ConversationsReportParams, opts ...RequestOption) (*ConversationsReportResult, error) {
 	if params == nil {
 		params = &ConversationsReportParams{}
@@ -942,7 +1210,8 @@ func (s *ConversationsService) Report(ctx context.Context, id string, params *Co
 // creator takes part in, an invitation or application of theirs, or an order from them. Nothing is sent and
 // the creator sees nothing until messages.send. Free.
 //
-// POST /api/v1/conversations. Audience: business. Scopes: messages:write. Flags: idempotent.
+// POST /api/v1/conversations. Audience: business. Scopes: messages:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *ConversationsService) Start(ctx context.Context, params *ConversationsStartParams, opts ...RequestOption) (*Conversation, error) {
 	if params == nil {
 		params = &ConversationsStartParams{}
@@ -1238,12 +1507,14 @@ type CreatorCampaignsService struct {
 	t *transport
 
 	Assets *CreatorCampaignsAssetsService
+	Clips  *CreatorCampaignsClipsService
 }
 
 func newCreatorCampaignsService(t *transport) *CreatorCampaignsService {
 	return &CreatorCampaignsService{
 		t:      t,
 		Assets: newCreatorCampaignsAssetsService(t),
+		Clips:  newCreatorCampaignsClipsService(t),
 	}
 }
 
@@ -1255,11 +1526,14 @@ func newCreatorCampaignsService(t *transport) *CreatorCampaignsService {
 // not found. Reads only.
 //
 // GET /api/v1/creator/campaigns/{id}. Audience: creator. Scopes: applications:read. Flags: read only.
-func (s *CreatorCampaignsService) Get(ctx context.Context, id string, opts ...RequestOption) (*CreatorCampaignOffer, error) {
+func (s *CreatorCampaignsService) Get(ctx context.Context, id string, params *CreatorCampaignsGetParams, opts ...RequestOption) (*CreatorCampaignOffer, error) {
+	if params == nil {
+		params = &CreatorCampaignsGetParams{}
+	}
 	var out struct {
 		Data *CreatorCampaignOffer `json:"data"`
 	}
-	err := s.t.do(ctx, "creator.campaigns.get", []string{id}, nil, nil, &out, opts)
+	err := s.t.do(ctx, "creator.campaigns.get", []string{id}, params.query(), nil, &out, opts)
 	return out.Data, err
 }
 
@@ -1329,14 +1603,46 @@ func newCreatorCampaignsAssetsService(t *transport) *CreatorCampaignsAssetsServi
 //
 // The files and links the business provides for a campaign (footage, logos, guidelines). Accepted
 // participants get everything; anyone else who may view the campaign gets only the assets open to them.
-// `canDownload` is false for view-only assets. Reads only.
+// `canDownload` is false for view-only assets. An asset may be made for one of the brief's angles (`angleId`)
+// or one platform (`platform`); `angle` and `platform` narrow the list to that kit, which always includes the
+// assets made for every angle and platform. Reads only.
 //
 // GET /api/v1/creator/campaigns/{id}/assets. Audience: creator. Scopes: applications:read. Flags: read only.
-func (s *CreatorCampaignsAssetsService) List(ctx context.Context, id string, opts ...RequestOption) ([]CreatorCampaignAsset, error) {
+func (s *CreatorCampaignsAssetsService) List(ctx context.Context, id string, params *CreatorCampaignsAssetsListParams, opts ...RequestOption) ([]CreatorCampaignAsset, error) {
+	if params == nil {
+		params = &CreatorCampaignsAssetsListParams{}
+	}
 	var out struct {
 		Data []CreatorCampaignAsset `json:"data"`
 	}
-	err := s.t.do(ctx, "creator.campaigns.assets.list", []string{id}, nil, nil, &out, opts)
+	err := s.t.do(ctx, "creator.campaigns.assets.list", []string{id}, params.query(), nil, &out, opts)
+	return out.Data, err
+}
+
+// CreatorCampaignsClipsService groups the creator.campaigns.clips.* operations.
+type CreatorCampaignsClipsService struct {
+	t *transport
+}
+
+func newCreatorCampaignsClipsService(t *transport) *CreatorCampaignsClipsService {
+	return &CreatorCampaignsClipsService{
+		t: t,
+	}
+}
+
+// Funnel runs creator.campaigns.clips.funnel. The creator's clips with their referral links.
+//
+// For a clipping campaign that also enters its creators in a referral program: each of the creator's clips
+// with its own referral link (put it in the caption or bio of that clip), its views, the clicks on the link
+// and, where known, the sign-ups, paying customers and commission it brought. Numbers that are not known are
+// null. Reads only.
+//
+// GET /api/v1/creator/campaigns/{id}/clips/funnel. Audience: creator. Scopes: content:read. Flags: read only.
+func (s *CreatorCampaignsClipsService) Funnel(ctx context.Context, id string, opts ...RequestOption) (*ClipFunnel, error) {
+	var out struct {
+		Data *ClipFunnel `json:"data"`
+	}
+	err := s.t.do(ctx, "creator.campaigns.clips.funnel", []string{id}, nil, nil, &out, opts)
 	return out.Data, err
 }
 
@@ -2138,9 +2444,11 @@ func newCreatorPublicationsAdCodeService(t *transport) *CreatorPublicationsAdCod
 //
 // In a campaign whose rights include paid ads (`rights.paidAds` on the publication), the brand needs the
 // creator's authorization to run each clip as an ad: on TikTok the Spark Ads code (the clip's Ad settings,
-// Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`; send null to withdraw
-// it. The brand reads it on the publication. Refused (422) where the campaign does not run ads. Moves no
-// money.
+// Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`, with `expiresAt` when
+// the platform gave the code an end date (a TikTok Spark code is generated for 7, 30, 60 or 365 days), so the
+// brand is warned before it lapses; send null to withdraw it. The creator is asked for it when the clip is
+// verified and reminded once if none arrives. The brand reads it on the publication. Refused (422) where the
+// campaign does not run ads. Moves no money.
 //
 // PUT /api/v1/creator/publications/{id}/ad-code. Audience: creator. Scopes: content:write. Flags: idempotent.
 func (s *CreatorPublicationsAdCodeService) Set(ctx context.Context, id string, params *CreatorPublicationsAdCodeSetParams, opts ...RequestOption) (*CreatorPublicationsAdCodeSetResult, error) {
@@ -2348,6 +2656,51 @@ func (s *CreatorUploadsService) Create(ctx context.Context, params *CreatorUploa
 	return out.Data, err
 }
 
+// CreatorFieldsService groups the creator_fields.* operations.
+type CreatorFieldsService struct {
+	t *transport
+}
+
+func newCreatorFieldsService(t *transport) *CreatorFieldsService {
+	return &CreatorFieldsService{
+		t: t,
+	}
+}
+
+// List runs creator_fields.list. The organization's custom fields on creators.
+//
+// The fields your organization added to its own records about creators (up to 20), each text, number or date.
+// Their values are on creators.get under `customFields`, by field id. Reads only.
+//
+// GET /api/v1/creator-fields. Audience: business. Scopes: creators:read. Flags: read only.
+func (s *CreatorFieldsService) List(ctx context.Context, opts ...RequestOption) ([]CreatorField, error) {
+	var out struct {
+		Data []CreatorField `json:"data"`
+	}
+	err := s.t.do(ctx, "creator_fields.list", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Set runs creator_fields.set. Replace the organization's custom fields on creators.
+//
+// Sets the whole list of field definitions. Send a field with its `id` to keep it (and its values) under a
+// new label; leave `id` out to add one. A field left out is removed and its values are no longer shown.
+// Labels must differ: they are the column names of the CSV export and import. Private to the organization;
+// creators never see these. Free.
+//
+// PUT /api/v1/creator-fields. Audience: business. Scopes: creators:write. Flags: idempotent, destructive.
+// Supports WithDryRun.
+func (s *CreatorFieldsService) Set(ctx context.Context, params *CreatorFieldsSetParams, opts ...RequestOption) ([]CreatorField, error) {
+	if params == nil {
+		params = &CreatorFieldsSetParams{}
+	}
+	var out struct {
+		Data []CreatorField `json:"data"`
+	}
+	err := s.t.do(ctx, "creator_fields.set", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
 // CreatorListsService groups the creator_lists.* operations.
 type CreatorListsService struct {
 	t *transport
@@ -2367,7 +2720,7 @@ func newCreatorListsService(t *transport) *CreatorListsService {
 // Makes an empty named list to collect creators in, for example a shortlist to invite together (read its
 // members and pass their ids to invitations.create). Free.
 //
-// POST /api/v1/creator-lists. Audience: business. Scopes: creators:write. Flags: .
+// POST /api/v1/creator-lists. Audience: business. Scopes: creators:write. Flags: . Supports WithDryRun.
 func (s *CreatorListsService) Create(ctx context.Context, params *CreatorListsCreateParams, opts ...RequestOption) (*CreatorList, error) {
 	if params == nil {
 		params = &CreatorListsCreateParams{}
@@ -2385,7 +2738,7 @@ func (s *CreatorListsService) Create(ctx context.Context, params *CreatorListsCr
 // pipeline status for them, stay.
 //
 // DELETE /api/v1/creator-lists/{id}. Audience: business. Scopes: creators:write. Flags: idempotent,
-// destructive.
+// destructive. Supports WithDryRun.
 func (s *CreatorListsService) Delete(ctx context.Context, id string, opts ...RequestOption) (*CreatorListsDeleteResult, error) {
 	var out struct {
 		Data *CreatorListsDeleteResult `json:"data"`
@@ -2425,7 +2778,8 @@ func (s *CreatorListsService) List(ctx context.Context, opts ...RequestOption) (
 //
 // Changes the list's name; its members stay.
 //
-// PATCH /api/v1/creator-lists/{id}. Audience: business. Scopes: creators:write. Flags: idempotent.
+// PATCH /api/v1/creator-lists/{id}. Audience: business. Scopes: creators:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *CreatorListsService) Rename(ctx context.Context, id string, params *CreatorListsRenameParams, opts ...RequestOption) (*CreatorList, error) {
 	if params == nil {
 		params = &CreatorListsRenameParams{}
@@ -2454,7 +2808,7 @@ func newCreatorListsMembersService(t *transport) *CreatorListsMembersService {
 // organization's record of the creator as a prospect. Free.
 //
 // PUT /api/v1/creator-lists/{id}/members/{creatorId}. Audience: business. Scopes: creators:write. Flags:
-// idempotent.
+// idempotent. Supports WithDryRun.
 func (s *CreatorListsMembersService) Add(ctx context.Context, id string, creatorID string, opts ...RequestOption) (*CreatorListsMembersAddResult, error) {
 	var out struct {
 		Data *CreatorListsMembersAddResult `json:"data"`
@@ -2468,12 +2822,92 @@ func (s *CreatorListsMembersService) Add(ctx context.Context, id string, creator
 // Takes the creator off the list. Their notes and pipeline status stay.
 //
 // DELETE /api/v1/creator-lists/{id}/members/{creatorId}. Audience: business. Scopes: creators:write. Flags:
-// idempotent, destructive.
+// idempotent, destructive. Supports WithDryRun.
 func (s *CreatorListsMembersService) Remove(ctx context.Context, id string, creatorID string, opts ...RequestOption) (*CreatorListsMembersRemoveResult, error) {
 	var out struct {
 		Data *CreatorListsMembersRemoveResult `json:"data"`
 	}
 	err := s.t.do(ctx, "creator_lists.members.remove", []string{id, creatorID}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// CreatorTasksService groups the creator_tasks.* operations.
+type CreatorTasksService struct {
+	t *transport
+}
+
+func newCreatorTasksService(t *transport) *CreatorTasksService {
+	return &CreatorTasksService{
+		t: t,
+	}
+}
+
+// Create runs creator_tasks.create. Add a task about a creator.
+//
+// Records something a member has to do about a creator, with an optional due time. When it falls due and is
+// not done, the assignee (the token holder when nobody is assigned) gets one notification and email. Starts
+// the organization's record of the creator as a prospect when there is none. Private to the organization.
+// Free.
+//
+// POST /api/v1/creator-tasks. Audience: business. Scopes: creators:write. Flags: . Supports WithDryRun.
+func (s *CreatorTasksService) Create(ctx context.Context, params *CreatorTasksCreateParams, opts ...RequestOption) (*CreatorTask, error) {
+	if params == nil {
+		params = &CreatorTasksCreateParams{}
+	}
+	var out struct {
+		Data *CreatorTask `json:"data"`
+	}
+	err := s.t.do(ctx, "creator_tasks.create", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Delete runs creator_tasks.delete. Delete a task.
+//
+// Removes one of the organization's tasks about a creator for good, done or not; no reminder is sent for it
+// afterwards. To keep it as history, mark it done with creator_tasks.update instead.
+//
+// DELETE /api/v1/creator-tasks/{id}. Audience: business. Scopes: creators:write. Flags: idempotent,
+// destructive. Supports WithDryRun.
+func (s *CreatorTasksService) Delete(ctx context.Context, id string, opts ...RequestOption) (*CreatorTasksDeleteResult, error) {
+	var out struct {
+		Data *CreatorTasksDeleteResult `json:"data"`
+	}
+	err := s.t.do(ctx, "creator_tasks.delete", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// List runs creator_tasks.list. The organization's tasks about creators.
+//
+// To-dos your team keeps on creators, soonest due first and undated last, each with the creator's name.
+// Filter to one creator or to the ones still open. Reads only.
+//
+// GET /api/v1/creator-tasks. Audience: business. Scopes: creators:read. Flags: read only.
+func (s *CreatorTasksService) List(ctx context.Context, params *CreatorTasksListParams, opts ...RequestOption) ([]CreatorTaskWithCreator, error) {
+	if params == nil {
+		params = &CreatorTasksListParams{}
+	}
+	var out struct {
+		Data []CreatorTaskWithCreator `json:"data"`
+	}
+	err := s.t.do(ctx, "creator_tasks.list", nil, params.query(), nil, &out, opts)
+	return out.Data, err
+}
+
+// Update runs creator_tasks.update. Edit a task, or mark it done.
+//
+// Changes the title, due time or assignee, or sets `done`. Only the fields sent change. A new due time is
+// reminded about again; a done task never is.
+//
+// PATCH /api/v1/creator-tasks/{id}. Audience: business. Scopes: creators:write. Flags: idempotent. Supports
+// WithDryRun.
+func (s *CreatorTasksService) Update(ctx context.Context, id string, params *CreatorTasksUpdateParams, opts ...RequestOption) (*CreatorTask, error) {
+	if params == nil {
+		params = &CreatorTasksUpdateParams{}
+	}
+	var out struct {
+		Data *CreatorTask `json:"data"`
+	}
+	err := s.t.do(ctx, "creator_tasks.update", []string{id}, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -2495,6 +2929,23 @@ func newCreatorsService(t *transport) *CreatorsService {
 	}
 }
 
+// Export runs creators.export. Export the organization's creator records as CSV.
+//
+// Every creator the organization tracks, one row each: username, displayName, platform and handle of their
+// largest account, pipelineStatus, tags (separated by semicolons), notes, source, preferredCompensation,
+// owner (the member's email) and one column per custom field. The `email` column is for importing and is
+// always empty: a creator's address is not given out. Send `Accept: text/csv` for the file itself; otherwise
+// the text comes in `data.csv`. Reads only.
+//
+// GET /api/v1/creators-export. Audience: business. Scopes: creators:read. Flags: read only.
+func (s *CreatorsService) Export(ctx context.Context, opts ...RequestOption) (*CreatorsExportResult, error) {
+	var out struct {
+		Data *CreatorsExportResult `json:"data"`
+	}
+	err := s.t.do(ctx, "creators.export", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
 // Get runs creators.get. Everything the organization knows about one creator.
 //
 // The creator's public profile and social accounts, trust facts counted from records (verified accounts,
@@ -2512,12 +2963,35 @@ func (s *CreatorsService) Get(ctx context.Context, creatorID string, opts ...Req
 	return out.Data, err
 }
 
+// Import runs creators.import. Update the organization's creator records from CSV.
+//
+// Takes CSV text with a header row: the columns of creators.export, any subset in any order. Each row is
+// matched to a creator already on Click Ambassador by `platform` and `handle`, else by `username`, else by
+// `email`; a row that matches nobody is listed in `unmatched` and nothing is created for it (no accounts, no
+// invitations: use invitations.create with emails or handles for people who are not here yet). Empty cells
+// change nothing; `tags` replace the creator's tags; `owner` is a member's email. Up to 2,000 rows and 900 KB
+// per call. Private to the organization. Free.
+//
+// POST /api/v1/creators-import. Audience: business. Scopes: creators:write. Flags: idempotent. Supports
+// WithDryRun.
+func (s *CreatorsService) Import(ctx context.Context, params *CreatorsImportParams, opts ...RequestOption) (*CreatorsImportResult, error) {
+	if params == nil {
+		params = &CreatorsImportParams{}
+	}
+	var out struct {
+		Data *CreatorsImportResult `json:"data"`
+	}
+	err := s.t.do(ctx, "creators.import", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
 // Save runs creators.save. Save a creator for later, or remove them from Saved.
 //
 // Puts the creator on the organization's Saved list (created on first use) or takes them off it. Saving also
 // starts the organization's record of the creator as a prospect. Free.
 //
 // PUT /api/v1/creators/{creatorId}/saved. Audience: business. Scopes: creators:write. Flags: idempotent.
+// Supports WithDryRun.
 func (s *CreatorsService) Save(ctx context.Context, creatorID string, params *CreatorsSaveParams, opts ...RequestOption) (*CreatorsSaveResult, error) {
 	if params == nil {
 		params = &CreatorsSaveParams{}
@@ -2556,6 +3030,29 @@ func (s *CreatorsService) SearchAll(ctx context.Context, params *CreatorsSearchP
 	return newIter[CreatorSearchResult](ctx, s.t, "creators.search", nil, params.query(), "page", opts)
 }
 
+// Similar runs creators.similar. Creators like @x.
+//
+// Ranks the directory by likeness to one creator, named by `creatorId` or by `handle` (their username here or
+// a social handle). `similarity` is 0 to 100, the points earned as a percent of the points possible, from
+// what Click Ambassador holds: shared categories (30), shared platforms (15), the same follower band by their
+// largest known count (20), the same level (10), and, only when both creators' audience figures were read
+// from the platform's own analytics, the overlap of their audience countries (15), the same largest age group
+// (5) and the share of women (5). A part that cannot be compared has max 0. It does not look at the content
+// of their videos or at engagement: we hold neither. Creators with nothing in common are left out. Reads
+// only.
+//
+// GET /api/v1/similar-creators. Audience: business. Scopes: creators:read. Flags: read only.
+func (s *CreatorsService) Similar(ctx context.Context, params *CreatorsSimilarParams, opts ...RequestOption) (*CreatorsSimilarResult, error) {
+	if params == nil {
+		params = &CreatorsSimilarParams{}
+	}
+	var out struct {
+		Data *CreatorsSimilarResult `json:"data"`
+	}
+	err := s.t.do(ctx, "creators.similar", nil, params.query(), nil, &out, opts)
+	return out.Data, err
+}
+
 // CreatorsNotesService groups the creators.notes.* operations.
 type CreatorsNotesService struct {
 	t *transport
@@ -2569,11 +3066,13 @@ func newCreatorsNotesService(t *transport) *CreatorsNotesService {
 
 // Update runs creators.notes.update. Edit the organization's private notes about a creator.
 //
-// Sets notes, tags, where the creator was found and the pay they prefer. Only the fields sent change; the
+// Sets notes, tags, where the creator was found, the pay they prefer, the member who owns the relationship
+// and the values of your custom fields (creator_fields.set defines them). Only the fields sent change; the
 // first call starts the organization's record of the creator as a prospect. The creator never sees any of it.
 // Free.
 //
-// PATCH /api/v1/creators/{creatorId}. Audience: business. Scopes: creators:write. Flags: idempotent.
+// PATCH /api/v1/creators/{creatorId}. Audience: business. Scopes: creators:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *CreatorsNotesService) Update(ctx context.Context, creatorID string, params *CreatorsNotesUpdateParams, opts ...RequestOption) (*CreatorRelationship, error) {
 	if params == nil {
 		params = &CreatorsNotesUpdateParams{}
@@ -2602,6 +3101,7 @@ func newCreatorsPipelineService(t *transport) *CreatorsPipelineService {
 // Invitations, applications and approvals also advance it on their own. Private to the organization. Free.
 //
 // PUT /api/v1/creators/{creatorId}/pipeline. Audience: business. Scopes: creators:write. Flags: idempotent.
+// Supports WithDryRun.
 func (s *CreatorsPipelineService) Set(ctx context.Context, creatorID string, params *CreatorsPipelineSetParams, opts ...RequestOption) (*CreatorRelationship, error) {
 	if params == nil {
 		params = &CreatorsPipelineSetParams{}
@@ -2695,7 +3195,7 @@ func (s *DisputesService) ListAll(ctx context.Context, params *DisputesListParam
 // rule_violation). The platform's team decides and both sides see the decision; no money moves by opening a
 // dispute. One open dispute per record: a second answers 409.
 //
-// POST /api/v1/disputes. Audience: business. Scopes: finance:write. Flags: .
+// POST /api/v1/disputes. Audience: business. Scopes: finance:write. Flags: . Supports WithDryRun.
 func (s *DisputesService) Open(ctx context.Context, params *DisputesOpenParams, opts ...RequestOption) (*Dispute, error) {
 	if params == nil {
 		params = &DisputesOpenParams{}
@@ -2723,7 +3223,8 @@ func newDraftsService(t *transport) *DraftsService {
 // The creator may now post it and submit the publication with this draft's id; one approved draft backs one
 // publication. Needs the member to review content; moves no money. A note is optional.
 //
-// POST /api/v1/drafts/{id}/approve. Audience: business. Scopes: publications:write. Flags: .
+// POST /api/v1/drafts/{id}/approve. Audience: business. Scopes: publications:write. Flags: . Supports
+// WithDryRun.
 func (s *DraftsService) Approve(ctx context.Context, id string, params *DraftsApproveParams, opts ...RequestOption) (*ContentDraft, error) {
 	if params == nil {
 		params = &DraftsApproveParams{}
@@ -2742,7 +3243,8 @@ func (s *DraftsService) Approve(ctx context.Context, id string, params *DraftsAp
 // why another did not (already answered, the revision limit); an id that is not one of the organization's
 // drafts fails the whole call with 404. Approving pays a campaign's sample fee where one is set.
 //
-// POST /api/v1/drafts/bulk-review. Audience: business. Scopes: publications:write. Flags: .
+// POST /api/v1/drafts/bulk-review. Audience: business. Scopes: publications:write. Flags: . Supports
+// WithDryRun.
 func (s *DraftsService) BulkReview(ctx context.Context, params *DraftsBulkReviewParams, opts ...RequestOption) (*DraftsBulkReviewResult, error) {
 	if params == nil {
 		params = &DraftsBulkReviewParams{}
@@ -2798,7 +3300,8 @@ func (s *DraftsService) ListAll(ctx context.Context, params *DraftsListParams, o
 //
 // Ends this draft with a reason the creator reads. The creator can send a different draft.
 //
-// POST /api/v1/drafts/{id}/reject. Audience: business. Scopes: publications:write. Flags: .
+// POST /api/v1/drafts/{id}/reject. Audience: business. Scopes: publications:write. Flags: . Supports
+// WithDryRun.
 func (s *DraftsService) Reject(ctx context.Context, id string, params *DraftsRejectParams, opts ...RequestOption) (*ContentDraft, error) {
 	if params == nil {
 		params = &DraftsRejectParams{}
@@ -2816,7 +3319,8 @@ func (s *DraftsService) Reject(ctx context.Context, id string, params *DraftsRej
 // with a new version. Allowed `config.approval.maxRevisions` times per draft, then it must be approved or
 // rejected (409).
 //
-// POST /api/v1/drafts/{id}/request-changes. Audience: business. Scopes: publications:write. Flags: .
+// POST /api/v1/drafts/{id}/request-changes. Audience: business. Scopes: publications:write. Flags: . Supports
+// WithDryRun.
 func (s *DraftsService) RequestChanges(ctx context.Context, id string, params *DraftsRequestChangesParams, opts ...RequestOption) (*ContentDraft, error) {
 	if params == nil {
 		params = &DraftsRequestChangesParams{}
@@ -2863,6 +3367,117 @@ func (s *EarningsService) ListAll(ctx context.Context, params *EarningsListParam
 		params = &EarningsListParams{}
 	}
 	return newIter[LedgerEntry](ctx, s.t, "earnings.list", nil, params.query(), "offset", opts)
+}
+
+// ExportsService groups the exports.* operations.
+type ExportsService struct {
+	t *transport
+
+	Bucket *ExportsBucketService
+}
+
+func newExportsService(t *transport) *ExportsService {
+	return &ExportsService{
+		t:      t,
+		Bucket: newExportsBucketService(t),
+	}
+}
+
+// Create runs exports.create. Export datasets as download links, or push them to the organization's bucket
+// now.
+//
+// Needs a member who manages the organization. `destination: "link"` (default) writes each chosen dataset to
+// Click Ambassador's file storage and answers one download address per file, good for 15 minutes
+// (`unsupported` on a server without file storage: use exports.get). `destination: "bucket"` writes all four
+// datasets to the bucket saved with exports.bucket.set, as `<prefix>/<Monday of this week>/<dataset>.csv`,
+// replacing an earlier push of the week: the same push that runs by itself every week; it answers `conflict`
+// without a saved bucket. `earnings` needs the scope finance:read and the finance.manage permission. Files
+// are written for real, so there is no dry run. Direct delivery to BigQuery is not offered: load the CSV
+// files from your bucket.
+//
+// POST /api/v1/exports. Audience: business. Scopes: analytics:read. Flags: .
+func (s *ExportsService) Create(ctx context.Context, params *ExportsCreateParams, opts ...RequestOption) (*ExportResult, error) {
+	if params == nil {
+		params = &ExportsCreateParams{}
+	}
+	var out struct {
+		Data *ExportResult `json:"data"`
+	}
+	err := s.t.do(ctx, "exports.create", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Get runs exports.get. Export one dataset of the organization as CSV.
+//
+// Every row the organization has of one kind: `publications` (each clip with views and what it earned),
+// `participations`, `conversions`, or `earnings` (the ledger: gross, fee and net per earning; needs the scope
+// finance:read and the finance.manage permission). Ids are stable, money is integer cents, times are ISO 8601
+// UTC. Send `Accept: text/csv` for the file itself; otherwise the same text arrives as `csv`. For a download
+// address instead, or a push to your own bucket, see exports.create. Reads only.
+//
+// GET /api/v1/exports/{dataset}. Audience: business. Scopes: analytics:read. Flags: read only.
+func (s *ExportsService) Get(ctx context.Context, dataset string, opts ...RequestOption) (*DatasetExport, error) {
+	var out struct {
+		Data *DatasetExport `json:"data"`
+	}
+	err := s.t.do(ctx, "exports.get", []string{dataset}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// GetCSV runs exports.get with Accept: text/csv and returns the report as CSV bytes.
+func (s *ExportsService) GetCSV(ctx context.Context, dataset string, opts ...RequestOption) ([]byte, error) {
+	var out []byte
+	err := s.t.do(ctx, "exports.get", []string{dataset}, nil, nil, &out, append(opts, withAccept("text/csv")))
+	return out, err
+}
+
+// ExportsBucketService groups the exports.bucket.* operations.
+type ExportsBucketService struct {
+	t *transport
+}
+
+func newExportsBucketService(t *transport) *ExportsBucketService {
+	return &ExportsBucketService{
+		t: t,
+	}
+}
+
+// Remove runs exports.bucket.remove. Forget the organization's bucket and stop the weekly push.
+//
+// Deletes the saved bucket settings and its secret key. Nothing more is pushed; files already in the bucket
+// are not touched.
+//
+// DELETE /api/v1/exports/bucket. Audience: business. Scopes: organization:write. Flags: idempotent,
+// destructive. Supports WithDryRun.
+func (s *ExportsBucketService) Remove(ctx context.Context, opts ...RequestOption) (*ReportingSettings, error) {
+	var out struct {
+		Data *ReportingSettings `json:"data"`
+	}
+	err := s.t.do(ctx, "exports.bucket.remove", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Set runs exports.bucket.set. Save the organization's own bucket for the weekly data push.
+//
+// Every week (from Monday, UTC) the four datasets of exports.get are written to this S3-compatible bucket
+// (Amazon S3, Cloudflare R2, MinIO and the like), as `<prefix>/<Monday>/<dataset>.csv`. The endpoint is a
+// public https address; the key needs permission to put objects under the prefix and nothing else. The secret
+// key is stored encrypted and never returned; leave it out to keep the saved one. Saving does not contact the
+// bucket: exports.create with `destination: "bucket"` pushes now and proves the settings. A push that fails
+// is told to the organization's managers and shown as `lastError`. Needs a member who manages the
+// organization. Free.
+//
+// PUT /api/v1/exports/bucket. Audience: business. Scopes: organization:write. Flags: idempotent. Supports
+// WithDryRun.
+func (s *ExportsBucketService) Set(ctx context.Context, params *ExportsBucketSetParams, opts ...RequestOption) (*ReportingSettings, error) {
+	if params == nil {
+		params = &ExportsBucketSetParams{}
+	}
+	var out struct {
+		Data *ReportingSettings `json:"data"`
+	}
+	err := s.t.do(ctx, "exports.bucket.set", nil, nil, params, &out, opts)
+	return out.Data, err
 }
 
 // FavoritesService groups the favorites.* operations.
@@ -2936,11 +3551,15 @@ func newInvitationsService(t *transport) *InvitationsService {
 //
 // Also in bulk: a list of email addresses, one of the organization's creator lists, or the creators of
 // another of its campaigns (`target.kind` emails, list, campaign). With `followUpDays` an unanswered
-// invitation is sent again by itself. Invites up to 500 creators by id (each is notified), one email address
-// (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are
-// skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.
+// invitation is sent again by itself; `steps` makes that a sequence with a message per step, and `variantB`
+// splits the recipients evenly between two subjects or messages (counts: invitations.stats). Every step goes
+// out as an in-app notification and an email: no platform lets us send a direct message to a social account,
+// so there is no DM step. A sequence stops when the creator joins, declines or writes to you. Invites up to
+// 500 creators by id (each is notified), one email address (an email is sent), or makes an open link anyone
+// can accept. Creators already invited or participating are skipped and listed in skippedCreatorIds. Free;
+// nothing is owed until an invited creator earns.
 //
-// POST /api/v1/invitations. Audience: business. Scopes: invitations:write. Flags: .
+// POST /api/v1/invitations. Audience: business. Scopes: invitations:write. Flags: . Supports WithDryRun.
 func (s *InvitationsService) Create(ctx context.Context, params *InvitationsCreateParams, opts ...RequestOption) (*InvitationsCreateResponse, error) {
 	if params == nil {
 		params = &InvitationsCreateParams{}
@@ -2984,7 +3603,8 @@ func (s *InvitationsService) ListAll(ctx context.Context, params *InvitationsLis
 // Notifies the invited creator (or emails the invited address) once more and renews the invitation when it
 // had expired. For pending or expired invitations; an accepted or revoked one answers 409. Free.
 //
-// POST /api/v1/invitations/{id}/resend. Audience: business. Scopes: invitations:write. Flags: .
+// POST /api/v1/invitations/{id}/resend. Audience: business. Scopes: invitations:write. Flags: . Supports
+// WithDryRun.
 func (s *InvitationsService) Resend(ctx context.Context, id string, params *InvitationsResendParams, opts ...RequestOption) (*Invitation, error) {
 	if params == nil {
 		params = &InvitationsResendParams{}
@@ -3002,12 +3622,32 @@ func (s *InvitationsService) Resend(ctx context.Context, id string, params *Invi
 // undone.
 //
 // DELETE /api/v1/invitations/{id}. Audience: business. Scopes: invitations:write. Flags: idempotent,
-// destructive.
+// destructive. Supports WithDryRun.
 func (s *InvitationsService) Revoke(ctx context.Context, id string, opts ...RequestOption) (*Invitation, error) {
 	var out struct {
 		Data *Invitation `json:"data"`
 	}
 	err := s.t.do(ctx, "invitations.revoke", []string{id}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Stats runs invitations.stats. Counts per send, per variant and per step of a campaign's invitations.
+//
+// For each send (one invitations.create call to creators or email addresses), newest first: how many
+// invitations each step went out for, and how many were opened and accepted at that step, per variant. Step 0
+// is the invitation, step n its n-th follow-up. `opened` counts invitations whose page was opened, at the
+// step current when it first was; we do not see whether an email was opened, and a creator can join from the
+// app without opening the page. Reads only.
+//
+// GET /api/v1/invitations/stats. Audience: business. Scopes: invitations:read. Flags: read only.
+func (s *InvitationsService) Stats(ctx context.Context, params *InvitationsStatsParams, opts ...RequestOption) ([]InvitationSendStats, error) {
+	if params == nil {
+		params = &InvitationsStatsParams{}
+	}
+	var out struct {
+		Data []InvitationSendStats `json:"data"`
+	}
+	err := s.t.do(ctx, "invitations.stats", nil, params.query(), nil, &out, opts)
 	return out.Data, err
 }
 
@@ -3332,6 +3972,7 @@ func (s *NotificationsService) List(ctx context.Context, params *NotificationsLi
 // absent. Returns how many changed. Free.
 //
 // POST /api/v1/notifications/read. Audience: business. Scopes: notifications:write. Flags: idempotent.
+// Supports WithDryRun.
 func (s *NotificationsService) MarkRead(ctx context.Context, params *NotificationsMarkReadParams, opts ...RequestOption) (*NotificationsMarkReadResult, error) {
 	if params == nil {
 		params = &NotificationsMarkReadParams{}
@@ -3502,7 +4143,7 @@ func (s *OrdersService) Place(ctx context.Context, params *OrdersPlaceParams, op
 // revisions the package includes; when none are left the call answers 409 and the choice is to approve or to
 // contact the creator. Free.
 //
-// POST /api/v1/orders/{id}/revision. Audience: business. Scopes: orders:write. Flags: .
+// POST /api/v1/orders/{id}/revision. Audience: business. Scopes: orders:write. Flags: . Supports WithDryRun.
 func (s *OrdersService) RequestRevision(ctx context.Context, id string, params *OrdersRequestRevisionParams, opts ...RequestOption) (*Order, error) {
 	if params == nil {
 		params = &OrdersRequestRevisionParams{}
@@ -3521,6 +4162,7 @@ type OrganizationService struct {
 	AiKey            *OrganizationAiKeyService
 	CampaignDefaults *OrganizationCampaignDefaultsService
 	Page             *OrganizationPageService
+	Verification     *OrganizationVerificationService
 }
 
 func newOrganizationService(t *transport) *OrganizationService {
@@ -3529,14 +4171,16 @@ func newOrganizationService(t *transport) *OrganizationService {
 		AiKey:            newOrganizationAiKeyService(t),
 		CampaignDefaults: newOrganizationCampaignDefaultsService(t),
 		Page:             newOrganizationPageService(t),
+		Verification:     newOrganizationVerificationService(t),
 	}
 }
 
 // Get runs organization.get. The token's organization.
 //
 // The organization's profile and public company page (tagline, cover, accent colour, links, featured
-// campaign), its platform fee in basis points when it has its own, whether it is verified or suspended, the
-// token holder's role and its public rating. Reads only.
+// campaigns, and `page`: its sections, media, theme, sharing and brand guidelines), its `verification`
+// (status, method and when), its platform fee in basis points when it has its own, whether it is verified or
+// suspended, the token holder's role and its public rating. Reads only.
 //
 // GET /api/v1/organization. Audience: business. Scopes: organization:read. Flags: read only.
 func (s *OrganizationService) Get(ctx context.Context, opts ...RequestOption) (*Organization, error) {
@@ -3553,7 +4197,8 @@ func (s *OrganizationService) Get(ctx context.Context, opts ...RequestOption) (*
 // the rest; send null to clear one. The name cannot be changed here: it mirrors the sign-in platform. Needs a
 // member who manages the organization.
 //
-// PATCH /api/v1/organization. Audience: business. Scopes: organization:write. Flags: idempotent.
+// PATCH /api/v1/organization. Audience: business. Scopes: organization:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *OrganizationService) Update(ctx context.Context, params *OrganizationUpdateParams, opts ...RequestOption) (*Organization, error) {
 	if params == nil {
 		params = &OrganizationUpdateParams{}
@@ -3582,7 +4227,7 @@ func newOrganizationAiKeyService(t *transport) *OrganizationAiKeyService {
 // nothing more is billed to the key. Checks already made stay on their drafts.
 //
 // DELETE /api/v1/organization/ai-key. Audience: business. Scopes: organization:write. Flags: idempotent,
-// destructive.
+// destructive. Supports WithDryRun.
 func (s *OrganizationAiKeyService) Remove(ctx context.Context, opts ...RequestOption) (*OrganizationAiKeyRemoveResult, error) {
 	var out struct {
 		Data *OrganizationAiKeyRemoveResult `json:"data"`
@@ -3645,7 +4290,7 @@ func (s *OrganizationCampaignDefaultsService) Get(ctx context.Context, opts ...R
 // created afterwards with useDefaults, never an existing campaign.
 //
 // PUT /api/v1/organization/campaign-defaults. Audience: business. Scopes: organization:write. Flags:
-// idempotent.
+// idempotent. Supports WithDryRun.
 func (s *OrganizationCampaignDefaultsService) Update(ctx context.Context, params *OrganizationCampaignDefaultsUpdateParams, opts ...RequestOption) (*CampaignDefaults, error) {
 	if params == nil {
 		params = &OrganizationCampaignDefaultsUpdateParams{}
@@ -3668,13 +4313,59 @@ func newOrganizationPageService(t *transport) *OrganizationPageService {
 	}
 }
 
+// Analytics runs organization.page.analytics. Company page and listings in figures.
+//
+// Over the company page and the organization's campaign listings together: `views` and `uniqueVisitors`
+// (counted as in organization.page.sources), `applicationsStarted` (join forms opened by signed-in creators)
+// and `applicationsFinished` (creators who applied or joined, by any way in), `sections` (for each part of
+// the company page, in how many visits it scrolled into view) and `sources` (the rows of
+// organization.page.sources). Counted from the day visitors were first told apart; earlier openings are in
+// `views` only. Reads only.
+//
+// GET /api/v1/organization/page/analytics. Audience: business. Scopes: analytics:read. Flags: read only.
+func (s *OrganizationPageService) Analytics(ctx context.Context, opts ...RequestOption) (*PageAnalytics, error) {
+	var out struct {
+		Data *PageAnalytics `json:"data"`
+	}
+	err := s.t.do(ctx, "organization.page.analytics", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Sources runs organization.page.sources. Recruiting links: visits and applications per source.
+//
+// A link to the company page or to a campaign listing with `?ref=<source>` (letters, digits, - and _, like
+// `?ref=tiktok-bio`) is counted under that source, and a creator who arrives by it and applies or joins keeps
+// it on the application. Per source: `visits` (openings of the company page and of listings, one per visitor,
+// page and day; bots are left out), `uniqueVisitors` (different visitors among them, told apart per day by a
+// hash of address and browser that is not kept beyond it), `applicationsStarted` (join forms opened) and
+// `applications` (creators who applied or joined). The row with `source` null counts openings without a ref.
+// Most visited first. Reads only.
+//
+// GET /api/v1/organization/page/sources. Audience: business. Scopes: analytics:read. Flags: read only.
+func (s *OrganizationPageService) Sources(ctx context.Context, opts ...RequestOption) ([]PageSource, error) {
+	var out struct {
+		Data []PageSource `json:"data"`
+	}
+	err := s.t.do(ctx, "organization.page.sources", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
 // Update runs organization.page.update. Edit the public company page.
 //
-// Changes what creators see on the organization's public page: tagline, description, industry, website, logo
-// and cover (as addresses), accent colour (#rrggbb), up to 8 links and the featured campaign (one of this
-// organization's). Only the fields sent change; send null to clear one. Public at once.
+// Changes what creators see on the organization's public page, which is at /companies/<slug> and at the short
+// /<slug>; `slug` changes that address. The header: tagline, description, industry, website, logo and cover
+// (as addresses), accent colour (#rrggbb), up to 8 links. The page itself: `sections` (their order, and which
+// are hidden), `about`, `values` (3 to 6 cards), `faq`, `gallery` (images and videos), `press`, `contact`,
+// `guidelines` (do's, don'ts, approved and banned claims), `featuredCampaignIds` (pinned, in order;
+// `featuredCampaignId` is the single form of the same thing), `stats` (which figures computed by Click
+// Ambassador the page shows), `videoUrl`, `secondaryColor`, `logoDarkUrl`, `coverFocus`, `coverMobileUrl` (a
+// crop for phones), `theme` (button corners and heading style, from fixed lists) and `seo` (title,
+// description and image of a shared link; `noindex`). An address is one you host or the `url`
+// assets.upload_url returned. Only the fields sent change, each as a whole; send null to clear one. Public at
+// once.
 //
 // PATCH /api/v1/organization/page. Audience: business. Scopes: organization:write. Flags: idempotent.
+// Supports WithDryRun.
 func (s *OrganizationPageService) Update(ctx context.Context, params *OrganizationPageUpdateParams, opts ...RequestOption) (*Organization, error) {
 	if params == nil {
 		params = &OrganizationPageUpdateParams{}
@@ -3683,6 +4374,50 @@ func (s *OrganizationPageService) Update(ctx context.Context, params *Organizati
 		Data *Organization `json:"data"`
 	}
 	err := s.t.do(ctx, "organization.page.update", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// OrganizationVerificationService groups the organization.verification.* operations.
+type OrganizationVerificationService struct {
+	t *transport
+}
+
+func newOrganizationVerificationService(t *transport) *OrganizationVerificationService {
+	return &OrganizationVerificationService{
+		t: t,
+	}
+}
+
+// Check runs organization.verification.check. Look for the verification record and verify the organization.
+//
+// Looks up the TXT record organization.verification.start issued. Found: the organization is `verified` and
+// its page and campaign cards carry the Verified badge. Not found yet: still `pending` (a new DNS record can
+// take up to an hour to be seen); call again later. `unverified` when no check was started.
+//
+// POST /api/v1/organization/verification/check. Audience: business. Scopes: organization:write. Flags:
+// idempotent.
+func (s *OrganizationVerificationService) Check(ctx context.Context, opts ...RequestOption) (*OrganizationVerification, error) {
+	var out struct {
+		Data *OrganizationVerification `json:"data"`
+	}
+	err := s.t.do(ctx, "organization.verification.check", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Start runs organization.verification.start. Start verifying the organization by its website's domain.
+//
+// Returns a DNS TXT record to create on the domain of the organization's website (set `website` first). Once
+// it is there, call organization.verification.check. Calling this again for the same domain returns the same
+// record; changing the website afterwards ends the check and a verification made this way. The only method
+// here is DNS. Needs a member who manages the organization. Free.
+//
+// POST /api/v1/organization/verification. Audience: business. Scopes: organization:write. Flags: idempotent.
+// Supports WithDryRun.
+func (s *OrganizationVerificationService) Start(ctx context.Context, opts ...RequestOption) (*VerificationRecord, error) {
+	var out struct {
+		Data *VerificationRecord `json:"data"`
+	}
+	err := s.t.do(ctx, "organization.verification.start", nil, nil, nil, &out, opts)
 	return out.Data, err
 }
 
@@ -3825,6 +4560,7 @@ type ParticipationsService struct {
 	t *transport
 
 	ActivityBonus *ParticipationsActivityBonusService
+	Shortlist     *ParticipationsShortlistService
 	Tags          *ParticipationsTagsService
 	Terms         *ParticipationsTermsService
 }
@@ -3833,6 +4569,7 @@ func newParticipationsService(t *transport) *ParticipationsService {
 	return &ParticipationsService{
 		t:             t,
 		ActivityBonus: newParticipationsActivityBonusService(t),
+		Shortlist:     newParticipationsShortlistService(t),
 		Tags:          newParticipationsTagsService(t),
 		Terms:         newParticipationsTermsService(t),
 	}
@@ -3841,15 +4578,22 @@ func newParticipationsService(t *transport) *ParticipationsService {
 // Approve runs participations.approve. Approve an application.
 //
 // Accepts a creator who applied: they become an active participant, are told, and can start publishing or
-// referring. From then on what they earn is charged to the campaign budget.
+// referring. From then on what they earn is charged to the campaign budget. `terms` sets this creator's own
+// pay in the same step (the shape participations.terms.set takes); `rateCardId` does the same from a saved
+// rate card (rate_cards.list). Only that creator sees their terms. When the campaign has
+// eligibility.maxActiveCreators and every seat is taken, the creator becomes `waitlisted` instead and gets
+// the next seat that frees; approving a `waitlisted` creator seats them when one is free.
 //
 // POST /api/v1/participations/{id}/approve. Audience: business. Scopes: participations:write. Flags:
-// idempotent.
-func (s *ParticipationsService) Approve(ctx context.Context, id string, opts ...RequestOption) (*Participation, error) {
+// idempotent. Supports WithDryRun.
+func (s *ParticipationsService) Approve(ctx context.Context, id string, params *ParticipationsApproveParams, opts ...RequestOption) (*Participation, error) {
+	if params == nil {
+		params = &ParticipationsApproveParams{}
+	}
 	var out struct {
 		Data *Participation `json:"data"`
 	}
-	err := s.t.do(ctx, "participations.approve", []string{id}, nil, nil, &out, opts)
+	err := s.t.do(ctx, "participations.approve", []string{id}, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -3859,7 +4603,7 @@ func (s *ParticipationsService) Approve(ctx context.Context, id string, opts ...
 // sides can then review each other (reviews.create). Cannot be reopened.
 //
 // POST /api/v1/participations/{id}/complete. Audience: business. Scopes: participations:write. Flags:
-// idempotent.
+// idempotent. Supports WithDryRun.
 func (s *ParticipationsService) Complete(ctx context.Context, id string, opts ...RequestOption) (*Participation, error) {
 	var out struct {
 		Data *Participation `json:"data"`
@@ -3871,7 +4615,11 @@ func (s *ParticipationsService) Complete(ctx context.Context, id string, opts ..
 // List runs participations.list. List a campaign's participants and applications.
 //
 // Everyone who joined, applied to or was invited into one campaign, with the creator's public identity.
-// Filter by status (`applied` and `pending_approval` are the ones waiting for a decision). Reads only.
+// Filter by status (`applied` and `pending_approval` are the ones waiting for a decision; `waitlisted` ones
+// are accepted and waiting for a seat under eligibility.maxActiveCreators) and by `shortlisted`. Each row
+// carries a `score`, 0 to 100, computed when read from records only (verified audience 20, verified views 25,
+// approval rate 25, completed campaigns 15, a category the campaign asks for 15), with its parts;
+// `sort=score` puts the strongest first. Reads only.
 //
 // GET /api/v1/participations. Audience: business. Scopes: participations:read. Flags: read only.
 func (s *ParticipationsService) List(ctx context.Context, params *ParticipationsListParams, opts ...RequestOption) (*ParticipationsListResponse, error) {
@@ -3900,7 +4648,7 @@ func (s *ParticipationsService) ListAll(ctx context.Context, params *Participati
 // to the campaign budget as before.
 //
 // POST /api/v1/participations/{id}/reinstate. Audience: business. Scopes: participations:write. Flags:
-// idempotent.
+// idempotent. Supports WithDryRun.
 func (s *ParticipationsService) Reinstate(ctx context.Context, id string, opts ...RequestOption) (*Participation, error) {
 	var out struct {
 		Data *Participation `json:"data"`
@@ -3911,11 +4659,13 @@ func (s *ParticipationsService) Reinstate(ctx context.Context, id string, opts .
 
 // Reject runs participations.reject. Reject an application.
 //
-// Declines a creator's application; they are told, with the note when one is given. The creator cannot work
-// on the campaign.
+// Declines a creator's application (or takes them off the waitlist); they are told, with the note when one is
+// given. The creator cannot work on the campaign. For a note you send often, keep it as a saved reply
+// (replies.create, replies.list) and send its text here. `inviteToCampaignId` invites the creator to another
+// of your campaigns in the same step.
 //
 // POST /api/v1/participations/{id}/reject. Audience: business. Scopes: participations:write. Flags:
-// idempotent.
+// idempotent. Supports WithDryRun.
 func (s *ParticipationsService) Reject(ctx context.Context, id string, params *ParticipationsRejectParams, opts ...RequestOption) (*Participation, error) {
 	if params == nil {
 		params = &ParticipationsRejectParams{}
@@ -3933,7 +4683,7 @@ func (s *ParticipationsService) Reject(ctx context.Context, id string, params *P
 // with the reason when given. What they already earned stays owed. Reversible with participations.reinstate.
 //
 // POST /api/v1/participations/{id}/suspend. Audience: business. Scopes: participations:write. Flags:
-// idempotent.
+// idempotent. Supports WithDryRun.
 func (s *ParticipationsService) Suspend(ctx context.Context, id string, params *ParticipationsSuspendParams, opts ...RequestOption) (*Participation, error) {
 	if params == nil {
 		params = &ParticipationsSuspendParams{}
@@ -3973,6 +4723,36 @@ func (s *ParticipationsActivityBonusService) Pay(ctx context.Context, id string,
 	return out.Data, err
 }
 
+// ParticipationsShortlistService groups the participations.shortlist.* operations.
+type ParticipationsShortlistService struct {
+	t *transport
+}
+
+func newParticipationsShortlistService(t *transport) *ParticipationsShortlistService {
+	return &ParticipationsShortlistService{
+		t: t,
+	}
+}
+
+// Set runs participations.shortlist.set. Shortlist an application, or take it off the shortlist.
+//
+// Marks an application that is still waiting (`applied`, `pending_approval` or `waitlisted`) for your own
+// queue; filter participations.list with `shortlisted=true`. The creator never sees it and still reads as
+// applied. Free.
+//
+// PUT /api/v1/participations/{id}/shortlist. Audience: business. Scopes: participations:write. Flags:
+// idempotent. Supports WithDryRun.
+func (s *ParticipationsShortlistService) Set(ctx context.Context, id string, params *ParticipationsShortlistSetParams, opts ...RequestOption) (*Participation, error) {
+	if params == nil {
+		params = &ParticipationsShortlistSetParams{}
+	}
+	var out struct {
+		Data *Participation `json:"data"`
+	}
+	err := s.t.do(ctx, "participations.shortlist.set", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
 // ParticipationsTagsService groups the participations.tags.* operations.
 type ParticipationsTagsService struct {
 	t *transport
@@ -3990,6 +4770,7 @@ func newParticipationsTagsService(t *transport) *ParticipationsTagsService {
 // whole set; send an empty list to clear. The creator never sees them. Free.
 //
 // PUT /api/v1/participations/{id}/tags. Audience: business. Scopes: participations:write. Flags: idempotent.
+// Supports WithDryRun.
 func (s *ParticipationsTagsService) Set(ctx context.Context, id string, params *ParticipationsTagsSetParams, opts ...RequestOption) (*Participation, error) {
 	if params == nil {
 		params = &ParticipationsTagsSetParams{}
@@ -4021,7 +4802,7 @@ func newParticipationsTermsService(t *transport) *ParticipationsTermsService {
 // earned from now on, charged to the campaign budget at the new rate.
 //
 // PUT /api/v1/participations/{id}/terms. Audience: business. Scopes: participations:write, money:write.
-// Flags: idempotent, moves money.
+// Flags: idempotent, moves money. Supports WithDryRun.
 func (s *ParticipationsTermsService) Set(ctx context.Context, id string, params *ParticipationsTermsSetParams, opts ...RequestOption) (*Participation, error) {
 	if params == nil {
 		params = &ParticipationsTermsSetParams{}
@@ -4212,6 +4993,7 @@ type ProfileService struct {
 	t *transport
 
 	Portfolio *ProfilePortfolioService
+	Referrals *ProfileReferralsService
 	Trust     *ProfileTrustService
 }
 
@@ -4219,6 +5001,7 @@ func newProfileService(t *transport) *ProfileService {
 	return &ProfileService{
 		t:         t,
 		Portfolio: newProfilePortfolioService(t),
+		Referrals: newProfileReferralsService(t),
 		Trust:     newProfileTrustService(t),
 	}
 }
@@ -4241,7 +5024,9 @@ func (s *ProfileService) Get(ctx context.Context, opts ...RequestOption) (*Creat
 //
 // Changes only the fields sent; the public page (when listed) shows them at once. Images are given as https
 // URLs: files cannot be uploaded through the API. `listedPublicly: false` removes the creator from the public
-// directory. A taken or reserved username answers 409 or 422.
+// directory. `showcaseClips: true` lets the companies the creator worked with show their verified clips on
+// public pages (with an earnings band, never the amount); false takes them down at once. A taken or reserved
+// username answers 409 or 422.
 //
 // PATCH /api/v1/creator/profile. Audience: creator. Scopes: profile:write. Flags: idempotent.
 func (s *ProfileService) Update(ctx context.Context, params *ProfileUpdateParams, opts ...RequestOption) (*CreatorProfile, error) {
@@ -4293,6 +5078,35 @@ func (s *ProfilePortfolioService) Replace(ctx context.Context, params *ProfilePo
 		Data []PortfolioItem `json:"data"`
 	}
 	err := s.t.do(ctx, "profile.portfolio.replace", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// ProfileReferralsService groups the profile.referrals.* operations.
+type ProfileReferralsService struct {
+	t *transport
+}
+
+func newProfileReferralsService(t *transport) *ProfileReferralsService {
+	return &ProfileReferralsService{
+		t: t,
+	}
+}
+
+// Get runs profile.referrals.get. The creator's invite link for other creators, and what it earned.
+//
+// `url` is the creator's own link to share with creators who are not on Click Ambassador yet; whoever signs
+// up through it within 30 days counts as invited by them. A clipping campaign whose terms carry
+// `creatorReferralBonusCents` pays that bonus to the inviter, from its budget and once per invited creator,
+// when the invited creator gets a first clip verified there; it is held like any earning, and not paid when
+// both accounts are one person. `invited` counts sign-ups; `bonuses` what was earned per currency, reversed
+// ones left out. Reads only.
+//
+// GET /api/v1/creator/profile/referrals. Audience: creator. Scopes: profile:read. Flags: read only.
+func (s *ProfileReferralsService) Get(ctx context.Context, opts ...RequestOption) (*CreatorReferrals, error) {
+	var out struct {
+		Data *CreatorReferrals `json:"data"`
+	}
+	err := s.t.do(ctx, "profile.referrals.get", nil, nil, nil, &out, opts)
 	return out.Data, err
 }
 
@@ -4365,11 +5179,14 @@ func newPublicCampaignsService(t *transport) *PublicCampaignsService {
 // and perks. A campaign that is not publicly listed reads as not found. Needs no credentials.
 //
 // GET /api/v1/public/campaigns/{id}. Audience: any. No credentials needed. Flags: read only.
-func (s *PublicCampaignsService) Get(ctx context.Context, id string, opts ...RequestOption) (*PublicCampaign, error) {
+func (s *PublicCampaignsService) Get(ctx context.Context, id string, params *PublicCampaignsGetParams, opts ...RequestOption) (*PublicCampaign, error) {
+	if params == nil {
+		params = &PublicCampaignsGetParams{}
+	}
 	var out struct {
 		Data *PublicCampaign `json:"data"`
 	}
-	err := s.t.do(ctx, "public.campaigns.get", []string{id}, nil, nil, &out, opts)
+	err := s.t.do(ctx, "public.campaigns.get", []string{id}, params.query(), nil, &out, opts)
 	return out.Data, err
 }
 
@@ -4438,8 +5255,10 @@ func newPublicCompaniesService(t *transport) *PublicCompaniesService {
 
 // Get runs public.companies.get. One company page.
 //
-// A company's public page: description, brands, visible reviews by creators and its open campaigns (`page`
-// pages those). A suspended company or one without an open campaign reads as not found. Needs no credentials.
+// A company's public page: description, its sections (about, value cards, results, top creators, gallery,
+// questions, press, brand guidelines, contact), featured campaigns, `trust` figures computed from records,
+// brands, visible reviews by creators and its open campaigns (`page` pages those). A suspended company or one
+// without an open campaign reads as not found. Needs no credentials.
 //
 // GET /api/v1/public/companies/{slug}. Audience: any. No credentials needed. Flags: read only.
 func (s *PublicCompaniesService) Get(ctx context.Context, slug string, params *PublicCompaniesGetParams, opts ...RequestOption) (*PublicCompany, error) {
@@ -4609,14 +5428,39 @@ func (s *PublicPackagesService) Get(ctx context.Context, id string, opts ...Requ
 type PublicationsService struct {
 	t *transport
 
+	AdCode  *PublicationsAdCodeService
+	AdCodes *PublicationsAdCodesService
 	Metrics *PublicationsMetricsService
+	Views   *PublicationsViewsService
 }
 
 func newPublicationsService(t *transport) *PublicationsService {
 	return &PublicationsService{
 		t:       t,
+		AdCode:  newPublicationsAdCodeService(t),
+		AdCodes: newPublicationsAdCodesService(t),
 		Metrics: newPublicationsMetricsService(t),
+		Views:   newPublicationsViewsService(t),
 	}
+}
+
+// ByAngle runs publications.by_angle. A campaign's verified clips totalled by angle.
+//
+// For comparing the brief's angles: per angle (`brief.angles[].id`) the number of verified clips, their views
+// and what they earned, most viewed first, and within each angle the same per hook (`hooks`) for the clips
+// whose creator said which hook they used. Clips that named no angle are the row whose `angle` is null. The
+// clips themselves: publications.list with `angle`. Reads only.
+//
+// GET /api/v1/publications/by-angle. Audience: business. Scopes: publications:read. Flags: read only.
+func (s *PublicationsService) ByAngle(ctx context.Context, params *PublicationsByAngleParams, opts ...RequestOption) ([]AngleTotals, error) {
+	if params == nil {
+		params = &PublicationsByAngleParams{}
+	}
+	var out struct {
+		Data []AngleTotals `json:"data"`
+	}
+	err := s.t.do(ctx, "publications.by_angle", nil, params.query(), nil, &out, opts)
+	return out.Data, err
 }
 
 // Get runs publications.get. One publication with its view history.
@@ -4671,7 +5515,7 @@ func (s *PublicationsService) ListAll(ctx context.Context, params *PublicationsL
 // token's daily cap; passing it undoes the call.
 //
 // POST /api/v1/publications/{id}/review. Audience: business. Scopes: publications:write, money:write. Flags:
-// moves money.
+// moves money. Supports WithDryRun.
 func (s *PublicationsService) Review(ctx context.Context, id string, params *PublicationsReviewParams, opts ...RequestOption) (*PublicationsReviewResult, error) {
 	if params == nil {
 		params = &PublicationsReviewParams{}
@@ -4680,6 +5524,68 @@ func (s *PublicationsService) Review(ctx context.Context, id string, params *Pub
 		Data *PublicationsReviewResult `json:"data"`
 	}
 	err := s.t.do(ctx, "publications.review", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// PublicationsAdCodeService groups the publications.ad_code.* operations.
+type PublicationsAdCodeService struct {
+	t *transport
+}
+
+func newPublicationsAdCodeService(t *transport) *PublicationsAdCodeService {
+	return &PublicationsAdCodeService{
+		t: t,
+	}
+}
+
+// MarkUsed runs publications.ad_code.mark_used. Mark a clip's ad code as used, or take the mark back.
+//
+// Records that the organization has put the clip's ad code into an ad, so the board
+// (publications.ad_codes.list) stops listing it as waiting; `used: false` takes the mark back. Refused (409)
+// while the creator has given no code. A new code from the creator clears the mark. Needs a member who
+// reviews content. Moves no money.
+//
+// PUT /api/v1/publications/{id}/ad-code/used. Audience: business. Scopes: publications:write. Flags:
+// idempotent. Supports WithDryRun.
+func (s *PublicationsAdCodeService) MarkUsed(ctx context.Context, id string, params *PublicationsAdCodeMarkUsedParams, opts ...RequestOption) (*PublicationsAdCodeMarkUsedResult, error) {
+	if params == nil {
+		params = &PublicationsAdCodeMarkUsedParams{}
+	}
+	var out struct {
+		Data *PublicationsAdCodeMarkUsedResult `json:"data"`
+	}
+	err := s.t.do(ctx, "publications.ad_code.mark_used", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// PublicationsAdCodesService groups the publications.ad_codes.* operations.
+type PublicationsAdCodesService struct {
+	t *transport
+}
+
+func newPublicationsAdCodesService(t *transport) *PublicationsAdCodesService {
+	return &PublicationsAdCodesService{
+		t: t,
+	}
+}
+
+// List runs publications.ad_codes.list. The status board of ad codes.
+//
+// Every verified clip in the organization's campaigns that run clips as paid ads (`config.rights.paidAds`),
+// with where its ad code (a TikTok Spark Ads code, a Meta partnership ad code) stands, and the count per
+// status. The creator is asked for the code when the clip is verified and reminded once, three days later, if
+// none arrived. What needs doing comes first: missing, expired, expiring, received, used. `campaignId`
+// narrows to one campaign. Reads only.
+//
+// GET /api/v1/publications/ad-codes. Audience: business. Scopes: publications:read. Flags: read only.
+func (s *PublicationsAdCodesService) List(ctx context.Context, params *PublicationsAdCodesListParams, opts ...RequestOption) (*AdCodeBoard, error) {
+	if params == nil {
+		params = &PublicationsAdCodesListParams{}
+	}
+	var out struct {
+		Data *AdCodeBoard `json:"data"`
+	}
+	err := s.t.do(ctx, "publications.ad_codes.list", nil, params.query(), nil, &out, opts)
 	return out.Data, err
 }
 
@@ -4702,7 +5608,7 @@ func newPublicationsMetricsService(t *transport) *PublicationsMetricsService {
 // token's daily cap; passing it undoes the call.
 //
 // POST /api/v1/publications/{id}/metrics. Audience: business. Scopes: publications:write, money:write. Flags:
-// moves money.
+// moves money. Supports WithDryRun.
 func (s *PublicationsMetricsService) Record(ctx context.Context, id string, params *PublicationsMetricsRecordParams, opts ...RequestOption) (*PublicationsMetricsRecordResult, error) {
 	if params == nil {
 		params = &PublicationsMetricsRecordParams{}
@@ -4711,6 +5617,99 @@ func (s *PublicationsMetricsService) Record(ctx context.Context, id string, para
 		Data *PublicationsMetricsRecordResult `json:"data"`
 	}
 	err := s.t.do(ctx, "publications.metrics.record", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// PublicationsViewsService groups the publications.views.* operations.
+type PublicationsViewsService struct {
+	t *transport
+}
+
+func newPublicationsViewsService(t *transport) *PublicationsViewsService {
+	return &PublicationsViewsService{
+		t: t,
+	}
+}
+
+// Approve runs publications.views.approve. Approve a clip's views so they earn.
+//
+// For a campaign whose `config.controls` hold a creator's views for review (`views: review`): lets the clip's
+// views up to `views` earn (all it has now when absent) and settles it. `approvedViews` on the publication is
+// what was approved; views beyond it wait for the next approval. On a clip whose views are not held this
+// changes nothing.
+//
+// POST /api/v1/publications/{id}/views/approve. Audience: business. Scopes: publications:write, money:write.
+// Flags: moves money. Supports WithDryRun.
+func (s *PublicationsViewsService) Approve(ctx context.Context, id string, params *PublicationsViewsApproveParams, opts ...RequestOption) (*PublicationsViewsApproveResult, error) {
+	if params == nil {
+		params = &PublicationsViewsApproveParams{}
+	}
+	var out struct {
+		Data *PublicationsViewsApproveResult `json:"data"`
+	}
+	err := s.t.do(ctx, "publications.views.approve", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// RateCardsService groups the rate_cards.* operations.
+type RateCardsService struct {
+	t *transport
+}
+
+func newRateCardsService(t *transport) *RateCardsService {
+	return &RateCardsService{
+		t: t,
+	}
+}
+
+// Delete runs rate_cards.delete. Delete a saved rate card.
+//
+// Removes the card for the whole organization. Creators approved on it keep their terms. Returns the cards
+// that remain.
+//
+// DELETE /api/v1/rate-cards/{rateCardId}. Audience: business. Scopes: organization:write. Flags: idempotent,
+// destructive. Supports WithDryRun.
+func (s *RateCardsService) Delete(ctx context.Context, rateCardID string, opts ...RequestOption) ([]RateCard, error) {
+	var out struct {
+		Data []RateCard `json:"data"`
+	}
+	err := s.t.do(ctx, "rate_cards.delete", []string{rateCardID}, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// List runs rate_cards.list. The organization's saved rate cards.
+//
+// Named pay terms (up to 30), like "VIP: $1.50 CPM", kept next to the saved replies. Approve an applicant on
+// one with participations.approve and `rateCardId`: its terms become that creator's own pay, shown to that
+// creator only. Reads only.
+//
+// GET /api/v1/rate-cards. Audience: business. Scopes: organization:read. Flags: read only.
+func (s *RateCardsService) List(ctx context.Context, opts ...RequestOption) ([]RateCard, error) {
+	var out struct {
+		Data []RateCard `json:"data"`
+	}
+	err := s.t.do(ctx, "rate_cards.list", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Save runs rate_cards.save. Add or replace a saved rate card.
+//
+// Stores named pay terms for the whole organization under the id you choose (replaces the card with that id).
+// `terms` is checked as a creator's own pay for `campaignType`: clipping takes any of cpmCents, tiers,
+// maxPayoutPerPublicationCents, maxPayoutPerCreatorCents, publicationBonusCents; ambassador takes `model`.
+// Saving a card changes nobody's pay: creators already approved on it keep the terms they were given. At most
+// 30. Returns every card.
+//
+// PUT /api/v1/rate-cards/{rateCardId}. Audience: business. Scopes: organization:write. Flags: idempotent.
+// Supports WithDryRun.
+func (s *RateCardsService) Save(ctx context.Context, rateCardID string, params *RateCardsSaveParams, opts ...RequestOption) ([]RateCard, error) {
+	if params == nil {
+		params = &RateCardsSaveParams{}
+	}
+	var out struct {
+		Data []RateCard `json:"data"`
+	}
+	err := s.t.do(ctx, "rate_cards.save", []string{rateCardID}, nil, params, &out, opts)
 	return out.Data, err
 }
 
@@ -4770,7 +5769,7 @@ func newRepliesService(t *transport) *RepliesService {
 //
 // Stores a reusable message text for the whole organization. At most 30: delete one first when full. Free.
 //
-// POST /api/v1/replies. Audience: business. Scopes: organization:write. Flags: .
+// POST /api/v1/replies. Audience: business. Scopes: organization:write. Flags: . Supports WithDryRun.
 func (s *RepliesService) Create(ctx context.Context, params *RepliesCreateParams, opts ...RequestOption) ([]SavedReply, error) {
 	if params == nil {
 		params = &RepliesCreateParams{}
@@ -4788,7 +5787,7 @@ func (s *RepliesService) Create(ctx context.Context, params *RepliesCreateParams
 // the replies that remain.
 //
 // DELETE /api/v1/replies/{replyId}. Audience: business. Scopes: organization:write. Flags: idempotent,
-// destructive.
+// destructive. Supports WithDryRun.
 func (s *RepliesService) Delete(ctx context.Context, replyID string, opts ...RequestOption) ([]SavedReply, error) {
 	var out struct {
 		Data []SavedReply `json:"data"`
@@ -4816,7 +5815,8 @@ func (s *RepliesService) List(ctx context.Context, opts ...RequestOption) ([]Sav
 // Replaces the title and body of the saved reply with this id (creates it when the id is unknown). Returns
 // every saved reply.
 //
-// PUT /api/v1/replies/{replyId}. Audience: business. Scopes: organization:write. Flags: idempotent.
+// PUT /api/v1/replies/{replyId}. Audience: business. Scopes: organization:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *RepliesService) Update(ctx context.Context, replyID string, params *RepliesUpdateParams, opts ...RequestOption) ([]SavedReply, error) {
 	if params == nil {
 		params = &RepliesUpdateParams{}
@@ -4825,6 +5825,179 @@ func (s *RepliesService) Update(ctx context.Context, replyID string, params *Rep
 		Data []SavedReply `json:"data"`
 	}
 	err := s.t.do(ctx, "replies.update", []string{replyID}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// ReportsService groups the reports.* operations.
+type ReportsService struct {
+	t *transport
+
+	Campaigns *ReportsCampaignsService
+	Digest    *ReportsDigestService
+	Schedule  *ReportsScheduleService
+	Settings  *ReportsSettingsService
+}
+
+func newReportsService(t *transport) *ReportsService {
+	return &ReportsService{
+		t:         t,
+		Campaigns: newReportsCampaignsService(t),
+		Digest:    newReportsDigestService(t),
+		Schedule:  newReportsScheduleService(t),
+		Settings:  newReportsSettingsService(t),
+	}
+}
+
+// ReportsCampaignsService groups the reports.campaigns.* operations.
+type ReportsCampaignsService struct {
+	t *transport
+}
+
+func newReportsCampaignsService(t *transport) *ReportsCampaignsService {
+	return &ReportsCampaignsService{
+		t: t,
+	}
+}
+
+// Get runs reports.campaigns.get. The campaign report: spend, views, clips, creators and referral totals per
+// campaign.
+//
+// One row per published campaign over a date range (default: the last seven full days, UTC): what was charged
+// to its budget, views gained on verified clips, how many clips and creators, referral clicks, conversions,
+// attributed revenue and commission. This is the table the weekly report mails (reports.schedule.set). Send
+// `Accept: text/csv` for it as a CSV file. Reads only.
+//
+// GET /api/v1/reports/campaigns. Audience: business. Scopes: analytics:read. Flags: read only.
+func (s *ReportsCampaignsService) Get(ctx context.Context, params *ReportsCampaignsGetParams, opts ...RequestOption) ([]CampaignReportRow, error) {
+	if params == nil {
+		params = &ReportsCampaignsGetParams{}
+	}
+	var out struct {
+		Data []CampaignReportRow `json:"data"`
+	}
+	err := s.t.do(ctx, "reports.campaigns.get", nil, params.query(), nil, &out, opts)
+	return out.Data, err
+}
+
+// GetCSV runs reports.campaigns.get with Accept: text/csv and returns the report as CSV bytes.
+func (s *ReportsCampaignsService) GetCSV(ctx context.Context, params *ReportsCampaignsGetParams, opts ...RequestOption) ([]byte, error) {
+	if params == nil {
+		params = &ReportsCampaignsGetParams{}
+	}
+	var out []byte
+	err := s.t.do(ctx, "reports.campaigns.get", nil, params.query(), nil, &out, append(opts, withAccept("text/csv")))
+	return out, err
+}
+
+// ReportsDigestService groups the reports.digest.* operations.
+type ReportsDigestService struct {
+	t *transport
+}
+
+func newReportsDigestService(t *transport) *ReportsDigestService {
+	return &ReportsDigestService{
+		t: t,
+	}
+}
+
+// Set runs reports.digest.set. Send a daily digest to Slack or Discord, or switch it off.
+//
+// Once a day, from `hourUtc` on, the last 24 hours are posted to the incoming webhook: new applications,
+// drafts waiting for review, spend and the clip that gained the most views. A day in which nothing happened
+// posts nothing; a post that fails is not repeated that day and is shown as `lastError` in
+// reports.settings.get. `url` must be a Slack incoming webhook (https://hooks.slack.com/services/...) or a
+// Discord webhook (https://discord.com/api/webhooks/...): no other address is accepted. It is stored
+// encrypted and never returned. `url: null` switches the digest off. Try the address with
+// reports.digest.test. Needs a member who manages the organization. Free.
+//
+// PUT /api/v1/reports/digest. Audience: business. Scopes: organization:write. Flags: idempotent. Supports
+// WithDryRun.
+func (s *ReportsDigestService) Set(ctx context.Context, params *ReportsDigestSetParams, opts ...RequestOption) (*ReportingSettings, error) {
+	if params == nil {
+		params = &ReportsDigestSetParams{}
+	}
+	var out struct {
+		Data *ReportingSettings `json:"data"`
+	}
+	err := s.t.do(ctx, "reports.digest.set", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Test runs reports.digest.test. Post a test line to the digest's webhook.
+//
+// Posts one line to the saved Slack or Discord webhook now, or to `url` to try an address before saving it
+// (same rule: Slack's or Discord's webhook host only), and answers whether it was accepted (`ok`) or what
+// came back (`error`). It counts as no digest and saves nothing. Answers `conflict` when no webhook is saved
+// and none is sent. It really posts, so there is no dry run.
+//
+// POST /api/v1/reports/digest/test. Audience: business. Scopes: organization:write. Flags: .
+func (s *ReportsDigestService) Test(ctx context.Context, params *ReportsDigestTestParams, opts ...RequestOption) (*ReportsDigestTestResult, error) {
+	if params == nil {
+		params = &ReportsDigestTestParams{}
+	}
+	var out struct {
+		Data *ReportsDigestTestResult `json:"data"`
+	}
+	err := s.t.do(ctx, "reports.digest.test", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// ReportsScheduleService groups the reports.schedule.* operations.
+type ReportsScheduleService struct {
+	t *transport
+}
+
+func newReportsScheduleService(t *transport) *ReportsScheduleService {
+	return &ReportsScheduleService{
+		t: t,
+	}
+}
+
+// Set runs reports.schedule.set. Schedule the weekly report by email, or switch it off.
+//
+// Every week on `weekday` (UTC) the recipients are mailed the organization's campaign report for the seven
+// days before, with a link to the same table as a CSV file (reports.campaigns.get returns it on demand).
+// Recipients are members of the organization; left out, the report goes to the token's holder. The first
+// report goes out the next time the weekday comes round; each week is sent once. `enabled: false` switches it
+// off. Needs a member who manages the organization. Free.
+//
+// PUT /api/v1/reports/schedule. Audience: business. Scopes: organization:write. Flags: idempotent. Supports
+// WithDryRun.
+func (s *ReportsScheduleService) Set(ctx context.Context, params *ReportsScheduleSetParams, opts ...RequestOption) (*ReportingSettings, error) {
+	if params == nil {
+		params = &ReportsScheduleSetParams{}
+	}
+	var out struct {
+		Data *ReportingSettings `json:"data"`
+	}
+	err := s.t.do(ctx, "reports.schedule.set", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// ReportsSettingsService groups the reports.settings.* operations.
+type ReportsSettingsService struct {
+	t *transport
+}
+
+func newReportsSettingsService(t *transport) *ReportsSettingsService {
+	return &ReportsSettingsService{
+		t: t,
+	}
+}
+
+// Get runs reports.settings.get. What the organization has scheduled: weekly report, daily digest, data push.
+//
+// The weekly report's day and recipients, the daily Slack or Discord digest (which service, the hour, when it
+// last went out and why it last failed) and the bucket the weekly data push goes to. Secrets (the webhook
+// address, the bucket's secret key) are never returned. Needs a member who manages the organization. Reads
+// only.
+//
+// GET /api/v1/reports/settings. Audience: business. Scopes: organization:read. Flags: read only.
+func (s *ReportsSettingsService) Get(ctx context.Context, opts ...RequestOption) (*ReportingSettings, error) {
+	var out struct {
+		Data *ReportingSettings `json:"data"`
+	}
+	err := s.t.do(ctx, "reports.settings.get", nil, nil, nil, &out, opts)
 	return out.Data, err
 }
 
@@ -4846,7 +6019,7 @@ func newReviewsService(t *transport) *ReviewsService {
 // days, so neither side can answer the other's rating; it cannot be edited afterwards. `privateNote` goes to
 // the platform only. A second review of the same work answers 409.
 //
-// POST /api/v1/reviews. Audience: business. Scopes: reviews:write. Flags: .
+// POST /api/v1/reviews. Audience: business. Scopes: reviews:write. Flags: . Supports WithDryRun.
 func (s *ReviewsService) Create(ctx context.Context, params *ReviewsCreateParams, opts ...RequestOption) (*Review, error) {
 	if params == nil {
 		params = &ReviewsCreateParams{}
@@ -4880,7 +6053,8 @@ func (s *ReviewsService) List(ctx context.Context, opts ...RequestOption) (*Revi
 // Flags a review a creator wrote about the organization for the platform's team, with the reason. The review
 // stays visible until an administrator decides. Needs a member who manages the organization.
 //
-// POST /api/v1/reviews/{id}/report. Audience: business. Scopes: reviews:write. Flags: idempotent.
+// POST /api/v1/reviews/{id}/report. Audience: business. Scopes: reviews:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *ReviewsService) Report(ctx context.Context, id string, params *ReviewsReportParams, opts ...RequestOption) (*ReviewsReportResult, error) {
 	if params == nil {
 		params = &ReviewsReportParams{}
@@ -4911,7 +6085,7 @@ func newRulesService(t *transport) *RulesService {
 // changing such a rule needs the scope `money:write` and `bonusCents` within the token's daily cap. The other
 // triggers only notify. View-based triggers are for clipping campaigns.
 //
-// POST /api/v1/rules. Audience: business. Scopes: campaigns:write. Flags: .
+// POST /api/v1/rules. Audience: business. Scopes: campaigns:write. Flags: . Supports WithDryRun.
 func (s *RulesService) Create(ctx context.Context, params *RulesCreateParams, opts ...RequestOption) (*AutomationRule, error) {
 	if params == nil {
 		params = &RulesCreateParams{}
@@ -4929,6 +6103,7 @@ func (s *RulesService) Create(ctx context.Context, params *RulesCreateParams, op
 // pause a rule instead, use rules.update with enabled false.
 //
 // DELETE /api/v1/rules/{id}. Audience: business. Scopes: campaigns:write. Flags: idempotent, destructive.
+// Supports WithDryRun.
 func (s *RulesService) Delete(ctx context.Context, id string, opts ...RequestOption) (*RulesDeleteResult, error) {
 	var out struct {
 		Data *RulesDeleteResult `json:"data"`
@@ -4961,7 +6136,8 @@ func (s *RulesService) List(ctx context.Context, params *RulesListParams, opts .
 // switched-off rule does nothing until switched on again. Thresholds already announced are not announced
 // again.
 //
-// PATCH /api/v1/rules/{id}. Audience: business. Scopes: campaigns:write. Flags: idempotent.
+// PATCH /api/v1/rules/{id}. Audience: business. Scopes: campaigns:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *RulesService) Update(ctx context.Context, id string, params *RulesUpdateParams, opts ...RequestOption) (*AutomationRule, error) {
 	if params == nil {
 		params = &RulesUpdateParams{}
@@ -5224,7 +6400,7 @@ func newSavedSearchesService(t *transport) *SavedSearchesService {
 // Stores a set of creator-search filters under a name, optionally with notifications when new creators match
 // (checked about hourly). A member keeps at most 20 saved searches. Free.
 //
-// POST /api/v1/saved-searches. Audience: business. Scopes: creators:write. Flags: .
+// POST /api/v1/saved-searches. Audience: business. Scopes: creators:write. Flags: . Supports WithDryRun.
 func (s *SavedSearchesService) Create(ctx context.Context, params *SavedSearchesCreateParams, opts ...RequestOption) (*SavedSearch, error) {
 	if params == nil {
 		params = &SavedSearchesCreateParams{}
@@ -5241,7 +6417,7 @@ func (s *SavedSearchesService) Create(ctx context.Context, params *SavedSearches
 // Removes the stored search and its notifications for good.
 //
 // DELETE /api/v1/saved-searches/{id}. Audience: business. Scopes: creators:write. Flags: idempotent,
-// destructive.
+// destructive. Supports WithDryRun.
 func (s *SavedSearchesService) Delete(ctx context.Context, id string, opts ...RequestOption) (*SavedSearchesDeleteResult, error) {
 	var out struct {
 		Data *SavedSearchesDeleteResult `json:"data"`
@@ -5271,7 +6447,8 @@ func (s *SavedSearchesService) List(ctx context.Context, opts ...RequestOption) 
 // Switches whether the member is told about new matches. Turning it on starts from now: nothing published
 // before is announced.
 //
-// PATCH /api/v1/saved-searches/{id}. Audience: business. Scopes: creators:write. Flags: idempotent.
+// PATCH /api/v1/saved-searches/{id}. Audience: business. Scopes: creators:write. Flags: idempotent. Supports
+// WithDryRun.
 func (s *SavedSearchesService) Update(ctx context.Context, id string, params *SavedSearchesUpdateParams, opts ...RequestOption) (*SavedSearch, error) {
 	if params == nil {
 		params = &SavedSearchesUpdateParams{}
@@ -5288,6 +6465,7 @@ type SocialAccountsService struct {
 	t *transport
 
 	Connect      *SocialAccountsConnectService
+	MessageCode  *SocialAccountsMessageCodeService
 	Verification *SocialAccountsVerificationService
 }
 
@@ -5295,6 +6473,7 @@ func newSocialAccountsService(t *transport) *SocialAccountsService {
 	return &SocialAccountsService{
 		t:            t,
 		Connect:      newSocialAccountsConnectService(t),
+		MessageCode:  newSocialAccountsMessageCodeService(t),
 		Verification: newSocialAccountsVerificationService(t),
 	}
 }
@@ -5376,6 +6555,52 @@ func (s *SocialAccountsConnectService) Start(ctx context.Context, params *Social
 		Data *SocialAccountsConnectStartResult `json:"data"`
 	}
 	err := s.t.do(ctx, "social_accounts.connect.start", nil, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// SocialAccountsMessageCodeService groups the social_accounts.message_code.* operations.
+type SocialAccountsMessageCodeService struct {
+	t *transport
+}
+
+func newSocialAccountsMessageCodeService(t *transport) *SocialAccountsMessageCodeService {
+	return &SocialAccountsMessageCodeService{
+		t: t,
+	}
+}
+
+// Confirm runs social_accounts.message_code.confirm. Confirm the code received by direct message.
+//
+// `verified: true` proves the account is the creator's (`ownershipProof: dm_code`); the follower count stays
+// self-reported. `false` means the code is wrong; five wrong tries void it and a new one must be sent.
+//
+// POST /api/v1/creator/social-accounts/{id}/message-code/confirm. Audience: creator. Scopes: profile:write.
+// Flags: idempotent.
+func (s *SocialAccountsMessageCodeService) Confirm(ctx context.Context, id string, params *SocialAccountsMessageCodeConfirmParams, opts ...RequestOption) (*SocialAccountsMessageCodeConfirmResult, error) {
+	if params == nil {
+		params = &SocialAccountsMessageCodeConfirmParams{}
+	}
+	var out struct {
+		Data *SocialAccountsMessageCodeConfirmResult `json:"data"`
+	}
+	err := s.t.do(ctx, "social_accounts.message_code.confirm", []string{id}, nil, params, &out, opts)
+	return out.Data, err
+}
+
+// Send runs social_accounts.message_code.send. Send a code to the account as a direct message.
+//
+// Sends a code to the account as a direct message from Click Ambassador's own account on that platform
+// (Instagram today); the creator reads it there and gives it to social_accounts.message_code.confirm. It
+// arrives within a few minutes and may land in message requests. The code is never returned here. A new one
+// can be sent every two minutes (429 before that), and it lasts 30 minutes. Platforms where no message can be
+// sent answer 422 `unsupported`: use the bio code or sign-in.
+//
+// POST /api/v1/creator/social-accounts/{id}/message-code. Audience: creator. Scopes: profile:write. Flags: .
+func (s *SocialAccountsMessageCodeService) Send(ctx context.Context, id string, opts ...RequestOption) (*SocialAccountsMessageCodeSendResult, error) {
+	var out struct {
+		Data *SocialAccountsMessageCodeSendResult `json:"data"`
+	}
+	err := s.t.do(ctx, "social_accounts.message_code.send", []string{id}, nil, nil, &out, opts)
 	return out.Data, err
 }
 
@@ -5550,7 +6775,7 @@ func (s *WebhooksService) Create(ctx context.Context, params *WebhooksCreatePara
 // Removes the address; events already queued for it are dropped. 404 when it is not the organization's.
 //
 // DELETE /api/v1/webhooks/{id}. Audience: business. Scopes: organization:write. Flags: idempotent,
-// destructive.
+// destructive. Supports WithDryRun.
 func (s *WebhooksService) Delete(ctx context.Context, id string, opts ...RequestOption) (*WebhooksDeleteResult, error) {
 	var out struct {
 		Data *WebhooksDeleteResult `json:"data"`
@@ -5608,7 +6833,7 @@ func (s *WebhooksService) Test(ctx context.Context, id string, opts ...RequestOp
 // true resumes it and starts its failure count again. An address is paused by itself after 25 failed attempts
 // in a row (`disabledAt`, `disabledReason`); events that happened while it was paused are not sent later.
 //
-// PATCH /api/v1/webhooks/{id}. Audience: business. Scopes: organization:write. Flags: .
+// PATCH /api/v1/webhooks/{id}. Audience: business. Scopes: organization:write. Flags: . Supports WithDryRun.
 func (s *WebhooksService) Update(ctx context.Context, id string, params *WebhooksUpdateParams, opts ...RequestOption) (*WebhooksUpdateResult, error) {
 	if params == nil {
 		params = &WebhooksUpdateParams{}

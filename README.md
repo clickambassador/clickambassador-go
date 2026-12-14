@@ -8,13 +8,13 @@ is a creator-distribution marketplace: businesses run clipping campaigns (paid p
 ambassador campaigns (paid per referral outcome); creators join, publish, earn and get paid.
 
 Everything the dashboard can do, for a business and for a creator, is an API operation, and every operation
-is a typed method here: 206 operations, generated from version 1.0.0 of the API's OpenAPI document
+is a typed method here: 280 operations, generated from version 1.0.0 of the API's OpenAPI document
 (`clickambassador.APIVersion`). No dependencies beyond the standard library. Go 1.22 or later.
 
 ## Install
 
 ```sh
-go get github.com/clickambassador/clickambassador-go@v0.1.0
+go get github.com/clickambassador/clickambassador-go@v0.1.1
 ```
 
 Go modules are served straight from this repository through the Go module proxy; there is no registry
@@ -254,8 +254,8 @@ Go checksum database. The release workflow also attaches a source archive to the
 build-provenance attestation:
 
 ```sh
-gh release download v0.1.0 --repo clickambassador/clickambassador-go
-gh attestation verify clickambassador-go-v0.1.0.tar.gz --repo clickambassador/clickambassador-go
+gh release download v0.1.1 --repo clickambassador/clickambassador-go
+gh attestation verify clickambassador-go-v0.1.1.tar.gz --repo clickambassador/clickambassador-go
 ```
 
 Nothing is required from the repository owner to publish: no registry account and no secrets.

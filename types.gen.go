@@ -28,27 +28,65 @@ type APIToken struct {
 type AccountOrganization struct {
 	ID string `json:"id"`
 	// One of: business, agency.
-	Kind               string  `json:"kind"`
-	Name               string  `json:"name"`
-	Slug               string  `json:"slug"`
-	Website            *string `json:"website,omitempty"`
-	Industry           *string `json:"industry,omitempty"`
-	Description        *string `json:"description,omitempty"`
-	LogoURL            *string `json:"logoUrl,omitempty"`
-	CoverURL           *string `json:"coverUrl,omitempty"`
-	Tagline            *string `json:"tagline,omitempty"`
-	AccentColor        *string `json:"accentColor,omitempty"`
-	FeaturedCampaignID *string `json:"featuredCampaignId,omitempty"`
-	Country            *string `json:"country,omitempty"`
-	ContactEmail       *string `json:"contactEmail,omitempty"`
-	PlatformFeeBPS     *int64  `json:"platformFeeBps,omitempty"`
-	CreditLimitCents   int64   `json:"creditLimitCents"`
-	Sandbox            bool    `json:"sandbox"`
-	VerifiedAt         *Time   `json:"verifiedAt,omitempty"`
-	SuspendedAt        *Time   `json:"suspendedAt,omitempty"`
-	CreatedAt          Time    `json:"createdAt"`
+	Kind               string   `json:"kind"`
+	Name               string   `json:"name"`
+	Slug               string   `json:"slug"`
+	PreviousSlugs      []string `json:"previousSlugs"`
+	Website            *string  `json:"website,omitempty"`
+	Industry           *string  `json:"industry,omitempty"`
+	Description        *string  `json:"description,omitempty"`
+	LogoURL            *string  `json:"logoUrl,omitempty"`
+	CoverURL           *string  `json:"coverUrl,omitempty"`
+	Tagline            *string  `json:"tagline,omitempty"`
+	AccentColor        *string  `json:"accentColor,omitempty"`
+	FeaturedCampaignID *string  `json:"featuredCampaignId,omitempty"`
+	Page               any      `json:"page"`
+	Verification       any      `json:"verification,omitempty"`
+	Country            *string  `json:"country,omitempty"`
+	ContactEmail       *string  `json:"contactEmail,omitempty"`
+	PlatformFeeBPS     *int64   `json:"platformFeeBps,omitempty"`
+	CreditLimitCents   int64    `json:"creditLimitCents"`
+	Sandbox            bool     `json:"sandbox"`
+	VerifiedAt         *Time    `json:"verifiedAt,omitempty"`
+	SuspendedAt        *Time    `json:"suspendedAt,omitempty"`
+	CreatedAt          Time     `json:"createdAt"`
 	// One of: owner, admin, campaign_manager, recruiter, analyst, finance, viewer.
 	Role string `json:"role"`
+}
+
+type AdCodeBoard struct {
+	Counts AdCodeBoardCounts `json:"counts"`
+	Clips  []AdCodeRow       `json:"clips"`
+}
+
+type AdCodeBoardCounts struct {
+	Missing  int64 `json:"missing"`
+	Received int64 `json:"received"`
+	Expiring int64 `json:"expiring"`
+	Expired  int64 `json:"expired"`
+	Used     int64 `json:"used"`
+}
+
+type AdCodeRow struct {
+	ID              string `json:"id"`
+	CampaignID      string `json:"campaignId"`
+	CampaignName    string `json:"campaignName"`
+	CreatorID       string `json:"creatorId"`
+	CreatorName     string `json:"creatorName"`
+	CreatorUsername string `json:"creatorUsername"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform   string `json:"platform"`
+	URL        string `json:"url"`
+	Views      int64  `json:"views"`
+	VerifiedAt *Time  `json:"verifiedAt,omitempty"`
+	// `missing`: verified, no code yet. `received`: a code, not used. `expiring`: its end date is within 7 days.
+	// `expired`: past it. `used`: marked as put into an ad. One of: missing, received, expiring, expired, used.
+	Status           string  `json:"status"`
+	AdCode           *string `json:"adCode,omitempty"`
+	AdCodeAt         *Time   `json:"adCodeAt,omitempty"`
+	AdCodeExpiresAt  *Time   `json:"adCodeExpiresAt,omitempty"`
+	AdCodeUsedAt     *Time   `json:"adCodeUsedAt,omitempty"`
+	AdCodeRemindedAt *Time   `json:"adCodeRemindedAt,omitempty"`
 }
 
 type AmbassadorCampaignAnalytics struct {
@@ -93,7 +131,8 @@ type AmbassadorCampaignAnalyticsConversionsByStatus struct {
 
 type AmbassadorPerformance struct {
 	ParticipationID string `json:"participationId"`
-	// One of: invited, applied, pending_approval, approved, active, suspended, rejected, completed, withdrawn.
+	// One of: invited, applied, pending_approval, waitlisted, approved, active, suspended, rejected, completed,
+	// withdrawn.
 	ParticipationStatus string `json:"participationStatus"`
 	CampaignID          string `json:"campaignId"`
 	CampaignName        string `json:"campaignName"`
@@ -265,6 +304,28 @@ type AnalyticsOrganizationGetResultSeriesItem struct {
 	Conversions int64 `json:"conversions"`
 }
 
+type AngleTotals struct {
+	// The angle's id; null: clips that named none.
+	Angle *string `json:"angle,omitempty"`
+	Name  *string `json:"name,omitempty"`
+	// The angle's own rate, when it has one.
+	CPMPercent   *int64 `json:"cpmPercent,omitempty"`
+	Publications int64  `json:"publications"`
+	Views        int64  `json:"views"`
+	// The sum of these clips' `settledCents`.
+	SettledCents int64 `json:"settledCents"`
+	// The angle's clips that named the hook they open with, per hook, most viewed first.
+	Hooks []AngleTotalsHooksItem `json:"hooks"`
+}
+
+type AngleTotalsHooksItem struct {
+	Hook         string `json:"hook"`
+	Publications int64  `json:"publications"`
+	Views        int64  `json:"views"`
+	// Integer cents.
+	SettledCents int64 `json:"settledCents"`
+}
+
 type Asset struct {
 	ID         string  `json:"id"`
 	OrgID      string  `json:"orgId"`
@@ -276,6 +337,9 @@ type Asset struct {
 	// One of: downloadable, view_only, participants_only.
 	Access     string  `json:"access"`
 	UsageNotes *string `json:"usageNotes,omitempty"`
+	AngleID    *string `json:"angleId,omitempty"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform   *string `json:"platform,omitempty"`
 	UploadedBy *string `json:"uploadedBy,omitempty"`
 	CreatedAt  Time    `json:"createdAt"`
 }
@@ -308,6 +372,12 @@ type AssetsCreateParams struct {
 	UsageNotes Nullable[string] `json:"usageNotes"`
 	// The campaign the asset belongs to; null keeps it in the organization's library.
 	CampaignID Nullable[string] `json:"campaignId"`
+	// The id of one of the campaign's brief angles: the asset is part of that angle's kit, and creators who pick
+	// the angle get it. Null: for every angle. Needs `campaignId`.
+	AngleID Nullable[string] `json:"angleId"`
+	// The platform the asset is cut for (a 9:16 cut for TikTok, a 16:9 one for YouTube); null: for any. One of:
+	// tiktok, instagram, youtube, facebook, x.
+	Platform Nullable[string] `json:"platform"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -324,6 +394,12 @@ func (p AssetsCreateParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.CampaignID.set {
 		m["campaignId"] = p.CampaignID
+	}
+	if p.AngleID.set {
+		m["angleId"] = p.AngleID
+	}
+	if p.Platform.set {
+		m["platform"] = p.Platform
 	}
 	return json.Marshal(m)
 }
@@ -378,6 +454,12 @@ type AssetsUpdateParams struct {
 	UsageNotes Nullable[string] `json:"usageNotes"`
 	// The campaign the asset belongs to; null keeps it in the organization's library.
 	CampaignID Nullable[string] `json:"campaignId"`
+	// The id of one of the campaign's brief angles: the asset is part of that angle's kit, and creators who pick
+	// the angle get it. Null: for every angle. Needs `campaignId`.
+	AngleID Nullable[string] `json:"angleId"`
+	// The platform the asset is cut for (a 9:16 cut for TikTok, a 16:9 one for YouTube); null: for any. One of:
+	// tiktok, instagram, youtube, facebook, x.
+	Platform Nullable[string] `json:"platform"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -400,6 +482,12 @@ func (p AssetsUpdateParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.CampaignID.set {
 		m["campaignId"] = p.CampaignID
+	}
+	if p.AngleID.set {
+		m["angleId"] = p.AngleID
+	}
+	if p.Platform.set {
+		m["platform"] = p.Platform
 	}
 	return json.Marshal(m)
 }
@@ -567,9 +655,17 @@ type Campaign struct {
 	EarnedCents    int64          `json:"earnedCents"`
 	PaidCents      int64          `json:"paidCents"`
 	ModerationNote *string        `json:"moderationNote,omitempty"`
-	CreatedBy      *string        `json:"createdBy,omitempty"`
-	PublishedAt    *Time          `json:"publishedAt,omitempty"`
-	CreatedAt      Time           `json:"createdAt"`
+	// Why a `paused` campaign is paused: `manual` (a member paused it), `moderation` (Click Ambassador did;
+	// `moderationNote` says why), `payment_failed` (an invoice of the organization is overdue). Null in every
+	// other status; a campaign out of money is `budget_exhausted`, not paused. One of: manual, moderation,
+	// payment_failed.
+	PausedReason *string `json:"pausedReason,omitempty"`
+	// The user who paused it; null when it was paused automatically.
+	PausedBy     *string `json:"pausedBy,omitempty"`
+	CreatedBy    *string `json:"createdBy,omitempty"`
+	PublishedAt  *Time   `json:"publishedAt,omitempty"`
+	TermsVersion int64   `json:"termsVersion"`
+	CreatedAt    Time    `json:"createdAt"`
 }
 
 type CampaignBudget struct {
@@ -587,6 +683,10 @@ type CampaignBudget struct {
 	// Money paid in and not refunded.
 	FundedCents int64 `json:"fundedCents"`
 	NeedsBudget bool  `json:"needsBudget"`
+	// Integer cents.
+	DailySpendCents *int64 `json:"dailySpendCents,omitempty"`
+	// When the remaining budget runs out at dailySpendCents; null when unknown or not active.
+	ForecastExhaustedAt *Time `json:"forecastExhaustedAt,omitempty"`
 }
 
 type CampaignDefaults struct {
@@ -604,6 +704,28 @@ type CampaignDefaultsEligibility struct {
 	MinFollowers           *int64   `json:"minFollowers,omitempty"`
 	RequireVerifiedAccount *bool    `json:"requireVerifiedAccount,omitempty"`
 	RequireApproval        *bool    `json:"requireApproval,omitempty"`
+}
+
+type CampaignDiff struct {
+	CampaignID string `json:"campaignId"`
+	// One of: draft, pending_review, scheduled, active, paused, budget_exhausted, completed, cancelled,
+	// archived.
+	Status string `json:"status"`
+	// True when the document changes nothing.
+	Same    bool                      `json:"same"`
+	Changes []CampaignDiffChangesItem `json:"changes"`
+}
+
+type CampaignDiffChangesItem struct {
+	// `name`, or `config.cpmCents` for a field of an object.
+	Path string `json:"path"`
+	// On the campaign now; null when absent.
+	From any `json:"from,omitempty"`
+	// In the document; null when absent.
+	To any `json:"to,omitempty"`
+	// One of: campaigns.update, campaigns.terms.update, campaigns.listing.update, campaigns.fund,
+	// campaigns.budget.lower.
+	Via string `json:"via"`
 }
 
 type CampaignFinancials struct {
@@ -629,9 +751,40 @@ type CampaignFinancials struct {
 	PlatformFeeCents int64 `json:"platformFeeCents"`
 }
 
+type CampaignFunnel struct {
+	CampaignID string `json:"campaignId"`
+	Currency   string `json:"currency"`
+	// The linked referral program (`config.referralCampaignId`); null without one, and then no clip has a
+	// referral link.
+	ReferralCampaignID *string `json:"referralCampaignId,omitempty"`
+	// Whether sign-ups, paying customers and revenue are known per clip. True where Click Ambassador attributes
+	// the customers itself (a program on another platform, reported with the click id). For a Referalli program,
+	// which attributes customers itself: true once its first referred customer has been read back with the clip
+	// they came through (the clip id travels as the link's sub-ID and is read from the referral's attribution
+	// journey, within the hour); until then only views and clicks are per clip.
+	CustomersByClip bool          `json:"customersByClip"`
+	Totals          FunnelGroup   `json:"totals"`
+	ByCreator       []FunnelGroup `json:"byCreator"`
+	ByAngle         []FunnelGroup `json:"byAngle"`
+	ByPlatform      []FunnelGroup `json:"byPlatform"`
+}
+
 type CampaignListing struct {
-	CoverURL       *string                        `json:"coverUrl,omitempty"`
-	Gallery        []string                       `json:"gallery"`
+	Sections CampaignListingSections `json:"sections"`
+	// The language the listing's own text is written in.
+	Language string `json:"language"`
+	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
+	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
+	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
+	Translations map[string]CampaignListingTranslationsValue `json:"translations"`
+	CoverURL     *string                                     `json:"coverUrl,omitempty"`
+	// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host
+	// or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+	Gallery []any `json:"gallery"`
+	// Counts the listing shows, computed from records: creators (accepted creators), clips (verified
+	// publications), paid (paid out to creators). Each appears once it is above zero. One of: creators, clips,
+	// paid.
+	LiveStats      []string                       `json:"liveStats"`
 	Highlights     []string                       `json:"highlights"`
 	Faq            []CampaignListingFaqItem       `json:"faq"`
 	Questions      []CampaignListingQuestionsItem `json:"questions"`
@@ -651,6 +804,53 @@ type CampaignListingQuestionsItem struct {
 	Type     string   `json:"type"`
 	Options  []string `json:"options"`
 	Required bool     `json:"required"`
+}
+
+type CampaignListingSections struct {
+	// Sections in the order the listing shows them; ones left out follow in the usual order. One of: stats,
+	// about, gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Order []string `json:"order"`
+	// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example
+	// clips, the campaign's most viewed verified clips of creators who agreed to be shown. One of: stats, about,
+	// gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Hidden []string `json:"hidden"`
+}
+
+type CampaignListingTranslationsValue struct {
+	// The listing's title, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// In place of the campaign description.
+	Summary    *string                                   `json:"summary,omitempty"`
+	Highlights []string                                  `json:"highlights,omitempty"`
+	Faq        []CampaignListingTranslationsValueFaqItem `json:"faq,omitempty"`
+}
+
+type CampaignListingTranslationsValueFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+type CampaignReportRow struct {
+	CampaignID string `json:"campaignId"`
+	Name       string `json:"name"`
+	// One of: clipping, ambassador.
+	Type     string `json:"type"`
+	Status   string `json:"status"`
+	Currency string `json:"currency"`
+	// Charged to the budget in the range.
+	SpendCents int64 `json:"spendCents"`
+	// Gained in the range, on verified clips.
+	Views    int64 `json:"views"`
+	Clips    int64 `json:"clips"`
+	Creators int64 `json:"creators"`
+	// Referral clicks; null when none were recorded in the range.
+	Clicks *int64 `json:"clicks,omitempty"`
+	// Pending and approved.
+	Conversions int64 `json:"conversions"`
+	// Integer cents.
+	RevenueCents int64 `json:"revenueCents"`
+	// Integer cents.
+	CommissionCents int64 `json:"commissionCents"`
 }
 
 type CampaignSummary struct {
@@ -677,6 +877,137 @@ type CampaignSummary struct {
 	Views int64 `json:"views"`
 	// Attributed conversions, pending or approved.
 	Conversions int64 `json:"conversions"`
+}
+
+type CampaignTermsVersion struct {
+	ID         string `json:"id"`
+	CampaignID string `json:"campaignId"`
+	Version    int64  `json:"version"`
+	// The whole campaign config as of this version.
+	Config map[string]any `json:"config"`
+	// `initial`: the terms the campaign was published with. `edit`: changed while nobody had joined. `raise`:
+	// better for creators, in force at once. `cut`: in force after its notice period. One of: initial, edit,
+	// raise, cut.
+	Kind string `json:"kind"`
+	// Each changed field, before and after.
+	Changes     map[string]CampaignTermsVersionChangesValue `json:"changes"`
+	EffectiveAt Time                                        `json:"effectiveAt"`
+	AppliedAt   *Time                                       `json:"appliedAt,omitempty"`
+	CreatedBy   *string                                     `json:"createdBy,omitempty"`
+	CreatedAt   Time                                        `json:"createdAt"`
+}
+
+type CampaignTermsVersionChangesValue struct {
+	From any `json:"from,omitempty"`
+	To   any `json:"to,omitempty"`
+}
+
+// CampaignsBudgetLowerParams: the input of campaigns.budget.lower.
+type CampaignsBudgetLowerParams struct {
+	// Required. Integer cents.
+	AmountCents int64 `json:"amountCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsBudgetLowerParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["amountCents"] = p.AmountCents
+	return json.Marshal(m)
+}
+
+type CampaignsBudgetLowerResult struct {
+	// What the budget dropped by.
+	LoweredCents int64 `json:"loweredCents"`
+	// What was sent back to the payment methods.
+	RefundedCents int64 `json:"refundedCents"`
+}
+
+// CampaignsCancelParams: the input of campaigns.cancel.
+type CampaignsCancelParams struct {
+	// Also send the unspent budget back now.
+	Refund *bool `json:"refund"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsCancelParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Refund != nil {
+		m["refund"] = p.Refund
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsCancelResult struct {
+	ID      string  `json:"id"`
+	OrgID   string  `json:"orgId"`
+	BrandID *string `json:"brandId,omitempty"`
+	// One of: clipping, ambassador.
+	Type        string  `json:"type"`
+	Name        string  `json:"name"`
+	Description *string `json:"description,omitempty"`
+	// One of: draft, pending_review, scheduled, active, paused, budget_exhausted, completed, cancelled,
+	// archived.
+	Status  string `json:"status"`
+	Sandbox bool   `json:"sandbox"`
+	// One of: public, application, invite_only.
+	AccessMode  string         `json:"accessMode"`
+	StartsAt    *Time          `json:"startsAt,omitempty"`
+	EndsAt      *Time          `json:"endsAt,omitempty"`
+	Platforms   []string       `json:"platforms"`
+	Industry    *string        `json:"industry,omitempty"`
+	Eligibility map[string]any `json:"eligibility"`
+	// Compensation and program settings. A connected program's credentials are reduced to their kind; secrets
+	// never leave the server.
+	Config         map[string]any `json:"config"`
+	Brief          map[string]any `json:"brief"`
+	Presentation   map[string]any `json:"presentation"`
+	Currency       string         `json:"currency"`
+	BudgetCents    int64          `json:"budgetCents"`
+	EarnedCents    int64          `json:"earnedCents"`
+	PaidCents      int64          `json:"paidCents"`
+	ModerationNote *string        `json:"moderationNote,omitempty"`
+	// Why a `paused` campaign is paused: `manual` (a member paused it), `moderation` (Click Ambassador did;
+	// `moderationNote` says why), `payment_failed` (an invoice of the organization is overdue). Null in every
+	// other status; a campaign out of money is `budget_exhausted`, not paused. One of: manual, moderation,
+	// payment_failed.
+	PausedReason *string `json:"pausedReason,omitempty"`
+	// The user who paused it; null when it was paused automatically.
+	PausedBy     *string `json:"pausedBy,omitempty"`
+	CreatedBy    *string `json:"createdBy,omitempty"`
+	PublishedAt  *Time   `json:"publishedAt,omitempty"`
+	TermsVersion int64   `json:"termsVersion"`
+	CreatedAt    Time    `json:"createdAt"`
+	// Present when `refund` was true.
+	Refund *CampaignsCancelResultRefund `json:"refund,omitempty"`
+}
+
+// CampaignsCancelResultRefund: Present when `refund` was true
+type CampaignsCancelResultRefund struct {
+	// Sent back in this call (in a dry run: what would be).
+	RefundedCents int64 `json:"refundedCents"`
+	// `original_payment_method`: back to the cards or bank payments that funded it, newest first. `test_money`:
+	// a sandbox or development payment, nothing real moves. `none`: nothing was paid in (an invoiced campaign,
+	// or no payment). One of: original_payment_method, test_money, none.
+	Route string `json:"route"`
+	// Still set aside for earnings recorded and not yet paid; not refunded.
+	ReservedCents int64 `json:"reservedCents"`
+	// The campaign is cancelled but the refund could not be sent now; it is retried by itself.
+	Error *string `json:"error,omitempty"`
+}
+
+// CampaignsCloneParams: the input of campaigns.clone.
+type CampaignsCloneParams struct {
+	// The copy's name; `Copy of <name>` when absent.
+	Name *string `json:"name"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsCloneParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Name != nil {
+		m["name"] = p.Name
+	}
+	return json.Marshal(m)
 }
 
 type CampaignsCompensationDescribeResult struct {
@@ -775,12 +1106,15 @@ type CampaignsCreateParamsBrief struct {
 	Messaging *string `json:"messaging"`
 	// Accounts or names every publication must mention.
 	RequiredMentions []string `json:"requiredMentions"`
+	// Names that must be said out loud in the video, checked against what is heard in a draft.
+	SpokenMentions []string `json:"spokenMentions"`
 	// Hashtags every publication must carry.
 	Hashtags []string `json:"hashtags"`
 	// Things creators must not say.
 	ProhibitedClaims []string `json:"prohibitedClaims"`
-	// Content angles creators can pick from, like "before and after" or "day in the life".
-	Angles []string `json:"angles"`
+	// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats,
+	// examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+	Angles []any `json:"angles"`
 	// How long a clip should be, like 15 to 45 seconds.
 	LengthGuidance *string `json:"lengthGuidance"`
 	// Shortest clip accepted, in seconds; drafts are checked against it.
@@ -812,6 +1146,9 @@ func (p CampaignsCreateParamsBrief) MarshalJSON() ([]byte, error) {
 	}
 	if p.RequiredMentions != nil {
 		m["requiredMentions"] = p.RequiredMentions
+	}
+	if p.SpokenMentions != nil {
+		m["spokenMentions"] = p.SpokenMentions
 	}
 	if p.Hashtags != nil {
 		m["hashtags"] = p.Hashtags
@@ -856,6 +1193,12 @@ func (p CampaignsCreateParamsBrief) MarshalJSON() ([]byte, error) {
 // Ambassador: `destinationUrl`, `conversionEvent`, `model` and `product.name` are; its `program` is set with
 // campaigns.program.connect, not here. Amounts are integer cents, rates basis points (2000 = 20%)
 type CampaignsCreateParamsConfig struct {
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls any `json:"controls"`
 	// Content approval before posting. Drafts go through creator.drafts.submit and drafts.approve /
 	// drafts.request_changes / drafts.reject.
 	Approval *CampaignsCreateParamsConfigApproval `json:"approval"`
@@ -872,6 +1215,10 @@ type CampaignsCreateParamsConfig struct {
 	// The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is
 	// earned beyond it is credited in later weeks.
 	MaxSpendPerWeekCents *int64 `json:"maxSpendPerWeekCents"`
+	// What happens when the budget is used up. `pause` (the default): the campaign waits as `budget_exhausted`
+	// and runs again when money is added. `end`: it is completed for good, and what is left of the budget after
+	// the holds is refunded. One of: pause, end, pause, end.
+	OnBudgetExhausted *string `json:"onBudgetExhausted"`
 	// Required to publish. Cents paid per 1,000 verified views.
 	CPMCents *int64 `json:"cpmCents"`
 	// A different rate from a view count upward, ascending by fromViews.
@@ -882,6 +1229,11 @@ type CampaignsCreateParamsConfig struct {
 	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
+	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
+	// rate, never a country rate on their own word. One of: profile, audience.
+	CountryRateBasis *string `json:"countryRateBasis"`
 	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
 	// "youtube": 40}; platforms not listed have no limit of their own.
 	BudgetShareByPlatform map[string]int64 `json:"budgetShareByPlatform"`
@@ -897,6 +1249,12 @@ type CampaignsCreateParamsConfig struct {
 	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
 	// while the campaign runs.
 	ViewWindowDays *int64 `json:"viewWindowDays"`
+	// The most clips one creator may submit in one UTC day; a submission beyond it is refused (422). Absent: no
+	// limit.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay"`
+	// How many clips a week (Monday to Sunday, UTC) the campaign hopes for from each creator: active
+	// participants who are behind on Thursday are reminded once. A reminder only, never a penalty.
+	MinClipsPerWeek *int64 `json:"minClipsPerWeek"`
 	// A publication earns nothing below this many views.
 	MinQualifyingViews *int64 `json:"minQualifyingViews"`
 	// The most one publication can earn, in cents.
@@ -905,8 +1263,37 @@ type CampaignsCreateParamsConfig struct {
 	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents"`
 	// Flat bonus in cents for each approved publication.
 	PublicationBonusCents *int64 `json:"publicationBonusCents"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents"`
 	// One-time bonuses when a publication reaches a view count, ascending by views.
 	Milestones []CampaignsCreateParamsConfigMilestonesItem `json:"milestones"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []CampaignsCreateParamsConfigBoostsItem `json:"boosts"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []CampaignsCreateParamsConfigPoolsItem `json:"pools"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *CampaignsCreateParamsConfigCPMBoost `json:"cpmBoost"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *CampaignsCreateParamsConfigPayout `json:"payout"`
 	// Days earnings wait before they can be paid out (0 to 365).
 	HoldDays *int64 `json:"holdDays"`
 	// Required to publish. Where referral links send people.
@@ -927,6 +1314,9 @@ type CampaignsCreateParamsConfig struct {
 // MarshalJSON sends required fields always and optional fields only when set.
 func (p CampaignsCreateParamsConfig) MarshalJSON() ([]byte, error) {
 	m := map[string]any{}
+	if p.Controls != nil {
+		m["controls"] = p.Controls
+	}
 	if p.Approval != nil {
 		m["approval"] = p.Approval
 	}
@@ -939,6 +1329,9 @@ func (p CampaignsCreateParamsConfig) MarshalJSON() ([]byte, error) {
 	if p.MaxSpendPerWeekCents != nil {
 		m["maxSpendPerWeekCents"] = p.MaxSpendPerWeekCents
 	}
+	if p.OnBudgetExhausted != nil {
+		m["onBudgetExhausted"] = p.OnBudgetExhausted
+	}
 	if p.CPMCents != nil {
 		m["cpmCents"] = p.CPMCents
 	}
@@ -950,6 +1343,9 @@ func (p CampaignsCreateParamsConfig) MarshalJSON() ([]byte, error) {
 	}
 	if p.CPMCentsByCountry != nil {
 		m["cpmCentsByCountry"] = p.CPMCentsByCountry
+	}
+	if p.CountryRateBasis != nil {
+		m["countryRateBasis"] = p.CountryRateBasis
 	}
 	if p.BudgetShareByPlatform != nil {
 		m["budgetShareByPlatform"] = p.BudgetShareByPlatform
@@ -966,6 +1362,12 @@ func (p CampaignsCreateParamsConfig) MarshalJSON() ([]byte, error) {
 	if p.ViewWindowDays != nil {
 		m["viewWindowDays"] = p.ViewWindowDays
 	}
+	if p.MaxClipsPerDay != nil {
+		m["maxClipsPerDay"] = p.MaxClipsPerDay
+	}
+	if p.MinClipsPerWeek != nil {
+		m["minClipsPerWeek"] = p.MinClipsPerWeek
+	}
 	if p.MinQualifyingViews != nil {
 		m["minQualifyingViews"] = p.MinQualifyingViews
 	}
@@ -978,8 +1380,23 @@ func (p CampaignsCreateParamsConfig) MarshalJSON() ([]byte, error) {
 	if p.PublicationBonusCents != nil {
 		m["publicationBonusCents"] = p.PublicationBonusCents
 	}
+	if p.CreatorReferralBonusCents != nil {
+		m["creatorReferralBonusCents"] = p.CreatorReferralBonusCents
+	}
 	if p.Milestones != nil {
 		m["milestones"] = p.Milestones
+	}
+	if p.Boosts != nil {
+		m["boosts"] = p.Boosts
+	}
+	if p.Pools != nil {
+		m["pools"] = p.Pools
+	}
+	if p.CPMBoost != nil {
+		m["cpmBoost"] = p.CPMBoost
+	}
+	if p.Payout != nil {
+		m["payout"] = p.Payout
 	}
 	if p.HoldDays != nil {
 		m["holdDays"] = p.HoldDays
@@ -1037,6 +1454,52 @@ func (p CampaignsCreateParamsConfigApproval) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m)
 }
 
+type CampaignsCreateParamsConfigBoostsItem struct {
+	// Required. What creators are told, like "Double CPM weekend".
+	Name string `json:"name"`
+	// Required.
+	StartsAt Time `json:"startsAt"`
+	// Required.
+	EndsAt Time `json:"endsAt"`
+	// Required. The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsCreateParamsConfigBoostsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	m["startsAt"] = p.StartsAt
+	m["endsAt"] = p.EndsAt
+	m["cpmPercent"] = p.CPMPercent
+	return json.Marshal(m)
+}
+
+// CampaignsCreateParamsConfigCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their
+// platform or country rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer
+// they referred in the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double
+// from the fourth customer on. Paying customers are counted from the program's recorded commissions on
+// payments (refunded or voided ones do not count). The higher rate applies to all of the creator's clips the
+// next time their views are counted, to views already counted too; what was already earned is never taken
+// back when a customer is refunded
+type CampaignsCreateParamsConfigCPMBoost struct {
+	// Required. Percent added to the creator's rate for each paying customer they brought in through the linked
+	// referral program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent *int64 `json:"maxPercent"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsCreateParamsConfigCPMBoost) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["perPaidCustomer"] = p.PerPaidCustomer
+	if p.MaxPercent != nil {
+		m["maxPercent"] = p.MaxPercent
+	}
+	return json.Marshal(m)
+}
+
 // CampaignsCreateParamsConfigFunding: How the budget is paid in. {mode:escrow} (default): the whole budget
 // before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with
 // campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives;
@@ -1074,6 +1537,10 @@ type CampaignsCreateParamsConfigFundingAutoTopUp struct {
 	BelowCents int64 `json:"belowCents"`
 	// Required. What each charge adds, in cents.
 	AmountCents int64 `json:"amountCents"`
+	// The most automatic top-ups may charge in one calendar month (UTC), in cents. Once reached nothing more is
+	// charged that month: the finance team is told once, and the campaign stops for lack of money as it would
+	// without top-ups, until funds are added by hand or the month turns. Absent: no ceiling.
+	MaxPerMonthCents *int64 `json:"maxPerMonthCents"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -1081,6 +1548,9 @@ func (p CampaignsCreateParamsConfigFundingAutoTopUp) MarshalJSON() ([]byte, erro
 	m := map[string]any{}
 	m["belowCents"] = p.BelowCents
 	m["amountCents"] = p.AmountCents
+	if p.MaxPerMonthCents != nil {
+		m["maxPerMonthCents"] = p.MaxPerMonthCents
+	}
 	return json.Marshal(m)
 }
 
@@ -1175,6 +1645,56 @@ func (p CampaignsCreateParamsConfigModelTiersItem) MarshalJSON() ([]byte, error)
 	return json.Marshal(m)
 }
 
+// CampaignsCreateParamsConfigPayout: When what creators earned in this campaign becomes payable. Payouts
+// themselves are one per creator across all their campaigns, on the creator's own schedule and minimum: this
+// decides when this campaign's earnings join their available balance
+type CampaignsCreateParamsConfigPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsCreateParamsConfigPayout) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Schedule != nil {
+		m["schedule"] = p.Schedule
+	}
+	if p.MinimumCents != nil {
+		m["minimumCents"] = p.MinimumCents
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsCreateParamsConfigPoolsItem struct {
+	// Required.
+	Name string `json:"name"`
+	// Required. Split equally between the winning clips' creators, paid from the budget; the platform fee is
+	// charged on top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// Required. How many clips win.
+	Top int64 `json:"top"`
+	// Required.
+	Metric string `json:"metric"`
+	// Required.
+	Period string `json:"period"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsCreateParamsConfigPoolsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	m["amountCents"] = p.AmountCents
+	m["top"] = p.Top
+	m["metric"] = p.Metric
+	m["period"] = p.Period
+	return json.Marshal(m)
+}
+
 // CampaignsCreateParamsConfigProduct: Required to publish (name). What creators promote
 type CampaignsCreateParamsConfigProduct struct {
 	// Required.
@@ -1260,6 +1780,10 @@ type CampaignsCreateParamsEligibility struct {
 	RequireApproval *bool `json:"requireApproval"`
 	// Application campaigns: accept eligible applicants without review.
 	AutoApprove *bool `json:"autoApprove"`
+	// The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it
+	// is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no
+	// limit.
+	MaxActiveCreators Nullable[int64] `json:"maxActiveCreators"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -1286,6 +1810,971 @@ func (p CampaignsCreateParamsEligibility) MarshalJSON() ([]byte, error) {
 	if p.AutoApprove != nil {
 		m["autoApprove"] = p.AutoApprove
 	}
+	if p.MaxActiveCreators.set {
+		m["maxActiveCreators"] = p.MaxActiveCreators
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParams: the input of campaigns.diff.
+type CampaignsDiffParams struct {
+	Name        *string          `json:"name"`
+	Description Nullable[string] `json:"description"`
+	BrandID     Nullable[string] `json:"brandId"`
+	// One of: public, application, invite_only.
+	AccessMode *string        `json:"accessMode"`
+	StartsAt   Nullable[Time] `json:"startsAt"`
+	EndsAt     Nullable[Time] `json:"endsAt"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platforms []string `json:"platforms"`
+	// A category slug from public.categories.list, like `ecommerce`; other text is kept as written.
+	Industry Nullable[string] `json:"industry"`
+	// Who may join. Every field is optional; an empty object lets anyone in.
+	Eligibility *CampaignsDiffParamsEligibility `json:"eligibility"`
+	// Pay rules, by campaign type. Clipping: `cpmCents` is required to publish. Ambassador: `destinationUrl`,
+	// `conversionEvent`, `model` and `product.name` are; its `program` is set with campaigns.program.connect,
+	// not here. Amounts are integer cents, rates basis points (2000 = 20%).
+	Config *CampaignsDiffParamsConfig `json:"config"`
+	// The creative brief creators work from. Publishing needs `objective`.
+	Brief    *CampaignsDiffParamsBrief `json:"brief"`
+	Currency *string                   `json:"currency"`
+	// Integer cents.
+	BudgetCents *int64 `json:"budgetCents"`
+	// The whole listing, as campaigns.listing.update takes it.
+	Listing *CampaignsDiffParamsListing `json:"listing"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Name != nil {
+		m["name"] = p.Name
+	}
+	if p.Description.set {
+		m["description"] = p.Description
+	}
+	if p.BrandID.set {
+		m["brandId"] = p.BrandID
+	}
+	if p.AccessMode != nil {
+		m["accessMode"] = p.AccessMode
+	}
+	if p.StartsAt.set {
+		m["startsAt"] = p.StartsAt
+	}
+	if p.EndsAt.set {
+		m["endsAt"] = p.EndsAt
+	}
+	if p.Platforms != nil {
+		m["platforms"] = p.Platforms
+	}
+	if p.Industry.set {
+		m["industry"] = p.Industry
+	}
+	if p.Eligibility != nil {
+		m["eligibility"] = p.Eligibility
+	}
+	if p.Config != nil {
+		m["config"] = p.Config
+	}
+	if p.Brief != nil {
+		m["brief"] = p.Brief
+	}
+	if p.Currency != nil {
+		m["currency"] = p.Currency
+	}
+	if p.BudgetCents != nil {
+		m["budgetCents"] = p.BudgetCents
+	}
+	if p.Listing != nil {
+		m["listing"] = p.Listing
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsBrief: The creative brief creators work from. Publishing needs `objective`
+type CampaignsDiffParamsBrief struct {
+	// Required to publish. What the content should achieve.
+	Objective *string `json:"objective"`
+	// Key points to get across.
+	Messaging *string `json:"messaging"`
+	// Accounts or names every publication must mention.
+	RequiredMentions []string `json:"requiredMentions"`
+	// Names that must be said out loud in the video, checked against what is heard in a draft.
+	SpokenMentions []string `json:"spokenMentions"`
+	// Hashtags every publication must carry.
+	Hashtags []string `json:"hashtags"`
+	// Things creators must not say.
+	ProhibitedClaims []string `json:"prohibitedClaims"`
+	// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats,
+	// examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+	Angles []any `json:"angles"`
+	// How long a clip should be, like 15 to 45 seconds.
+	LengthGuidance *string `json:"lengthGuidance"`
+	// Shortest clip accepted, in seconds; drafts are checked against it.
+	MinSeconds *int64 `json:"minSeconds"`
+	// Longest clip accepted, in seconds; drafts are checked against it.
+	MaxSeconds *int64 `json:"maxSeconds"`
+	// The frame a clip must have; drafts are checked against it. One of: 9:16, 16:9, 1:1, 4:5.
+	AspectRatio *string `json:"aspectRatio"`
+	// Captions, format, watermark and similar rules.
+	EditingRequirements *string `json:"editingRequirements"`
+	// A note per platform, keyed by platform name.
+	PlatformNotes map[string]string `json:"platformNotes"`
+	// The ad disclosure creators must use, like #ad.
+	Disclosure *string `json:"disclosure"`
+	// How and when to post.
+	PublicationInstructions *string `json:"publicationInstructions"`
+	// Links to content that shows the style wanted.
+	ExampleURLs []string `json:"exampleUrls"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsBrief) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Objective != nil {
+		m["objective"] = p.Objective
+	}
+	if p.Messaging != nil {
+		m["messaging"] = p.Messaging
+	}
+	if p.RequiredMentions != nil {
+		m["requiredMentions"] = p.RequiredMentions
+	}
+	if p.SpokenMentions != nil {
+		m["spokenMentions"] = p.SpokenMentions
+	}
+	if p.Hashtags != nil {
+		m["hashtags"] = p.Hashtags
+	}
+	if p.ProhibitedClaims != nil {
+		m["prohibitedClaims"] = p.ProhibitedClaims
+	}
+	if p.Angles != nil {
+		m["angles"] = p.Angles
+	}
+	if p.LengthGuidance != nil {
+		m["lengthGuidance"] = p.LengthGuidance
+	}
+	if p.MinSeconds != nil {
+		m["minSeconds"] = p.MinSeconds
+	}
+	if p.MaxSeconds != nil {
+		m["maxSeconds"] = p.MaxSeconds
+	}
+	if p.AspectRatio != nil {
+		m["aspectRatio"] = p.AspectRatio
+	}
+	if p.EditingRequirements != nil {
+		m["editingRequirements"] = p.EditingRequirements
+	}
+	if p.PlatformNotes != nil {
+		m["platformNotes"] = p.PlatformNotes
+	}
+	if p.Disclosure != nil {
+		m["disclosure"] = p.Disclosure
+	}
+	if p.PublicationInstructions != nil {
+		m["publicationInstructions"] = p.PublicationInstructions
+	}
+	if p.ExampleURLs != nil {
+		m["exampleUrls"] = p.ExampleURLs
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsConfig: Pay rules, by campaign type. Clipping: `cpmCents` is required to publish.
+// Ambassador: `destinationUrl`, `conversionEvent`, `model` and `product.name` are; its `program` is set with
+// campaigns.program.connect, not here. Amounts are integer cents, rates basis points (2000 = 20%)
+type CampaignsDiffParamsConfig struct {
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls any `json:"controls"`
+	// Content approval before posting. Drafts go through creator.drafts.submit and drafts.approve /
+	// drafts.request_changes / drafts.reject.
+	Approval *CampaignsDiffParamsConfigApproval `json:"approval"`
+	// How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling,
+	// minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the
+	// campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents,
+	// amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is
+	// invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get
+	// shows it). Creators see the mode and the money available.
+	Funding *CampaignsDiffParamsConfigFunding `json:"funding"`
+	// The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is
+	// credited on later days.
+	MaxSpendPerDayCents *int64 `json:"maxSpendPerDayCents"`
+	// The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is
+	// earned beyond it is credited in later weeks.
+	MaxSpendPerWeekCents *int64 `json:"maxSpendPerWeekCents"`
+	// What happens when the budget is used up. `pause` (the default): the campaign waits as `budget_exhausted`
+	// and runs again when money is added. `end`: it is completed for good, and what is left of the budget after
+	// the holds is refunded. One of: pause, end, pause, end.
+	OnBudgetExhausted *string `json:"onBudgetExhausted"`
+	// Required to publish. Cents paid per 1,000 verified views.
+	CPMCents *int64 `json:"cpmCents"`
+	// A different rate from a view count upward, ascending by fromViews.
+	Tiers []CampaignsDiffParamsConfigTiersItem `json:"tiers"`
+	// A different base rate for a platform, like {"tiktok": 300}; platforms not listed pay cpmCents. Tiers still
+	// apply above their view counts.
+	CPMCentsByPlatform map[string]int64 `json:"cpmCentsByPlatform"`
+	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
+	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
+	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
+	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
+	// rate, never a country rate on their own word. One of: profile, audience.
+	CountryRateBasis *string `json:"countryRateBasis"`
+	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
+	// "youtube": 40}; platforms not listed have no limit of their own.
+	BudgetShareByPlatform map[string]int64 `json:"budgetShareByPlatform"`
+	// One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it
+	// too, so they earn per view and per referred customer. They get their referral link in that campaign.
+	ReferralCampaignID *string `json:"referralCampaignId"`
+	// What the business may do with the clips beyond the creator's own post. Creators see it before they join;
+	// joining accepts it. Absent: nothing beyond the post itself.
+	Rights *CampaignsDiffParamsConfigRights `json:"rights"`
+	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
+	// Keep holdDays at least as long, so the earnings are still on hold then.
+	KeepUpDays *int64 `json:"keepUpDays"`
+	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
+	// while the campaign runs.
+	ViewWindowDays *int64 `json:"viewWindowDays"`
+	// The most clips one creator may submit in one UTC day; a submission beyond it is refused (422). Absent: no
+	// limit.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay"`
+	// How many clips a week (Monday to Sunday, UTC) the campaign hopes for from each creator: active
+	// participants who are behind on Thursday are reminded once. A reminder only, never a penalty.
+	MinClipsPerWeek *int64 `json:"minClipsPerWeek"`
+	// A publication earns nothing below this many views.
+	MinQualifyingViews *int64 `json:"minQualifyingViews"`
+	// The most one publication can earn, in cents.
+	MaxPayoutPerPublicationCents *int64 `json:"maxPayoutPerPublicationCents"`
+	// The most one creator can earn in the campaign, in cents.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents"`
+	// Flat bonus in cents for each approved publication.
+	PublicationBonusCents *int64 `json:"publicationBonusCents"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents"`
+	// One-time bonuses when a publication reaches a view count, ascending by views.
+	Milestones []CampaignsDiffParamsConfigMilestonesItem `json:"milestones"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []CampaignsDiffParamsConfigBoostsItem `json:"boosts"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []CampaignsDiffParamsConfigPoolsItem `json:"pools"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *CampaignsDiffParamsConfigCPMBoost `json:"cpmBoost"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *CampaignsDiffParamsConfigPayout `json:"payout"`
+	// Days earnings wait before they can be paid out (0 to 365).
+	HoldDays *int64 `json:"holdDays"`
+	// Required to publish. Where referral links send people.
+	DestinationURL *string `json:"destinationUrl"`
+	// Required to publish. What counts as a conversion: purchase, signup, lead, subscription.
+	ConversionEvent *string `json:"conversionEvent"`
+	// Required to publish. What a creator earns per conversion. One of: {type:percent, rateBps} (2000 = 20% of
+	// the sale); {type:fixed, amountCents}; {type:recurring, rateBps, durationMonths?} (every billing period
+	// when absent); {type:tiered, tiers:[{fromConversions, amountCents}]} (starts at conversion 1); {type:lead,
+	// amountCents}; {type:hybrid, activityAmountCents, commission: percent or fixed}.
+	Model *CampaignsDiffParamsConfigModel `json:"model"`
+	// Days after a click during which a conversion counts.
+	AttributionWindowDays *int64 `json:"attributionWindowDays"`
+	// Required to publish (name). What creators promote.
+	Product *CampaignsDiffParamsConfigProduct `json:"product"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfig) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Controls != nil {
+		m["controls"] = p.Controls
+	}
+	if p.Approval != nil {
+		m["approval"] = p.Approval
+	}
+	if p.Funding != nil {
+		m["funding"] = p.Funding
+	}
+	if p.MaxSpendPerDayCents != nil {
+		m["maxSpendPerDayCents"] = p.MaxSpendPerDayCents
+	}
+	if p.MaxSpendPerWeekCents != nil {
+		m["maxSpendPerWeekCents"] = p.MaxSpendPerWeekCents
+	}
+	if p.OnBudgetExhausted != nil {
+		m["onBudgetExhausted"] = p.OnBudgetExhausted
+	}
+	if p.CPMCents != nil {
+		m["cpmCents"] = p.CPMCents
+	}
+	if p.Tiers != nil {
+		m["tiers"] = p.Tiers
+	}
+	if p.CPMCentsByPlatform != nil {
+		m["cpmCentsByPlatform"] = p.CPMCentsByPlatform
+	}
+	if p.CPMCentsByCountry != nil {
+		m["cpmCentsByCountry"] = p.CPMCentsByCountry
+	}
+	if p.CountryRateBasis != nil {
+		m["countryRateBasis"] = p.CountryRateBasis
+	}
+	if p.BudgetShareByPlatform != nil {
+		m["budgetShareByPlatform"] = p.BudgetShareByPlatform
+	}
+	if p.ReferralCampaignID != nil {
+		m["referralCampaignId"] = p.ReferralCampaignID
+	}
+	if p.Rights != nil {
+		m["rights"] = p.Rights
+	}
+	if p.KeepUpDays != nil {
+		m["keepUpDays"] = p.KeepUpDays
+	}
+	if p.ViewWindowDays != nil {
+		m["viewWindowDays"] = p.ViewWindowDays
+	}
+	if p.MaxClipsPerDay != nil {
+		m["maxClipsPerDay"] = p.MaxClipsPerDay
+	}
+	if p.MinClipsPerWeek != nil {
+		m["minClipsPerWeek"] = p.MinClipsPerWeek
+	}
+	if p.MinQualifyingViews != nil {
+		m["minQualifyingViews"] = p.MinQualifyingViews
+	}
+	if p.MaxPayoutPerPublicationCents != nil {
+		m["maxPayoutPerPublicationCents"] = p.MaxPayoutPerPublicationCents
+	}
+	if p.MaxPayoutPerCreatorCents != nil {
+		m["maxPayoutPerCreatorCents"] = p.MaxPayoutPerCreatorCents
+	}
+	if p.PublicationBonusCents != nil {
+		m["publicationBonusCents"] = p.PublicationBonusCents
+	}
+	if p.CreatorReferralBonusCents != nil {
+		m["creatorReferralBonusCents"] = p.CreatorReferralBonusCents
+	}
+	if p.Milestones != nil {
+		m["milestones"] = p.Milestones
+	}
+	if p.Boosts != nil {
+		m["boosts"] = p.Boosts
+	}
+	if p.Pools != nil {
+		m["pools"] = p.Pools
+	}
+	if p.CPMBoost != nil {
+		m["cpmBoost"] = p.CPMBoost
+	}
+	if p.Payout != nil {
+		m["payout"] = p.Payout
+	}
+	if p.HoldDays != nil {
+		m["holdDays"] = p.HoldDays
+	}
+	if p.DestinationURL != nil {
+		m["destinationUrl"] = p.DestinationURL
+	}
+	if p.ConversionEvent != nil {
+		m["conversionEvent"] = p.ConversionEvent
+	}
+	if p.Model != nil {
+		m["model"] = p.Model
+	}
+	if p.AttributionWindowDays != nil {
+		m["attributionWindowDays"] = p.AttributionWindowDays
+	}
+	if p.Product != nil {
+		m["product"] = p.Product
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsConfigApproval: Content approval before posting. Drafts go through creator.drafts.submit
+// and drafts.approve / drafts.request_changes / drafts.reject
+type CampaignsDiffParamsConfigApproval struct {
+	// `off`: post, then review. `audition`: the application must carry a sample (a required link or file
+	// question). `first_post`: a creator's first publication needs an approved draft. `every_post`: every
+	// publication does. One of: off, audition, first_post, every_post.
+	Content *string `json:"content"`
+	// How often changes can be requested on one draft before it must be approved or rejected.
+	MaxRevisions *int64 `json:"maxRevisions"`
+	// Paid once to each creator, from the budget, when their first draft is approved (or, with `audition`, when
+	// their application is): pay for the sample itself, whatever the clip later earns.
+	SampleFeeCents *int64 `json:"sampleFeeCents"`
+	// A draft unanswered this long is approved by itself, so creators are not left waiting; absent means it
+	// waits.
+	SlaHours *int64 `json:"slaHours"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigApproval) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Content != nil {
+		m["content"] = p.Content
+	}
+	if p.MaxRevisions != nil {
+		m["maxRevisions"] = p.MaxRevisions
+	}
+	if p.SampleFeeCents != nil {
+		m["sampleFeeCents"] = p.SampleFeeCents
+	}
+	if p.SlaHours != nil {
+		m["slaHours"] = p.SlaHours
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsConfigBoostsItem struct {
+	// Required. What creators are told, like "Double CPM weekend".
+	Name string `json:"name"`
+	// Required.
+	StartsAt Time `json:"startsAt"`
+	// Required.
+	EndsAt Time `json:"endsAt"`
+	// Required. The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigBoostsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	m["startsAt"] = p.StartsAt
+	m["endsAt"] = p.EndsAt
+	m["cpmPercent"] = p.CPMPercent
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsConfigCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their platform
+// or country rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer they
+// referred in the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from
+// the fourth customer on. Paying customers are counted from the program's recorded commissions on payments
+// (refunded or voided ones do not count). The higher rate applies to all of the creator's clips the next time
+// their views are counted, to views already counted too; what was already earned is never taken back when a
+// customer is refunded
+type CampaignsDiffParamsConfigCPMBoost struct {
+	// Required. Percent added to the creator's rate for each paying customer they brought in through the linked
+	// referral program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent *int64 `json:"maxPercent"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigCPMBoost) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["perPaidCustomer"] = p.PerPaidCustomer
+	if p.MaxPercent != nil {
+		m["maxPercent"] = p.MaxPercent
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsConfigFunding: How the budget is paid in. {mode:escrow} (default): the whole budget
+// before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with
+// campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives;
+// add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is
+// paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the
+// organization (organization.get shows it). Creators see the mode and the money available
+type CampaignsDiffParamsConfigFunding struct {
+	// Required. One of: escrow, rolling, postpaid.
+	Mode string `json:"mode"`
+	// What must be paid in before publishing, in cents; at least the most one publication can earn.
+	MinFloatCents *int64 `json:"minFloatCents"`
+	// Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for
+	// lack of money. Needs one payment by card through campaigns.fund first.
+	AutoTopUp *CampaignsDiffParamsConfigFundingAutoTopUp `json:"autoTopUp"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigFunding) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["mode"] = p.Mode
+	if p.MinFloatCents != nil {
+		m["minFloatCents"] = p.MinFloatCents
+	}
+	if p.AutoTopUp != nil {
+		m["autoTopUp"] = p.AutoTopUp
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsConfigFundingAutoTopUp: Charge the card saved at the first payment whenever the balance
+// runs low, so the campaign never stops for lack of money. Needs one payment by card through campaigns.fund
+// first
+type CampaignsDiffParamsConfigFundingAutoTopUp struct {
+	// Required. Charge when less than this is left in the budget.
+	BelowCents int64 `json:"belowCents"`
+	// Required. What each charge adds, in cents.
+	AmountCents int64 `json:"amountCents"`
+	// The most automatic top-ups may charge in one calendar month (UTC), in cents. Once reached nothing more is
+	// charged that month: the finance team is told once, and the campaign stops for lack of money as it would
+	// without top-ups, until funds are added by hand or the month turns. Absent: no ceiling.
+	MaxPerMonthCents *int64 `json:"maxPerMonthCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigFundingAutoTopUp) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["belowCents"] = p.BelowCents
+	m["amountCents"] = p.AmountCents
+	if p.MaxPerMonthCents != nil {
+		m["maxPerMonthCents"] = p.MaxPerMonthCents
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsConfigMilestonesItem struct {
+	// Required.
+	Views int64 `json:"views"`
+	// Required.
+	BonusCents int64 `json:"bonusCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigMilestonesItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["views"] = p.Views
+	m["bonusCents"] = p.BonusCents
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsConfigModel: Required to publish. What a creator earns per conversion. One of:
+// {type:percent, rateBps} (2000 = 20% of the sale); {type:fixed, amountCents}; {type:recurring, rateBps,
+// durationMonths?} (every billing period when absent); {type:tiered, tiers:[{fromConversions, amountCents}]}
+// (starts at conversion 1); {type:lead, amountCents}; {type:hybrid, activityAmountCents, commission: percent
+// or fixed}
+type CampaignsDiffParamsConfigModel struct {
+	// Required. One of: percent, fixed, recurring, tiered, lead, hybrid.
+	Type                string                                    `json:"type"`
+	RateBPS             *int64                                    `json:"rateBps"`
+	AmountCents         *int64                                    `json:"amountCents"`
+	DurationMonths      *int64                                    `json:"durationMonths"`
+	Tiers               []CampaignsDiffParamsConfigModelTiersItem `json:"tiers"`
+	ActivityAmountCents *int64                                    `json:"activityAmountCents"`
+	Commission          *CampaignsDiffParamsConfigModelCommission `json:"commission"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigModel) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["type"] = p.Type
+	if p.RateBPS != nil {
+		m["rateBps"] = p.RateBPS
+	}
+	if p.AmountCents != nil {
+		m["amountCents"] = p.AmountCents
+	}
+	if p.DurationMonths != nil {
+		m["durationMonths"] = p.DurationMonths
+	}
+	if p.Tiers != nil {
+		m["tiers"] = p.Tiers
+	}
+	if p.ActivityAmountCents != nil {
+		m["activityAmountCents"] = p.ActivityAmountCents
+	}
+	if p.Commission != nil {
+		m["commission"] = p.Commission
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsConfigModelCommission struct {
+	// Required. One of: percent, fixed.
+	Type        string `json:"type"`
+	RateBPS     *int64 `json:"rateBps"`
+	AmountCents *int64 `json:"amountCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigModelCommission) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["type"] = p.Type
+	if p.RateBPS != nil {
+		m["rateBps"] = p.RateBPS
+	}
+	if p.AmountCents != nil {
+		m["amountCents"] = p.AmountCents
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsConfigModelTiersItem struct {
+	// Required.
+	FromConversions int64 `json:"fromConversions"`
+	// Required.
+	AmountCents int64 `json:"amountCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigModelTiersItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["fromConversions"] = p.FromConversions
+	m["amountCents"] = p.AmountCents
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsConfigPayout: When what creators earned in this campaign becomes payable. Payouts
+// themselves are one per creator across all their campaigns, on the creator's own schedule and minimum: this
+// decides when this campaign's earnings join their available balance
+type CampaignsDiffParamsConfigPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigPayout) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Schedule != nil {
+		m["schedule"] = p.Schedule
+	}
+	if p.MinimumCents != nil {
+		m["minimumCents"] = p.MinimumCents
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsConfigPoolsItem struct {
+	// Required.
+	Name string `json:"name"`
+	// Required. Split equally between the winning clips' creators, paid from the budget; the platform fee is
+	// charged on top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// Required. How many clips win.
+	Top int64 `json:"top"`
+	// Required.
+	Metric string `json:"metric"`
+	// Required.
+	Period string `json:"period"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigPoolsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	m["amountCents"] = p.AmountCents
+	m["top"] = p.Top
+	m["metric"] = p.Metric
+	m["period"] = p.Period
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsConfigProduct: Required to publish (name). What creators promote
+type CampaignsDiffParamsConfigProduct struct {
+	// Required.
+	Name           string  `json:"name"`
+	Description    *string `json:"description"`
+	TargetAudience *string `json:"targetAudience"`
+	URL            *string `json:"url"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigProduct) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	if p.Description != nil {
+		m["description"] = p.Description
+	}
+	if p.TargetAudience != nil {
+		m["targetAudience"] = p.TargetAudience
+	}
+	if p.URL != nil {
+		m["url"] = p.URL
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsConfigRights: What the business may do with the clips beyond the creator's own post.
+// Creators see it before they join; joining accepts it. Absent: nothing beyond the post itself
+type CampaignsDiffParamsConfigRights struct {
+	// The business may repost the clip on its own channels, crediting the creator.
+	OrganicRepost *bool `json:"organicRepost"`
+	// The business may run the clip as a paid ad. The creator is then asked for an ad code for each verified
+	// clip (a TikTok Spark Ads code, a Meta partnership ad code): creator.publications.ad_code.set.
+	PaidAds *bool `json:"paidAds"`
+	// How long the rights last, counted from the day the clip is submitted; absent: for as long as the clip is
+	// online.
+	DurationDays *int64 `json:"durationDays"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigRights) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.OrganicRepost != nil {
+		m["organicRepost"] = p.OrganicRepost
+	}
+	if p.PaidAds != nil {
+		m["paidAds"] = p.PaidAds
+	}
+	if p.DurationDays != nil {
+		m["durationDays"] = p.DurationDays
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsConfigTiersItem struct {
+	// Required.
+	FromViews int64 `json:"fromViews"`
+	// Required.
+	CPMCents int64 `json:"cpmCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsConfigTiersItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["fromViews"] = p.FromViews
+	m["cpmCents"] = p.CPMCents
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsEligibility: Who may join. Every field is optional; an empty object lets anyone in
+type CampaignsDiffParamsEligibility struct {
+	// ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide.
+	Countries []string `json:"countries"`
+	// Platforms a creator needs a connected account on; empty means the campaign's platforms. One of: tiktok,
+	// instagram, youtube, facebook, x.
+	Platforms []string `json:"platforms"`
+	// Followers needed on one connected account; 0, null or absent means no minimum.
+	MinFollowers Nullable[int64] `json:"minFollowers"`
+	// Category slugs from public.categories.list the creator must work in; empty means any.
+	Categories []string `json:"categories"`
+	// Only creators with a verified social account.
+	RequireVerifiedAccount *bool `json:"requireVerifiedAccount"`
+	// Public campaigns: hold joiners until a member approves them.
+	RequireApproval *bool `json:"requireApproval"`
+	// Application campaigns: accept eligible applicants without review.
+	AutoApprove *bool `json:"autoApprove"`
+	// The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it
+	// is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no
+	// limit.
+	MaxActiveCreators Nullable[int64] `json:"maxActiveCreators"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsEligibility) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Countries != nil {
+		m["countries"] = p.Countries
+	}
+	if p.Platforms != nil {
+		m["platforms"] = p.Platforms
+	}
+	if p.MinFollowers.set {
+		m["minFollowers"] = p.MinFollowers
+	}
+	if p.Categories != nil {
+		m["categories"] = p.Categories
+	}
+	if p.RequireVerifiedAccount != nil {
+		m["requireVerifiedAccount"] = p.RequireVerifiedAccount
+	}
+	if p.RequireApproval != nil {
+		m["requireApproval"] = p.RequireApproval
+	}
+	if p.AutoApprove != nil {
+		m["autoApprove"] = p.AutoApprove
+	}
+	if p.MaxActiveCreators.set {
+		m["maxActiveCreators"] = p.MaxActiveCreators
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsDiffParamsListing: The whole listing, as campaigns.listing.update takes it
+type CampaignsDiffParamsListing struct {
+	Sections *CampaignsDiffParamsListingSections `json:"sections"`
+	// The language the listing's own text is written in.
+	Language *string `json:"language"`
+	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
+	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
+	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
+	Translations map[string]CampaignsDiffParamsListingTranslationsValue `json:"translations"`
+	CoverURL     *string                                                `json:"coverUrl"`
+	// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host
+	// or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+	Gallery []any `json:"gallery"`
+	// Counts the listing shows, computed from records: creators (accepted creators), clips (verified
+	// publications), paid (paid out to creators). Each appears once it is above zero. One of: creators, clips,
+	// paid.
+	LiveStats      []string                                  `json:"liveStats"`
+	Highlights     []string                                  `json:"highlights"`
+	Faq            []CampaignsDiffParamsListingFaqItem       `json:"faq"`
+	Questions      []CampaignsDiffParamsListingQuestionsItem `json:"questions"`
+	WelcomeMessage *string                                   `json:"welcomeMessage"`
+	Perks          []string                                  `json:"perks"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsListing) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Sections != nil {
+		m["sections"] = p.Sections
+	}
+	if p.Language != nil {
+		m["language"] = p.Language
+	}
+	if p.Translations != nil {
+		m["translations"] = p.Translations
+	}
+	if p.CoverURL != nil {
+		m["coverUrl"] = p.CoverURL
+	}
+	if p.Gallery != nil {
+		m["gallery"] = p.Gallery
+	}
+	if p.LiveStats != nil {
+		m["liveStats"] = p.LiveStats
+	}
+	if p.Highlights != nil {
+		m["highlights"] = p.Highlights
+	}
+	if p.Faq != nil {
+		m["faq"] = p.Faq
+	}
+	if p.Questions != nil {
+		m["questions"] = p.Questions
+	}
+	if p.WelcomeMessage != nil {
+		m["welcomeMessage"] = p.WelcomeMessage
+	}
+	if p.Perks != nil {
+		m["perks"] = p.Perks
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsListingFaqItem struct {
+	// Required.
+	Question string `json:"question"`
+	// Required.
+	Answer string `json:"answer"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsListingFaqItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["question"] = p.Question
+	m["answer"] = p.Answer
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsListingQuestionsItem struct {
+	// Required.
+	ID string `json:"id"`
+	// Required.
+	Label string `json:"label"`
+	// Required. One of: short_text, long_text, single_choice, link, file.
+	Type     string   `json:"type"`
+	Options  []string `json:"options"`
+	Required *bool    `json:"required"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsListingQuestionsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["id"] = p.ID
+	m["label"] = p.Label
+	m["type"] = p.Type
+	if p.Options != nil {
+		m["options"] = p.Options
+	}
+	if p.Required != nil {
+		m["required"] = p.Required
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsListingSections struct {
+	// Sections in the order the listing shows them; ones left out follow in the usual order. One of: stats,
+	// about, gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Order []string `json:"order"`
+	// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example
+	// clips, the campaign's most viewed verified clips of creators who agreed to be shown. One of: stats, about,
+	// gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Hidden []string `json:"hidden"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsListingSections) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Order != nil {
+		m["order"] = p.Order
+	}
+	if p.Hidden != nil {
+		m["hidden"] = p.Hidden
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsListingTranslationsValue struct {
+	// The listing's title, in place of the campaign name.
+	Headline *string `json:"headline"`
+	// In place of the campaign description.
+	Summary    *string                                              `json:"summary"`
+	Highlights []string                                             `json:"highlights"`
+	Faq        []CampaignsDiffParamsListingTranslationsValueFaqItem `json:"faq"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsListingTranslationsValue) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Headline != nil {
+		m["headline"] = p.Headline
+	}
+	if p.Summary != nil {
+		m["summary"] = p.Summary
+	}
+	if p.Highlights != nil {
+		m["highlights"] = p.Highlights
+	}
+	if p.Faq != nil {
+		m["faq"] = p.Faq
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsDiffParamsListingTranslationsValueFaqItem struct {
+	// Required.
+	Question string `json:"question"`
+	// Required.
+	Answer string `json:"answer"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsDiffParamsListingTranslationsValueFaqItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["question"] = p.Question
+	m["answer"] = p.Answer
 	return json.Marshal(m)
 }
 
@@ -1368,8 +2857,21 @@ type CampaignsListResponse struct {
 
 // CampaignsListingUpdateParams: the input of campaigns.listing.update.
 type CampaignsListingUpdateParams struct {
-	CoverURL       *string                                     `json:"coverUrl"`
-	Gallery        []string                                    `json:"gallery"`
+	Sections *CampaignsListingUpdateParamsSections `json:"sections"`
+	// The language the listing's own text is written in.
+	Language *string `json:"language"`
+	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
+	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
+	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
+	Translations map[string]CampaignsListingUpdateParamsTranslationsValue `json:"translations"`
+	CoverURL     *string                                                  `json:"coverUrl"`
+	// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host
+	// or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+	Gallery []any `json:"gallery"`
+	// Counts the listing shows, computed from records: creators (accepted creators), clips (verified
+	// publications), paid (paid out to creators). Each appears once it is above zero. One of: creators, clips,
+	// paid.
+	LiveStats      []string                                    `json:"liveStats"`
 	Highlights     []string                                    `json:"highlights"`
 	Faq            []CampaignsListingUpdateParamsFaqItem       `json:"faq"`
 	Questions      []CampaignsListingUpdateParamsQuestionsItem `json:"questions"`
@@ -1380,11 +2882,23 @@ type CampaignsListingUpdateParams struct {
 // MarshalJSON sends required fields always and optional fields only when set.
 func (p CampaignsListingUpdateParams) MarshalJSON() ([]byte, error) {
 	m := map[string]any{}
+	if p.Sections != nil {
+		m["sections"] = p.Sections
+	}
+	if p.Language != nil {
+		m["language"] = p.Language
+	}
+	if p.Translations != nil {
+		m["translations"] = p.Translations
+	}
 	if p.CoverURL != nil {
 		m["coverUrl"] = p.CoverURL
 	}
 	if p.Gallery != nil {
 		m["gallery"] = p.Gallery
+	}
+	if p.LiveStats != nil {
+		m["liveStats"] = p.LiveStats
 	}
 	if p.Highlights != nil {
 		m["highlights"] = p.Highlights
@@ -1442,6 +2956,70 @@ func (p CampaignsListingUpdateParamsQuestionsItem) MarshalJSON() ([]byte, error)
 	if p.Required != nil {
 		m["required"] = p.Required
 	}
+	return json.Marshal(m)
+}
+
+type CampaignsListingUpdateParamsSections struct {
+	// Sections in the order the listing shows them; ones left out follow in the usual order. One of: stats,
+	// about, gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Order []string `json:"order"`
+	// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example
+	// clips, the campaign's most viewed verified clips of creators who agreed to be shown. One of: stats, about,
+	// gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Hidden []string `json:"hidden"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsListingUpdateParamsSections) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Order != nil {
+		m["order"] = p.Order
+	}
+	if p.Hidden != nil {
+		m["hidden"] = p.Hidden
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsListingUpdateParamsTranslationsValue struct {
+	// The listing's title, in place of the campaign name.
+	Headline *string `json:"headline"`
+	// In place of the campaign description.
+	Summary    *string                                                `json:"summary"`
+	Highlights []string                                               `json:"highlights"`
+	Faq        []CampaignsListingUpdateParamsTranslationsValueFaqItem `json:"faq"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsListingUpdateParamsTranslationsValue) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Headline != nil {
+		m["headline"] = p.Headline
+	}
+	if p.Summary != nil {
+		m["summary"] = p.Summary
+	}
+	if p.Highlights != nil {
+		m["highlights"] = p.Highlights
+	}
+	if p.Faq != nil {
+		m["faq"] = p.Faq
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsListingUpdateParamsTranslationsValueFaqItem struct {
+	// Required.
+	Question string `json:"question"`
+	// Required.
+	Answer string `json:"answer"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsListingUpdateParamsTranslationsValueFaqItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["question"] = p.Question
+	m["answer"] = p.Answer
 	return json.Marshal(m)
 }
 
@@ -1550,9 +3128,513 @@ type CampaignsProgramReconcileResult struct {
 	Repaired int64 `json:"repaired"`
 }
 
+// CampaignsReferralLinkParams: the input of campaigns.referral.link.
+type CampaignsReferralLinkParams struct {
+	// Required. The ambassador campaign whose program the creators join.
+	ReferralCampaignID string `json:"referralCampaignId"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsReferralLinkParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["referralCampaignId"] = p.ReferralCampaignID
+	return json.Marshal(m)
+}
+
+type CampaignsReferralLinkResult struct {
+	ID      string  `json:"id"`
+	OrgID   string  `json:"orgId"`
+	BrandID *string `json:"brandId,omitempty"`
+	// One of: clipping, ambassador.
+	Type        string  `json:"type"`
+	Name        string  `json:"name"`
+	Description *string `json:"description,omitempty"`
+	// One of: draft, pending_review, scheduled, active, paused, budget_exhausted, completed, cancelled,
+	// archived.
+	Status  string `json:"status"`
+	Sandbox bool   `json:"sandbox"`
+	// One of: public, application, invite_only.
+	AccessMode  string         `json:"accessMode"`
+	StartsAt    *Time          `json:"startsAt,omitempty"`
+	EndsAt      *Time          `json:"endsAt,omitempty"`
+	Platforms   []string       `json:"platforms"`
+	Industry    *string        `json:"industry,omitempty"`
+	Eligibility map[string]any `json:"eligibility"`
+	// Compensation and program settings. A connected program's credentials are reduced to their kind; secrets
+	// never leave the server.
+	Config         map[string]any `json:"config"`
+	Brief          map[string]any `json:"brief"`
+	Presentation   map[string]any `json:"presentation"`
+	Currency       string         `json:"currency"`
+	BudgetCents    int64          `json:"budgetCents"`
+	EarnedCents    int64          `json:"earnedCents"`
+	PaidCents      int64          `json:"paidCents"`
+	ModerationNote *string        `json:"moderationNote,omitempty"`
+	// Why a `paused` campaign is paused: `manual` (a member paused it), `moderation` (Click Ambassador did;
+	// `moderationNote` says why), `payment_failed` (an invoice of the organization is overdue). Null in every
+	// other status; a campaign out of money is `budget_exhausted`, not paused. One of: manual, moderation,
+	// payment_failed.
+	PausedReason *string `json:"pausedReason,omitempty"`
+	// The user who paused it; null when it was paused automatically.
+	PausedBy     *string `json:"pausedBy,omitempty"`
+	CreatedBy    *string `json:"createdBy,omitempty"`
+	PublishedAt  *Time   `json:"publishedAt,omitempty"`
+	TermsVersion int64   `json:"termsVersion"`
+	CreatedAt    Time    `json:"createdAt"`
+	// Creators entered in the referral program by this call.
+	Entered int64 `json:"entered"`
+	// Active creators who were in the program already, or could not be entered (no longer a creator).
+	AlreadyIn int64 `json:"alreadyIn"`
+}
+
 type CampaignsRefundResult struct {
 	// Integer cents.
 	RefundedCents int64 `json:"refundedCents"`
+}
+
+// CampaignsTermsUpdateParams: the input of campaigns.terms.update.
+type CampaignsTermsUpdateParams struct {
+	// Required. The terms to change.
+	Config CampaignsTermsUpdateParamsConfig `json:"config"`
+	// For a cut: days until it applies; 7 when absent.
+	NoticeDays *int64 `json:"noticeDays"`
+	// For a cut: the moment it applies, instead of noticeDays; at least 3 days ahead.
+	EffectiveAt *Time `json:"effectiveAt"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["config"] = p.Config
+	if p.NoticeDays != nil {
+		m["noticeDays"] = p.NoticeDays
+	}
+	if p.EffectiveAt != nil {
+		m["effectiveAt"] = p.EffectiveAt
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsTermsUpdateParamsConfig: The terms to change
+type CampaignsTermsUpdateParamsConfig struct {
+	// Required to publish. Cents paid per 1,000 verified views.
+	CPMCents *int64 `json:"cpmCents"`
+	// A different base rate for a platform, like {"tiktok": 300}; platforms not listed pay cpmCents. Tiers still
+	// apply above their view counts.
+	CPMCentsByPlatform map[string]int64 `json:"cpmCentsByPlatform"`
+	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
+	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
+	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
+	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
+	// rate, never a country rate on their own word. One of: profile, audience.
+	CountryRateBasis *string `json:"countryRateBasis"`
+	// A different rate from a view count upward, ascending by fromViews.
+	Tiers []CampaignsTermsUpdateParamsConfigTiersItem `json:"tiers"`
+	// A publication earns nothing below this many views.
+	MinQualifyingViews *int64 `json:"minQualifyingViews"`
+	// Flat bonus in cents for each approved publication.
+	PublicationBonusCents *int64 `json:"publicationBonusCents"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents"`
+	// One-time bonuses when a publication reaches a view count, ascending by views.
+	Milestones []CampaignsTermsUpdateParamsConfigMilestonesItem `json:"milestones"`
+	// The most one publication can earn, in cents.
+	MaxPayoutPerPublicationCents *int64 `json:"maxPayoutPerPublicationCents"`
+	// The most one creator can earn in the campaign, in cents.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents"`
+	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
+	// while the campaign runs.
+	ViewWindowDays *int64 `json:"viewWindowDays"`
+	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
+	// Keep holdDays at least as long, so the earnings are still on hold then.
+	KeepUpDays *int64 `json:"keepUpDays"`
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls []CampaignsTermsUpdateParamsConfigControlsItem `json:"controls"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []CampaignsTermsUpdateParamsConfigBoostsItem `json:"boosts"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []CampaignsTermsUpdateParamsConfigPoolsItem `json:"pools"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *CampaignsTermsUpdateParamsConfigCPMBoost `json:"cpmBoost"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *CampaignsTermsUpdateParamsConfigPayout `json:"payout"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfig) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.CPMCents != nil {
+		m["cpmCents"] = p.CPMCents
+	}
+	if p.CPMCentsByPlatform != nil {
+		m["cpmCentsByPlatform"] = p.CPMCentsByPlatform
+	}
+	if p.CPMCentsByCountry != nil {
+		m["cpmCentsByCountry"] = p.CPMCentsByCountry
+	}
+	if p.CountryRateBasis != nil {
+		m["countryRateBasis"] = p.CountryRateBasis
+	}
+	if p.Tiers != nil {
+		m["tiers"] = p.Tiers
+	}
+	if p.MinQualifyingViews != nil {
+		m["minQualifyingViews"] = p.MinQualifyingViews
+	}
+	if p.PublicationBonusCents != nil {
+		m["publicationBonusCents"] = p.PublicationBonusCents
+	}
+	if p.CreatorReferralBonusCents != nil {
+		m["creatorReferralBonusCents"] = p.CreatorReferralBonusCents
+	}
+	if p.Milestones != nil {
+		m["milestones"] = p.Milestones
+	}
+	if p.MaxPayoutPerPublicationCents != nil {
+		m["maxPayoutPerPublicationCents"] = p.MaxPayoutPerPublicationCents
+	}
+	if p.MaxPayoutPerCreatorCents != nil {
+		m["maxPayoutPerCreatorCents"] = p.MaxPayoutPerCreatorCents
+	}
+	if p.ViewWindowDays != nil {
+		m["viewWindowDays"] = p.ViewWindowDays
+	}
+	if p.KeepUpDays != nil {
+		m["keepUpDays"] = p.KeepUpDays
+	}
+	if p.Controls != nil {
+		m["controls"] = p.Controls
+	}
+	if p.Boosts != nil {
+		m["boosts"] = p.Boosts
+	}
+	if p.Pools != nil {
+		m["pools"] = p.Pools
+	}
+	if p.CPMBoost != nil {
+		m["cpmBoost"] = p.CPMBoost
+	}
+	if p.Payout != nil {
+		m["payout"] = p.Payout
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsTermsUpdateParamsConfigBoostsItem struct {
+	// Required. What creators are told, like "Double CPM weekend".
+	Name string `json:"name"`
+	// Required.
+	StartsAt Time `json:"startsAt"`
+	// Required.
+	EndsAt Time `json:"endsAt"`
+	// Required. The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfigBoostsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	m["startsAt"] = p.StartsAt
+	m["endsAt"] = p.EndsAt
+	m["cpmPercent"] = p.CPMPercent
+	return json.Marshal(m)
+}
+
+// CampaignsTermsUpdateParamsConfigCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their
+// platform or country rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer
+// they referred in the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double
+// from the fourth customer on. Paying customers are counted from the program's recorded commissions on
+// payments (refunded or voided ones do not count). The higher rate applies to all of the creator's clips the
+// next time their views are counted, to views already counted too; what was already earned is never taken
+// back when a customer is refunded
+type CampaignsTermsUpdateParamsConfigCPMBoost struct {
+	// Required. Percent added to the creator's rate for each paying customer they brought in through the linked
+	// referral program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent *int64 `json:"maxPercent"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfigCPMBoost) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["perPaidCustomer"] = p.PerPaidCustomer
+	if p.MaxPercent != nil {
+		m["maxPercent"] = p.MaxPercent
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsTermsUpdateParamsConfigControlsItem struct {
+	// A label for your own reading.
+	Name *string `json:"name"`
+	// Every condition given must hold; none given: everyone.
+	When *CampaignsTermsUpdateParamsConfigControlsItemWhen `json:"when"`
+	// Required. What the rule sets. A setting left out is taken from the next rule that matches and has it.
+	Then CampaignsTermsUpdateParamsConfigControlsItemThen `json:"then"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfigControlsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Name != nil {
+		m["name"] = p.Name
+	}
+	if p.When != nil {
+		m["when"] = p.When
+	}
+	m["then"] = p.Then
+	return json.Marshal(m)
+}
+
+// CampaignsTermsUpdateParamsConfigControlsItemThen: What the rule sets. A setting left out is taken from the
+// next rule that matches and has it
+type CampaignsTermsUpdateParamsConfigControlsItemThen struct {
+	// What happens when such a creator joins or applies: in at once, held for a member to decide, or refused.
+	// One of: approve, review, reject.
+	Application *string `json:"application"`
+	// Whether each of their clips needs an approved draft first, whatever `approval.content` says. One of:
+	// required, not_required.
+	Drafts *string `json:"drafts"`
+	// `auto`: views earn as the platform reports them. `review`: a clip's views earn only once a member has
+	// approved them (publications.views.approve). One of: auto, review.
+	Views *string `json:"views"`
+	// With `views: review`: this many views of a clip earn without approval; only what is beyond waits.
+	AutoViews *int64 `json:"autoViews"`
+	// Days their earnings wait before payout, instead of the campaign's holdDays.
+	HoldDays *int64 `json:"holdDays"`
+	// Their base rate as a percent of the campaign's: 150 pays one and a half times cpmCents.
+	CPMPercent *int64 `json:"cpmPercent"`
+	// The most they can earn in the campaign, instead of the campaign's cap.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents"`
+	// The most clips they may submit in one UTC day, instead of the campaign's maxClipsPerDay.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfigControlsItemThen) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Application != nil {
+		m["application"] = p.Application
+	}
+	if p.Drafts != nil {
+		m["drafts"] = p.Drafts
+	}
+	if p.Views != nil {
+		m["views"] = p.Views
+	}
+	if p.AutoViews != nil {
+		m["autoViews"] = p.AutoViews
+	}
+	if p.HoldDays != nil {
+		m["holdDays"] = p.HoldDays
+	}
+	if p.CPMPercent != nil {
+		m["cpmPercent"] = p.CPMPercent
+	}
+	if p.MaxPayoutPerCreatorCents != nil {
+		m["maxPayoutPerCreatorCents"] = p.MaxPayoutPerCreatorCents
+	}
+	if p.MaxClipsPerDay != nil {
+		m["maxClipsPerDay"] = p.MaxClipsPerDay
+	}
+	return json.Marshal(m)
+}
+
+// CampaignsTermsUpdateParamsConfigControlsItemWhen: Every condition given must hold; none given: everyone
+type CampaignsTermsUpdateParamsConfigControlsItemWhen struct {
+	// Creators at this level or above (new, rising, pro, top: computed by Click Ambassador from a creator's
+	// record). One of: new, rising, pro, top.
+	MinLevel *string `json:"minLevel"`
+	// Creators at this level or below. One of: new, rising, pro, top.
+	MaxLevel *string `json:"maxLevel"`
+	// Followers of the creator's largest account (of the clip's account, for a clip).
+	MinFollowers *int64 `json:"minFollowers"`
+	MaxFollowers *int64 `json:"maxFollowers"`
+	// Whether the creator's audience figures were read from a platform's own analytics.
+	VerifiedAudience *bool `json:"verifiedAudience"`
+	// Creators whose profile country is one of these; a creator without a country never matches.
+	Countries []string `json:"countries"`
+	// Creators whose profile country is none of these, or who gave none:
+	// [{when:{notCountries:["US","CA"]},then:{application:"reject"}}] refuses everyone outside the two.
+	NotCountries []string `json:"notCountries"`
+	// With minAudiencePercent: creators with at least that share of their audience in this country. Only
+	// verified audience figures count; a creator without them never matches.
+	AudienceCountry *string `json:"audienceCountry"`
+	// The share for audienceCountry; 1 when absent.
+	MinAudiencePercent *int64 `json:"minAudiencePercent"`
+	// Verified views of all the creator's approved publications on Click Ambassador.
+	MinVerifiedViews *int64 `json:"minVerifiedViews"`
+	// Campaigns and orders the creator has completed.
+	MinCompleted *int64 `json:"minCompleted"`
+	// Percent of the creator's reviewed publications that were approved; a creator with none reviewed never
+	// matches.
+	MinApprovalRate *int64 `json:"minApprovalRate"`
+	// The creator's average rating from businesses; a creator without ratings never matches.
+	MinRating *float64 `json:"minRating"`
+	// Clips on these platforms only; such a rule says nothing about applications. One of: tiktok, instagram,
+	// youtube, facebook, x.
+	Platforms []string `json:"platforms"`
+	// Only the creator's first N clips in this campaign (a trial period); such a rule says nothing about
+	// applications.
+	FirstClips *int64 `json:"firstClips"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfigControlsItemWhen) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.MinLevel != nil {
+		m["minLevel"] = p.MinLevel
+	}
+	if p.MaxLevel != nil {
+		m["maxLevel"] = p.MaxLevel
+	}
+	if p.MinFollowers != nil {
+		m["minFollowers"] = p.MinFollowers
+	}
+	if p.MaxFollowers != nil {
+		m["maxFollowers"] = p.MaxFollowers
+	}
+	if p.VerifiedAudience != nil {
+		m["verifiedAudience"] = p.VerifiedAudience
+	}
+	if p.Countries != nil {
+		m["countries"] = p.Countries
+	}
+	if p.NotCountries != nil {
+		m["notCountries"] = p.NotCountries
+	}
+	if p.AudienceCountry != nil {
+		m["audienceCountry"] = p.AudienceCountry
+	}
+	if p.MinAudiencePercent != nil {
+		m["minAudiencePercent"] = p.MinAudiencePercent
+	}
+	if p.MinVerifiedViews != nil {
+		m["minVerifiedViews"] = p.MinVerifiedViews
+	}
+	if p.MinCompleted != nil {
+		m["minCompleted"] = p.MinCompleted
+	}
+	if p.MinApprovalRate != nil {
+		m["minApprovalRate"] = p.MinApprovalRate
+	}
+	if p.MinRating != nil {
+		m["minRating"] = p.MinRating
+	}
+	if p.Platforms != nil {
+		m["platforms"] = p.Platforms
+	}
+	if p.FirstClips != nil {
+		m["firstClips"] = p.FirstClips
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsTermsUpdateParamsConfigMilestonesItem struct {
+	// Required.
+	Views int64 `json:"views"`
+	// Required.
+	BonusCents int64 `json:"bonusCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfigMilestonesItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["views"] = p.Views
+	m["bonusCents"] = p.BonusCents
+	return json.Marshal(m)
+}
+
+// CampaignsTermsUpdateParamsConfigPayout: When what creators earned in this campaign becomes payable. Payouts
+// themselves are one per creator across all their campaigns, on the creator's own schedule and minimum: this
+// decides when this campaign's earnings join their available balance
+type CampaignsTermsUpdateParamsConfigPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfigPayout) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Schedule != nil {
+		m["schedule"] = p.Schedule
+	}
+	if p.MinimumCents != nil {
+		m["minimumCents"] = p.MinimumCents
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsTermsUpdateParamsConfigPoolsItem struct {
+	// Required.
+	Name string `json:"name"`
+	// Required. Split equally between the winning clips' creators, paid from the budget; the platform fee is
+	// charged on top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// Required. How many clips win.
+	Top int64 `json:"top"`
+	// Required.
+	Metric string `json:"metric"`
+	// Required.
+	Period string `json:"period"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfigPoolsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	m["amountCents"] = p.AmountCents
+	m["top"] = p.Top
+	m["metric"] = p.Metric
+	m["period"] = p.Period
+	return json.Marshal(m)
+}
+
+type CampaignsTermsUpdateParamsConfigTiersItem struct {
+	// Required.
+	FromViews int64 `json:"fromViews"`
+	// Required.
+	CPMCents int64 `json:"cpmCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsTermsUpdateParamsConfigTiersItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["fromViews"] = p.FromViews
+	m["cpmCents"] = p.CPMCents
+	return json.Marshal(m)
 }
 
 // CampaignsUpdateParams: the input of campaigns.update.
@@ -1634,12 +3716,15 @@ type CampaignsUpdateParamsBrief struct {
 	Messaging *string `json:"messaging"`
 	// Accounts or names every publication must mention.
 	RequiredMentions []string `json:"requiredMentions"`
+	// Names that must be said out loud in the video, checked against what is heard in a draft.
+	SpokenMentions []string `json:"spokenMentions"`
 	// Hashtags every publication must carry.
 	Hashtags []string `json:"hashtags"`
 	// Things creators must not say.
 	ProhibitedClaims []string `json:"prohibitedClaims"`
-	// Content angles creators can pick from, like "before and after" or "day in the life".
-	Angles []string `json:"angles"`
+	// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats,
+	// examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+	Angles []any `json:"angles"`
 	// How long a clip should be, like 15 to 45 seconds.
 	LengthGuidance *string `json:"lengthGuidance"`
 	// Shortest clip accepted, in seconds; drafts are checked against it.
@@ -1671,6 +3756,9 @@ func (p CampaignsUpdateParamsBrief) MarshalJSON() ([]byte, error) {
 	}
 	if p.RequiredMentions != nil {
 		m["requiredMentions"] = p.RequiredMentions
+	}
+	if p.SpokenMentions != nil {
+		m["spokenMentions"] = p.SpokenMentions
 	}
 	if p.Hashtags != nil {
 		m["hashtags"] = p.Hashtags
@@ -1715,6 +3803,12 @@ func (p CampaignsUpdateParamsBrief) MarshalJSON() ([]byte, error) {
 // Ambassador: `destinationUrl`, `conversionEvent`, `model` and `product.name` are; its `program` is set with
 // campaigns.program.connect, not here. Amounts are integer cents, rates basis points (2000 = 20%)
 type CampaignsUpdateParamsConfig struct {
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls any `json:"controls"`
 	// Content approval before posting. Drafts go through creator.drafts.submit and drafts.approve /
 	// drafts.request_changes / drafts.reject.
 	Approval *CampaignsUpdateParamsConfigApproval `json:"approval"`
@@ -1731,6 +3825,10 @@ type CampaignsUpdateParamsConfig struct {
 	// The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is
 	// earned beyond it is credited in later weeks.
 	MaxSpendPerWeekCents *int64 `json:"maxSpendPerWeekCents"`
+	// What happens when the budget is used up. `pause` (the default): the campaign waits as `budget_exhausted`
+	// and runs again when money is added. `end`: it is completed for good, and what is left of the budget after
+	// the holds is refunded. One of: pause, end, pause, end.
+	OnBudgetExhausted *string `json:"onBudgetExhausted"`
 	// Required to publish. Cents paid per 1,000 verified views.
 	CPMCents *int64 `json:"cpmCents"`
 	// A different rate from a view count upward, ascending by fromViews.
@@ -1741,6 +3839,11 @@ type CampaignsUpdateParamsConfig struct {
 	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
+	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
+	// rate, never a country rate on their own word. One of: profile, audience.
+	CountryRateBasis *string `json:"countryRateBasis"`
 	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
 	// "youtube": 40}; platforms not listed have no limit of their own.
 	BudgetShareByPlatform map[string]int64 `json:"budgetShareByPlatform"`
@@ -1756,6 +3859,12 @@ type CampaignsUpdateParamsConfig struct {
 	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
 	// while the campaign runs.
 	ViewWindowDays *int64 `json:"viewWindowDays"`
+	// The most clips one creator may submit in one UTC day; a submission beyond it is refused (422). Absent: no
+	// limit.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay"`
+	// How many clips a week (Monday to Sunday, UTC) the campaign hopes for from each creator: active
+	// participants who are behind on Thursday are reminded once. A reminder only, never a penalty.
+	MinClipsPerWeek *int64 `json:"minClipsPerWeek"`
 	// A publication earns nothing below this many views.
 	MinQualifyingViews *int64 `json:"minQualifyingViews"`
 	// The most one publication can earn, in cents.
@@ -1764,8 +3873,37 @@ type CampaignsUpdateParamsConfig struct {
 	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents"`
 	// Flat bonus in cents for each approved publication.
 	PublicationBonusCents *int64 `json:"publicationBonusCents"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents"`
 	// One-time bonuses when a publication reaches a view count, ascending by views.
 	Milestones []CampaignsUpdateParamsConfigMilestonesItem `json:"milestones"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []CampaignsUpdateParamsConfigBoostsItem `json:"boosts"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []CampaignsUpdateParamsConfigPoolsItem `json:"pools"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *CampaignsUpdateParamsConfigCPMBoost `json:"cpmBoost"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *CampaignsUpdateParamsConfigPayout `json:"payout"`
 	// Days earnings wait before they can be paid out (0 to 365).
 	HoldDays *int64 `json:"holdDays"`
 	// Required to publish. Where referral links send people.
@@ -1786,6 +3924,9 @@ type CampaignsUpdateParamsConfig struct {
 // MarshalJSON sends required fields always and optional fields only when set.
 func (p CampaignsUpdateParamsConfig) MarshalJSON() ([]byte, error) {
 	m := map[string]any{}
+	if p.Controls != nil {
+		m["controls"] = p.Controls
+	}
 	if p.Approval != nil {
 		m["approval"] = p.Approval
 	}
@@ -1798,6 +3939,9 @@ func (p CampaignsUpdateParamsConfig) MarshalJSON() ([]byte, error) {
 	if p.MaxSpendPerWeekCents != nil {
 		m["maxSpendPerWeekCents"] = p.MaxSpendPerWeekCents
 	}
+	if p.OnBudgetExhausted != nil {
+		m["onBudgetExhausted"] = p.OnBudgetExhausted
+	}
 	if p.CPMCents != nil {
 		m["cpmCents"] = p.CPMCents
 	}
@@ -1809,6 +3953,9 @@ func (p CampaignsUpdateParamsConfig) MarshalJSON() ([]byte, error) {
 	}
 	if p.CPMCentsByCountry != nil {
 		m["cpmCentsByCountry"] = p.CPMCentsByCountry
+	}
+	if p.CountryRateBasis != nil {
+		m["countryRateBasis"] = p.CountryRateBasis
 	}
 	if p.BudgetShareByPlatform != nil {
 		m["budgetShareByPlatform"] = p.BudgetShareByPlatform
@@ -1825,6 +3972,12 @@ func (p CampaignsUpdateParamsConfig) MarshalJSON() ([]byte, error) {
 	if p.ViewWindowDays != nil {
 		m["viewWindowDays"] = p.ViewWindowDays
 	}
+	if p.MaxClipsPerDay != nil {
+		m["maxClipsPerDay"] = p.MaxClipsPerDay
+	}
+	if p.MinClipsPerWeek != nil {
+		m["minClipsPerWeek"] = p.MinClipsPerWeek
+	}
 	if p.MinQualifyingViews != nil {
 		m["minQualifyingViews"] = p.MinQualifyingViews
 	}
@@ -1837,8 +3990,23 @@ func (p CampaignsUpdateParamsConfig) MarshalJSON() ([]byte, error) {
 	if p.PublicationBonusCents != nil {
 		m["publicationBonusCents"] = p.PublicationBonusCents
 	}
+	if p.CreatorReferralBonusCents != nil {
+		m["creatorReferralBonusCents"] = p.CreatorReferralBonusCents
+	}
 	if p.Milestones != nil {
 		m["milestones"] = p.Milestones
+	}
+	if p.Boosts != nil {
+		m["boosts"] = p.Boosts
+	}
+	if p.Pools != nil {
+		m["pools"] = p.Pools
+	}
+	if p.CPMBoost != nil {
+		m["cpmBoost"] = p.CPMBoost
+	}
+	if p.Payout != nil {
+		m["payout"] = p.Payout
 	}
 	if p.HoldDays != nil {
 		m["holdDays"] = p.HoldDays
@@ -1896,6 +4064,52 @@ func (p CampaignsUpdateParamsConfigApproval) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m)
 }
 
+type CampaignsUpdateParamsConfigBoostsItem struct {
+	// Required. What creators are told, like "Double CPM weekend".
+	Name string `json:"name"`
+	// Required.
+	StartsAt Time `json:"startsAt"`
+	// Required.
+	EndsAt Time `json:"endsAt"`
+	// Required. The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsUpdateParamsConfigBoostsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	m["startsAt"] = p.StartsAt
+	m["endsAt"] = p.EndsAt
+	m["cpmPercent"] = p.CPMPercent
+	return json.Marshal(m)
+}
+
+// CampaignsUpdateParamsConfigCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their
+// platform or country rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer
+// they referred in the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double
+// from the fourth customer on. Paying customers are counted from the program's recorded commissions on
+// payments (refunded or voided ones do not count). The higher rate applies to all of the creator's clips the
+// next time their views are counted, to views already counted too; what was already earned is never taken
+// back when a customer is refunded
+type CampaignsUpdateParamsConfigCPMBoost struct {
+	// Required. Percent added to the creator's rate for each paying customer they brought in through the linked
+	// referral program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent *int64 `json:"maxPercent"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsUpdateParamsConfigCPMBoost) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["perPaidCustomer"] = p.PerPaidCustomer
+	if p.MaxPercent != nil {
+		m["maxPercent"] = p.MaxPercent
+	}
+	return json.Marshal(m)
+}
+
 // CampaignsUpdateParamsConfigFunding: How the budget is paid in. {mode:escrow} (default): the whole budget
 // before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with
 // campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives;
@@ -1933,6 +4147,10 @@ type CampaignsUpdateParamsConfigFundingAutoTopUp struct {
 	BelowCents int64 `json:"belowCents"`
 	// Required. What each charge adds, in cents.
 	AmountCents int64 `json:"amountCents"`
+	// The most automatic top-ups may charge in one calendar month (UTC), in cents. Once reached nothing more is
+	// charged that month: the finance team is told once, and the campaign stops for lack of money as it would
+	// without top-ups, until funds are added by hand or the month turns. Absent: no ceiling.
+	MaxPerMonthCents *int64 `json:"maxPerMonthCents"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -1940,6 +4158,9 @@ func (p CampaignsUpdateParamsConfigFundingAutoTopUp) MarshalJSON() ([]byte, erro
 	m := map[string]any{}
 	m["belowCents"] = p.BelowCents
 	m["amountCents"] = p.AmountCents
+	if p.MaxPerMonthCents != nil {
+		m["maxPerMonthCents"] = p.MaxPerMonthCents
+	}
 	return json.Marshal(m)
 }
 
@@ -2034,6 +4255,56 @@ func (p CampaignsUpdateParamsConfigModelTiersItem) MarshalJSON() ([]byte, error)
 	return json.Marshal(m)
 }
 
+// CampaignsUpdateParamsConfigPayout: When what creators earned in this campaign becomes payable. Payouts
+// themselves are one per creator across all their campaigns, on the creator's own schedule and minimum: this
+// decides when this campaign's earnings join their available balance
+type CampaignsUpdateParamsConfigPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsUpdateParamsConfigPayout) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Schedule != nil {
+		m["schedule"] = p.Schedule
+	}
+	if p.MinimumCents != nil {
+		m["minimumCents"] = p.MinimumCents
+	}
+	return json.Marshal(m)
+}
+
+type CampaignsUpdateParamsConfigPoolsItem struct {
+	// Required.
+	Name string `json:"name"`
+	// Required. Split equally between the winning clips' creators, paid from the budget; the platform fee is
+	// charged on top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// Required. How many clips win.
+	Top int64 `json:"top"`
+	// Required.
+	Metric string `json:"metric"`
+	// Required.
+	Period string `json:"period"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CampaignsUpdateParamsConfigPoolsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	m["amountCents"] = p.AmountCents
+	m["top"] = p.Top
+	m["metric"] = p.Metric
+	m["period"] = p.Period
+	return json.Marshal(m)
+}
+
 // CampaignsUpdateParamsConfigProduct: Required to publish (name). What creators promote
 type CampaignsUpdateParamsConfigProduct struct {
 	// Required.
@@ -2119,6 +4390,10 @@ type CampaignsUpdateParamsEligibility struct {
 	RequireApproval *bool `json:"requireApproval"`
 	// Application campaigns: accept eligible applicants without review.
 	AutoApprove *bool `json:"autoApprove"`
+	// The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it
+	// is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no
+	// limit.
+	MaxActiveCreators Nullable[int64] `json:"maxActiveCreators"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -2145,7 +4420,57 @@ func (p CampaignsUpdateParamsEligibility) MarshalJSON() ([]byte, error) {
 	if p.AutoApprove != nil {
 		m["autoApprove"] = p.AutoApprove
 	}
+	if p.MaxActiveCreators.set {
+		m["maxActiveCreators"] = p.MaxActiveCreators
+	}
 	return json.Marshal(m)
+}
+
+type ClipFunnel struct {
+	CampaignID string `json:"campaignId"`
+	Currency   string `json:"currency"`
+	// The linked referral program (`config.referralCampaignId`); null without one, and then no clip has a
+	// referral link.
+	ReferralCampaignID *string `json:"referralCampaignId,omitempty"`
+	// Whether sign-ups, paying customers and revenue are known per clip. True where Click Ambassador attributes
+	// the customers itself (a program on another platform, reported with the click id). For a Referalli program,
+	// which attributes customers itself: true once its first referred customer has been read back with the clip
+	// they came through (the clip id travels as the link's sub-ID and is read from the referral's attribution
+	// journey, within the hour); until then only views and clicks are per clip.
+	CustomersByClip bool                  `json:"customersByClip"`
+	Clips           []ClipFunnelClipsItem `json:"clips"`
+}
+
+type ClipFunnelClipsItem struct {
+	PublicationID string  `json:"publicationId"`
+	URL           string  `json:"url"`
+	Platform      string  `json:"platform"`
+	Angle         *string `json:"angle,omitempty"`
+	// One of: submitted, pending_verification, verified, rejected, restricted, removed, unavailable.
+	Status      string `json:"status"`
+	SubmittedAt Time   `json:"submittedAt"`
+	CreatorID   string `json:"creatorId"`
+	Username    string `json:"username"`
+	DisplayName string `json:"displayName"`
+	Views       int64  `json:"views"`
+	// What the clip has earned for its views, gross.
+	ViewEarningsCents int64 `json:"viewEarningsCents"`
+	// The clip's own referral link, for its caption or the creator's bio: it leads where the creator's referral
+	// link leads and counts the click for this clip. Null until the creator has a referral link in the linked
+	// program.
+	ReferralURL *string `json:"referralUrl,omitempty"`
+	// Counted clicks on the clip's link (no bots, not the creator). Null when it is not known, never a zero.
+	Clicks *int64 `json:"clicks,omitempty"`
+	// Customers who came through the clip's link. Null when it is not known, never a zero.
+	Signups *int64 `json:"signups,omitempty"`
+	// Of those, the ones who have paid. Null when it is not known, never a zero.
+	PaidCustomers *int64 `json:"paidCustomers,omitempty"`
+	// Integer cents.
+	RevenueCents *int64 `json:"revenueCents,omitempty"`
+	// Integer cents.
+	CommissionCents *int64 `json:"commissionCents,omitempty"`
+	// Integer cents.
+	CostPerPaidCustomerCents *int64 `json:"costPerPaidCustomerCents,omitempty"`
 }
 
 type ClippingCampaignAnalytics struct {
@@ -2180,25 +4505,61 @@ type ClippingCampaignAnalyticsByCreatorItem struct {
 	CompensationCents int64 `json:"compensationCents"`
 }
 
+// CompanyTrust: Computed by Click Ambassador from its own records, never typed by the company. A figure is
+// null while the company hides it or there are too few records behind it
+type CompanyTrust struct {
+	// Paid out to creators, net of fees.
+	TotalPaid     *CompanyTrustTotalPaid `json:"totalPaid,omitempty"`
+	ClipsVerified *int64                 `json:"clipsVerified,omitempty"`
+	// What the company's verified clips earned per 1,000 views, over all of them.
+	AverageCPM *CompanyTrustAverageCPM `json:"averageCpm,omitempty"`
+	// Median days from an earning being recorded to its payout completing.
+	MedianPayoutDays *float64 `json:"medianPayoutDays,omitempty"`
+	// Of drafts in campaigns that promise an answer within a time, the share a person answered within it.
+	DraftsAnsweredInSlaPercent *int64 `json:"draftsAnsweredInSlaPercent,omitempty"`
+}
+
+// CompanyTrustAverageCPM: What the company's verified clips earned per 1,000 views, over all of them
+type CompanyTrustAverageCPM struct {
+	// Integer cents.
+	Cents    int64  `json:"cents"`
+	Currency string `json:"currency"`
+}
+
+// CompanyTrustTotalPaid: Paid out to creators, net of fees
+type CompanyTrustTotalPaid struct {
+	// Integer cents.
+	Cents    int64  `json:"cents"`
+	Currency string `json:"currency"`
+}
+
 type ContentDraft struct {
 	ID              string `json:"id"`
 	ParticipationID string `json:"participationId"`
 	CampaignID      string `json:"campaignId"`
 	CreatorID       string `json:"creatorId"`
 	// One of: tiktok, instagram, youtube, facebook, x.
-	Platform string `json:"platform"`
+	Platform string  `json:"platform"`
+	Angle    *string `json:"angle,omitempty"`
+	Hook     *string `json:"hook,omitempty"`
 	// One of: pending, changes_requested, approved, rejected.
 	Status string `json:"status"`
 	// Every version the creator sent with the answer it got, oldest first; the last is the current one.
 	Rounds []ContentDraftRoundsItem `json:"rounds"`
-	// The current version against the brief: mentions, hashtags, disclosure, prohibited claims (word for word,
-	// and by meaning where a reader is configured), length and frame.
-	Checks        []ContentDraftChecksItem `json:"checks"`
-	PublicationID *string                  `json:"publicationId,omitempty"`
-	// The published post compared with this draft (hashtags, length), where the platform lets the post be read;
-	// null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile.
+	// The current version against the brief: mentions (written or said), `spokenMentions` (must be said),
+	// hashtags, disclosure, prohibited claims (in the caption and in what is said, word for word, and by meaning
+	// where the organization saved an AI key), length and frame.
+	Checks []ContentDraftChecksItem `json:"checks"`
+	// What is said in the current version's video, heard by our own speech-to-text; `text` is empty when nobody
+	// speaks. Null when the draft is not a video file at a public https address (a page that plays it cannot be
+	// heard).
+	Transcript    *ContentDraftTranscript `json:"transcript,omitempty"`
+	PublicationID *string                 `json:"publicationId,omitempty"`
+	// The published post compared with this draft, once; null until then. `ok: false`: the publication waits for
+	// a reviewer and earns nothing meanwhile (fraud alert `draft_mismatch`).
 	PostMatch       *ContentDraftPostMatch `json:"postMatch,omitempty"`
 	SubmittedAt     Time                   `json:"submittedAt"`
+	SlaWarnedAt     *Time                  `json:"slaWarnedAt,omitempty"`
 	DecidedAt       *Time                  `json:"decidedAt,omitempty"`
 	CreatedAt       Time                   `json:"createdAt"`
 	CreatorName     string                 `json:"creatorName"`
@@ -2209,20 +4570,89 @@ type ContentDraft struct {
 type ContentDraftChecksItem struct {
 	Rule string `json:"rule"`
 	Ok   bool   `json:"ok"`
+	// One of: mention, spoken, hashtag, disclosure, claim, length, frame.
+	Kind *string `json:"kind,omitempty"`
+	// The mention, hashtag, disclosure or claim the rule is about.
+	Value *string `json:"value,omitempty"`
+	// Whether it is written in the caption or hashtags.
+	Caption *bool `json:"caption,omitempty"`
+	// Whether it is said in the video; null when the video could not be heard (the draft is not a video file, or
+	// it has no sound).
+	Transcript *bool `json:"transcript,omitempty"`
+	// Where in the video it is said.
+	AtSeconds *float64 `json:"atSeconds,omitempty"`
 }
 
-// ContentDraftPostMatch: The published post compared with this draft (hashtags, length), where the platform
-// lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing
-// meanwhile
+// ContentDraftPostMatch: The published post compared with this draft, once; null until then. `ok: false`: the
+// publication waits for a reviewer and earns nothing meanwhile (fraud alert `draft_mismatch`)
 type ContentDraftPostMatch struct {
-	CheckedAt Time     `json:"checkedAt"`
-	Ok        bool     `json:"ok"`
-	Problems  []string `json:"problems"`
-	// The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are
-	// moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link
-	// to a page and not a video file; absent where the platform gives no pictures. One of: match, differ,
-	// unread.
+	CheckedAt Time `json:"checkedAt"`
+	// False when a check failed, true when every check that ran passed, null when none could run.
+	Ok       *bool    `json:"ok,omitempty"`
+	Problems []string `json:"problems"`
+	// The `video` check in one word; `unread`: the draft is a link to a page and not a video file. One of:
+	// match, differ, unread.
 	Frames *string `json:"frames,omitempty"`
+	// Each comparison. `ok: null` with a `reason` means it could not run (`platform_does_not_expose_text`,
+	// `platform_does_not_expose_length`, `platform_does_not_expose_media`, `draft_is_not_a_video_file`,
+	// `draft_does_not_state_its_length`, `could_not_be_heard`, `no_speech`): never a pass. `video`:
+	// `stills_phash` compares the pictures a platform publishes of the video (YouTube) with the draft's frames,
+	// `frame_phash` the posted file itself (sandbox `videoUrl`). `audio`: `transcript` compares what is said,
+	// where the posted file can be heard.
+	Checks *ContentDraftPostMatchChecks `json:"checks,omitempty"`
+}
+
+// ContentDraftPostMatchChecks: Each comparison. `ok: null` with a `reason` means it could not run
+// (`platform_does_not_expose_text`, `platform_does_not_expose_length`, `platform_does_not_expose_media`,
+// `draft_is_not_a_video_file`, `draft_does_not_state_its_length`, `could_not_be_heard`, `no_speech`): never a
+// pass. `video`: `stills_phash` compares the pictures a platform publishes of the video (YouTube) with the
+// draft's frames, `frame_phash` the posted file itself (sandbox `videoUrl`). `audio`: `transcript` compares
+// what is said, where the posted file can be heard
+type ContentDraftPostMatchChecks struct {
+	Hashtags ContentDraftPostMatchChecksHashtags `json:"hashtags"`
+	Length   ContentDraftPostMatchChecksLength   `json:"length"`
+	Video    ContentDraftPostMatchChecksVideo    `json:"video"`
+	Audio    ContentDraftPostMatchChecksAudio    `json:"audio"`
+}
+
+type ContentDraftPostMatchChecksAudio struct {
+	Ok           *bool    `json:"ok,omitempty"`
+	Reason       *string  `json:"reason,omitempty"`
+	Similarity   *float64 `json:"similarity,omitempty"`
+	Method       *string  `json:"method,omitempty"`
+	Threshold    *float64 `json:"threshold,omitempty"`
+	DraftSeconds *float64 `json:"draftSeconds,omitempty"`
+	PostSeconds  *float64 `json:"postSeconds,omitempty"`
+}
+
+type ContentDraftPostMatchChecksHashtags struct {
+	Ok           *bool    `json:"ok,omitempty"`
+	Reason       *string  `json:"reason,omitempty"`
+	Similarity   *float64 `json:"similarity,omitempty"`
+	Method       *string  `json:"method,omitempty"`
+	Threshold    *float64 `json:"threshold,omitempty"`
+	DraftSeconds *float64 `json:"draftSeconds,omitempty"`
+	PostSeconds  *float64 `json:"postSeconds,omitempty"`
+}
+
+type ContentDraftPostMatchChecksLength struct {
+	Ok           *bool    `json:"ok,omitempty"`
+	Reason       *string  `json:"reason,omitempty"`
+	Similarity   *float64 `json:"similarity,omitempty"`
+	Method       *string  `json:"method,omitempty"`
+	Threshold    *float64 `json:"threshold,omitempty"`
+	DraftSeconds *float64 `json:"draftSeconds,omitempty"`
+	PostSeconds  *float64 `json:"postSeconds,omitempty"`
+}
+
+type ContentDraftPostMatchChecksVideo struct {
+	Ok           *bool    `json:"ok,omitempty"`
+	Reason       *string  `json:"reason,omitempty"`
+	Similarity   *float64 `json:"similarity,omitempty"`
+	Method       *string  `json:"method,omitempty"`
+	Threshold    *float64 `json:"threshold,omitempty"`
+	DraftSeconds *float64 `json:"draftSeconds,omitempty"`
+	PostSeconds  *float64 `json:"postSeconds,omitempty"`
 }
 
 type ContentDraftRoundsItem struct {
@@ -2249,6 +4679,21 @@ type ContentDraftRoundsItemCommentsItem struct {
 	// Where in the video, in seconds.
 	AtSeconds *float64 `json:"atSeconds,omitempty"`
 	Text      string   `json:"text"`
+}
+
+// ContentDraftTranscript: What is said in the current version's video, heard by our own speech-to-text;
+// `text` is empty when nobody speaks. Null when the draft is not a video file at a public https address (a
+// page that plays it cannot be heard)
+type ContentDraftTranscript struct {
+	Language string                               `json:"language"`
+	Text     string                               `json:"text"`
+	Segments []ContentDraftTranscriptSegmentsItem `json:"segments"`
+}
+
+type ContentDraftTranscriptSegmentsItem struct {
+	Start float64 `json:"start"`
+	End   float64 `json:"end"`
+	Text  string  `json:"text"`
 }
 
 type Conversation struct {
@@ -2644,6 +5089,10 @@ type CreatorCampaignAsset struct {
 	Access      string  `json:"access"`
 	UsageNotes  *string `json:"usageNotes,omitempty"`
 	CanDownload bool    `json:"canDownload"`
+	// The angle whose kit it belongs to; null: for every angle.
+	AngleID *string `json:"angleId,omitempty"`
+	// The platform it is cut for; null: for any.
+	Platform *string `json:"platform,omitempty"`
 }
 
 type CreatorCampaignCard struct {
@@ -2656,19 +5105,21 @@ type CreatorCampaignCard struct {
 	// archived.
 	Status string `json:"status"`
 	// One of: public, application, invite_only.
-	AccessMode string                      `json:"accessMode"`
-	Platforms  []string                    `json:"platforms"`
-	Industry   *string                     `json:"industry,omitempty"`
-	StartsAt   *Time                       `json:"startsAt,omitempty"`
-	EndsAt     *Time                       `json:"endsAt,omitempty"`
-	OrgName    string                      `json:"orgName"`
-	Brand      *CreatorCampaignCardBrand   `json:"brand,omitempty"`
-	Headline   CreatorCompensationHeadline `json:"headline"`
+	AccessMode string   `json:"accessMode"`
+	Platforms  []string `json:"platforms"`
+	Industry   *string  `json:"industry,omitempty"`
+	StartsAt   *Time    `json:"startsAt,omitempty"`
+	EndsAt     *Time    `json:"endsAt,omitempty"`
+	OrgName    string   `json:"orgName"`
+	// Whether the organization behind the campaign is verified.
+	OrgVerified bool                        `json:"orgVerified"`
+	Brand       *CreatorCampaignCardBrand   `json:"brand,omitempty"`
+	Headline    CreatorCompensationHeadline `json:"headline"`
 	// Clipping: the brief's length guidance. Ambassador: the product promoted.
 	Summary  *string `json:"summary,omitempty"`
 	CoverURL *string `json:"coverUrl,omitempty"`
-	// This creator's participation, if any. One of: invited, applied, pending_approval, approved, active,
-	// suspended, rejected, completed, withdrawn.
+	// This creator's participation, if any. One of: invited, applied, pending_approval, waitlisted, approved,
+	// active, suspended, rejected, completed, withdrawn.
 	ParticipationStatus *string `json:"participationStatus,omitempty"`
 }
 
@@ -2688,14 +5139,16 @@ type CreatorCampaignOffer struct {
 	// archived.
 	Status string `json:"status"`
 	// One of: public, application, invite_only.
-	AccessMode string                      `json:"accessMode"`
-	Platforms  []string                    `json:"platforms"`
-	Industry   *string                     `json:"industry,omitempty"`
-	StartsAt   *Time                       `json:"startsAt,omitempty"`
-	EndsAt     *Time                       `json:"endsAt,omitempty"`
-	OrgName    string                      `json:"orgName"`
-	Brand      *CreatorCampaignOfferBrand  `json:"brand,omitempty"`
-	Headline   CreatorCompensationHeadline `json:"headline"`
+	AccessMode string   `json:"accessMode"`
+	Platforms  []string `json:"platforms"`
+	Industry   *string  `json:"industry,omitempty"`
+	StartsAt   *Time    `json:"startsAt,omitempty"`
+	EndsAt     *Time    `json:"endsAt,omitempty"`
+	OrgName    string   `json:"orgName"`
+	// Whether the organization behind the campaign is verified.
+	OrgVerified bool                        `json:"orgVerified"`
+	Brand       *CreatorCampaignOfferBrand  `json:"brand,omitempty"`
+	Headline    CreatorCompensationHeadline `json:"headline"`
 	// Clipping: the brief's length guidance. Ambassador: the product promoted.
 	Summary  *string                     `json:"summary,omitempty"`
 	CoverURL *string                     `json:"coverUrl,omitempty"`
@@ -2706,10 +5159,22 @@ type CreatorCampaignOffer struct {
 	Eligibility CreatorCampaignOfferEligibility `json:"eligibility"`
 	// What a creator earns. Program credentials and link templates are never included.
 	Terms *CreatorCampaignOfferTerms `json:"terms,omitempty"`
+	// A change of terms that creators were given notice of: `terms` still shows what is in force, this what
+	// changes and when. Clips submitted before `effectiveAt` keep the current terms.
+	UpcomingTerms *CreatorCampaignOfferUpcomingTerms `json:"upcomingTerms,omitempty"`
 	// Cover, gallery, highlights, FAQ, application questions and perks.
-	Presentation     CreatorCampaignOfferPresentation      `json:"presentation"`
-	Participation    *CreatorParticipation                 `json:"participation,omitempty"`
-	EligibilityCheck *CreatorCampaignOfferEligibilityCheck `json:"eligibilityCheck,omitempty"`
+	Presentation CreatorCampaignOfferPresentation `json:"presentation"`
+	// Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents
+	// paid out to creators. Each null when switched off or still zero.
+	Stats *CreatorCampaignOfferStats `json:"stats,omitempty"`
+	// The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see
+	// the `locale` query parameter); null: as the business first wrote them.
+	Locale *string `json:"locale,omitempty"`
+	// The campaign's most viewed verified clips, only of creators who agreed to have their work shown; each with
+	// the range of what it earned. Empty when the listing hides its `clips` section.
+	ExampleClips     []CreatorCampaignOfferExampleClipsItem `json:"exampleClips,omitempty"`
+	Participation    *CreatorParticipation                  `json:"participation,omitempty"`
+	EligibilityCheck *CreatorCampaignOfferEligibilityCheck  `json:"eligibilityCheck,omitempty"`
 }
 
 type CreatorCampaignOfferBrand struct {
@@ -2726,12 +5191,15 @@ type CreatorCampaignOfferBrief struct {
 	Messaging *string `json:"messaging,omitempty"`
 	// Accounts or names every publication must mention.
 	RequiredMentions []string `json:"requiredMentions"`
+	// Names that must be said out loud in the video, checked against what is heard in a draft.
+	SpokenMentions []string `json:"spokenMentions"`
 	// Hashtags every publication must carry.
 	Hashtags []string `json:"hashtags"`
 	// Things creators must not say.
 	ProhibitedClaims []string `json:"prohibitedClaims"`
-	// Content angles creators can pick from, like "before and after" or "day in the life".
-	Angles []string `json:"angles"`
+	// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats,
+	// examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+	Angles []any `json:"angles"`
 	// How long a clip should be, like 15 to 45 seconds.
 	LengthGuidance *string `json:"lengthGuidance,omitempty"`
 	// Shortest clip accepted, in seconds; drafts are checked against it.
@@ -2756,6 +5224,17 @@ type CreatorCampaignOfferCompany struct {
 	Slug     string `json:"slug"`
 	Name     string `json:"name"`
 	Verified bool   `json:"verified"`
+	// Brand guidelines, shown on the company page and linked from every campaign's brief.
+	Guidelines *CreatorCampaignOfferCompanyGuidelines `json:"guidelines,omitempty"`
+}
+
+// CreatorCampaignOfferCompanyGuidelines: Brand guidelines, shown on the company page and linked from every
+// campaign's brief
+type CreatorCampaignOfferCompanyGuidelines struct {
+	Dos            []string `json:"dos"`
+	Donts          []string `json:"donts"`
+	ApprovedClaims []string `json:"approvedClaims"`
+	BannedClaims   []string `json:"bannedClaims"`
 }
 
 type CreatorCampaignOfferEligibility struct {
@@ -2773,10 +5252,39 @@ type CreatorCampaignOfferEligibilityCheck struct {
 	Reasons []string `json:"reasons"`
 }
 
+type CreatorCampaignOfferExampleClipsItem struct {
+	URL      string                                      `json:"url"`
+	Platform string                                      `json:"platform"`
+	Views    int64                                       `json:"views"`
+	Creator  CreatorCampaignOfferExampleClipsItemCreator `json:"creator"`
+	Earnings EarningsBand                                `json:"earnings"`
+	Currency string                                      `json:"currency"`
+}
+
+type CreatorCampaignOfferExampleClipsItemCreator struct {
+	DisplayName string `json:"displayName"`
+	// Null when the creator is not in the public directory.
+	Username  *string `json:"username,omitempty"`
+	AvatarURL *string `json:"avatarUrl,omitempty"`
+}
+
 // CreatorCampaignOfferPresentation: Cover, gallery, highlights, FAQ, application questions and perks
 type CreatorCampaignOfferPresentation struct {
-	CoverURL   *string                                         `json:"coverUrl,omitempty"`
-	Gallery    []string                                        `json:"gallery"`
+	Sections CreatorCampaignOfferPresentationSections `json:"sections"`
+	// The language the listing's own text is written in.
+	Language string `json:"language"`
+	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
+	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
+	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
+	Translations map[string]CreatorCampaignOfferPresentationTranslationsValue `json:"translations"`
+	CoverURL     *string                                                      `json:"coverUrl,omitempty"`
+	// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host
+	// or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+	Gallery []any `json:"gallery"`
+	// Counts the listing shows, computed from records: creators (accepted creators), clips (verified
+	// publications), paid (paid out to creators). Each appears once it is above zero. One of: creators, clips,
+	// paid.
+	LiveStats  []string                                        `json:"liveStats"`
 	Highlights []string                                        `json:"highlights"`
 	Faq        []CreatorCampaignOfferPresentationFaqItem       `json:"faq"`
 	Questions  []CreatorCampaignOfferPresentationQuestionsItem `json:"questions"`
@@ -2797,8 +5305,47 @@ type CreatorCampaignOfferPresentationQuestionsItem struct {
 	Required bool     `json:"required"`
 }
 
+type CreatorCampaignOfferPresentationSections struct {
+	// Sections in the order the listing shows them; ones left out follow in the usual order. One of: stats,
+	// about, gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Order []string `json:"order"`
+	// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example
+	// clips, the campaign's most viewed verified clips of creators who agreed to be shown. One of: stats, about,
+	// gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Hidden []string `json:"hidden"`
+}
+
+type CreatorCampaignOfferPresentationTranslationsValue struct {
+	// The listing's title, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// In place of the campaign description.
+	Summary    *string                                                    `json:"summary,omitempty"`
+	Highlights []string                                                   `json:"highlights,omitempty"`
+	Faq        []CreatorCampaignOfferPresentationTranslationsValueFaqItem `json:"faq,omitempty"`
+}
+
+type CreatorCampaignOfferPresentationTranslationsValueFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+// CreatorCampaignOfferStats: Counts the business chose to show (`presentation.liveStats`): accepted creators,
+// verified clips, cents paid out to creators. Each null when switched off or still zero
+type CreatorCampaignOfferStats struct {
+	Creators *int64 `json:"creators,omitempty"`
+	Clips    *int64 `json:"clips,omitempty"`
+	// Integer cents.
+	PaidCents *int64 `json:"paidCents,omitempty"`
+}
+
 // CreatorCampaignOfferTerms: What a creator earns. Program credentials and link templates are never included
 type CreatorCampaignOfferTerms struct {
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls []CreatorCampaignOfferTermsControlsItem `json:"controls,omitempty"`
 	// Content approval before posting. Drafts go through creator.drafts.submit and drafts.approve /
 	// drafts.request_changes / drafts.reject.
 	Approval *CreatorCampaignOfferTermsApproval `json:"approval,omitempty"`
@@ -2815,6 +5362,10 @@ type CreatorCampaignOfferTerms struct {
 	// The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is
 	// earned beyond it is credited in later weeks.
 	MaxSpendPerWeekCents *int64 `json:"maxSpendPerWeekCents,omitempty"`
+	// What happens when the budget is used up. `pause` (the default): the campaign waits as `budget_exhausted`
+	// and runs again when money is added. `end`: it is completed for good, and what is left of the budget after
+	// the holds is refunded. One of: pause, end.
+	OnBudgetExhausted *string `json:"onBudgetExhausted,omitempty"`
 	// Required to publish. Cents paid per 1,000 verified views.
 	CPMCents *int64 `json:"cpmCents,omitempty"`
 	// A different rate from a view count upward, ascending by fromViews.
@@ -2825,6 +5376,11 @@ type CreatorCampaignOfferTerms struct {
 	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry,omitempty"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
+	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
+	// rate, never a country rate on their own word. One of: profile, audience.
+	CountryRateBasis *string `json:"countryRateBasis,omitempty"`
 	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
 	// "youtube": 40}; platforms not listed have no limit of their own.
 	BudgetShareByPlatform map[string]int64 `json:"budgetShareByPlatform,omitempty"`
@@ -2840,6 +5396,12 @@ type CreatorCampaignOfferTerms struct {
 	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
 	// while the campaign runs.
 	ViewWindowDays *int64 `json:"viewWindowDays,omitempty"`
+	// The most clips one creator may submit in one UTC day; a submission beyond it is refused (422). Absent: no
+	// limit.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay,omitempty"`
+	// How many clips a week (Monday to Sunday, UTC) the campaign hopes for from each creator: active
+	// participants who are behind on Thursday are reminded once. A reminder only, never a penalty.
+	MinClipsPerWeek *int64 `json:"minClipsPerWeek,omitempty"`
 	// A publication earns nothing below this many views.
 	MinQualifyingViews *int64 `json:"minQualifyingViews,omitempty"`
 	// The most one publication can earn, in cents.
@@ -2848,8 +5410,37 @@ type CreatorCampaignOfferTerms struct {
 	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents,omitempty"`
 	// Flat bonus in cents for each approved publication.
 	PublicationBonusCents *int64 `json:"publicationBonusCents,omitempty"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents,omitempty"`
 	// One-time bonuses when a publication reaches a view count, ascending by views.
 	Milestones []CreatorCampaignOfferTermsMilestonesItem `json:"milestones,omitempty"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []CreatorCampaignOfferTermsBoostsItem `json:"boosts,omitempty"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []CreatorCampaignOfferTermsPoolsItem `json:"pools,omitempty"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *CreatorCampaignOfferTermsCPMBoost `json:"cpmBoost,omitempty"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *CreatorCampaignOfferTermsPayout `json:"payout,omitempty"`
 	// Days earnings wait before they can be paid out (0 to 365).
 	HoldDays int64 `json:"holdDays"`
 	// One of: clipping, ambassador.
@@ -2878,6 +5469,102 @@ type CreatorCampaignOfferTermsApproval struct {
 	SlaHours *int64 `json:"slaHours,omitempty"`
 }
 
+type CreatorCampaignOfferTermsBoostsItem struct {
+	// What creators are told, like "Double CPM weekend".
+	Name     string `json:"name"`
+	StartsAt Time   `json:"startsAt"`
+	EndsAt   Time   `json:"endsAt"`
+	// The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// CreatorCampaignOfferTermsCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their platform
+// or country rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer they
+// referred in the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from
+// the fourth customer on. Paying customers are counted from the program's recorded commissions on payments
+// (refunded or voided ones do not count). The higher rate applies to all of the creator's clips the next time
+// their views are counted, to views already counted too; what was already earned is never taken back when a
+// customer is refunded
+type CreatorCampaignOfferTermsCPMBoost struct {
+	// Percent added to the creator's rate for each paying customer they brought in through the linked referral
+	// program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent int64 `json:"maxPercent"`
+}
+
+type CreatorCampaignOfferTermsControlsItem struct {
+	// A label for your own reading.
+	Name *string `json:"name,omitempty"`
+	// Every condition given must hold; none given: everyone.
+	When CreatorCampaignOfferTermsControlsItemWhen `json:"when"`
+	// What the rule sets. A setting left out is taken from the next rule that matches and has it.
+	Then CreatorCampaignOfferTermsControlsItemThen `json:"then"`
+}
+
+// CreatorCampaignOfferTermsControlsItemThen: What the rule sets. A setting left out is taken from the next
+// rule that matches and has it
+type CreatorCampaignOfferTermsControlsItemThen struct {
+	// What happens when such a creator joins or applies: in at once, held for a member to decide, or refused.
+	// One of: approve, review, reject.
+	Application *string `json:"application,omitempty"`
+	// Whether each of their clips needs an approved draft first, whatever `approval.content` says. One of:
+	// required, not_required.
+	Drafts *string `json:"drafts,omitempty"`
+	// `auto`: views earn as the platform reports them. `review`: a clip's views earn only once a member has
+	// approved them (publications.views.approve). One of: auto, review.
+	Views *string `json:"views,omitempty"`
+	// With `views: review`: this many views of a clip earn without approval; only what is beyond waits.
+	AutoViews *int64 `json:"autoViews,omitempty"`
+	// Days their earnings wait before payout, instead of the campaign's holdDays.
+	HoldDays *int64 `json:"holdDays,omitempty"`
+	// Their base rate as a percent of the campaign's: 150 pays one and a half times cpmCents.
+	CPMPercent *int64 `json:"cpmPercent,omitempty"`
+	// The most they can earn in the campaign, instead of the campaign's cap.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents,omitempty"`
+	// The most clips they may submit in one UTC day, instead of the campaign's maxClipsPerDay.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay,omitempty"`
+}
+
+// CreatorCampaignOfferTermsControlsItemWhen: Every condition given must hold; none given: everyone
+type CreatorCampaignOfferTermsControlsItemWhen struct {
+	// Creators at this level or above (new, rising, pro, top: computed by Click Ambassador from a creator's
+	// record). One of: new, rising, pro, top.
+	MinLevel *string `json:"minLevel,omitempty"`
+	// Creators at this level or below. One of: new, rising, pro, top.
+	MaxLevel *string `json:"maxLevel,omitempty"`
+	// Followers of the creator's largest account (of the clip's account, for a clip).
+	MinFollowers *int64 `json:"minFollowers,omitempty"`
+	MaxFollowers *int64 `json:"maxFollowers,omitempty"`
+	// Whether the creator's audience figures were read from a platform's own analytics.
+	VerifiedAudience *bool `json:"verifiedAudience,omitempty"`
+	// Creators whose profile country is one of these; a creator without a country never matches.
+	Countries []string `json:"countries,omitempty"`
+	// Creators whose profile country is none of these, or who gave none:
+	// [{when:{notCountries:["US","CA"]},then:{application:"reject"}}] refuses everyone outside the two.
+	NotCountries []string `json:"notCountries,omitempty"`
+	// With minAudiencePercent: creators with at least that share of their audience in this country. Only
+	// verified audience figures count; a creator without them never matches.
+	AudienceCountry *string `json:"audienceCountry,omitempty"`
+	// The share for audienceCountry; 1 when absent.
+	MinAudiencePercent *int64 `json:"minAudiencePercent,omitempty"`
+	// Verified views of all the creator's approved publications on Click Ambassador.
+	MinVerifiedViews *int64 `json:"minVerifiedViews,omitempty"`
+	// Campaigns and orders the creator has completed.
+	MinCompleted *int64 `json:"minCompleted,omitempty"`
+	// Percent of the creator's reviewed publications that were approved; a creator with none reviewed never
+	// matches.
+	MinApprovalRate *int64 `json:"minApprovalRate,omitempty"`
+	// The creator's average rating from businesses; a creator without ratings never matches.
+	MinRating *float64 `json:"minRating,omitempty"`
+	// Clips on these platforms only; such a rule says nothing about applications. One of: tiktok, instagram,
+	// youtube, facebook, x.
+	Platforms []string `json:"platforms,omitempty"`
+	// Only the creator's first N clips in this campaign (a trial period); such a rule says nothing about
+	// applications.
+	FirstClips *int64 `json:"firstClips,omitempty"`
+}
+
 // CreatorCampaignOfferTermsFunding: How the budget is paid in. {mode:escrow} (default): the whole budget
 // before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with
 // campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives;
@@ -2902,11 +5589,39 @@ type CreatorCampaignOfferTermsFundingAutoTopUp struct {
 	BelowCents int64 `json:"belowCents"`
 	// What each charge adds, in cents.
 	AmountCents int64 `json:"amountCents"`
+	// The most automatic top-ups may charge in one calendar month (UTC), in cents. Once reached nothing more is
+	// charged that month: the finance team is told once, and the campaign stops for lack of money as it would
+	// without top-ups, until funds are added by hand or the month turns. Absent: no ceiling.
+	MaxPerMonthCents *int64 `json:"maxPerMonthCents,omitempty"`
 }
 
 type CreatorCampaignOfferTermsMilestonesItem struct {
 	Views      int64 `json:"views"`
 	BonusCents int64 `json:"bonusCents"`
+}
+
+// CreatorCampaignOfferTermsPayout: When what creators earned in this campaign becomes payable. Payouts
+// themselves are one per creator across all their campaigns, on the creator's own schedule and minimum: this
+// decides when this campaign's earnings join their available balance
+type CreatorCampaignOfferTermsPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule,omitempty"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents,omitempty"`
+}
+
+type CreatorCampaignOfferTermsPoolsItem struct {
+	Name string `json:"name"`
+	// Split equally between the winning clips' creators, paid from the budget; the platform fee is charged on
+	// top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// How many clips win.
+	Top    int64  `json:"top"`
+	Metric string `json:"metric"`
+	Period string `json:"period"`
 }
 
 type CreatorCampaignOfferTermsProduct struct {
@@ -2934,6 +5649,53 @@ type CreatorCampaignOfferTermsTiersItem struct {
 	CPMCents  int64 `json:"cpmCents"`
 }
 
+// CreatorCampaignOfferUpcomingTerms: A change of terms that creators were given notice of: `terms` still
+// shows what is in force, this what changes and when. Clips submitted before `effectiveAt` keep the current
+// terms
+type CreatorCampaignOfferUpcomingTerms struct {
+	EffectiveAt Time                                                     `json:"effectiveAt"`
+	Changes     map[string]CreatorCampaignOfferUpcomingTermsChangesValue `json:"changes"`
+}
+
+type CreatorCampaignOfferUpcomingTermsChangesValue struct {
+	From any `json:"from"`
+	To   any `json:"to"`
+}
+
+// CreatorCampaignsAssetsListParams: the input of creator.campaigns.assets.list.
+type CreatorCampaignsAssetsListParams struct {
+	// An angle of the brief, by id or name.
+	Angle string `json:"-"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform string `json:"-"`
+}
+
+func (p *CreatorCampaignsAssetsListParams) query() url.Values {
+	q := url.Values{}
+	if p.Angle != "" {
+		q.Set("angle", p.Angle)
+	}
+	if p.Platform != "" {
+		q.Set("platform", p.Platform)
+	}
+	return q
+}
+
+// CreatorCampaignsGetParams: the input of creator.campaigns.get.
+type CreatorCampaignsGetParams struct {
+	// The language to read the listing in, like `es`; left out: the first of the creator's profile languages the
+	// business wrote a translation for.
+	Locale string `json:"-"`
+}
+
+func (p *CreatorCampaignsGetParams) query() url.Values {
+	q := url.Values{}
+	if p.Locale != "" {
+		q.Set("locale", p.Locale)
+	}
+	return q
+}
+
 // CreatorCampaignsJoinParams: the input of creator.campaigns.join.
 type CreatorCampaignsJoinParams struct {
 	ApplicationNote *string `json:"applicationNote"`
@@ -2941,6 +5703,8 @@ type CreatorCampaignsJoinParams struct {
 	SocialAccountIDs []string `json:"socialAccountIds"`
 	// Answers to the application questions, by question id.
 	Answers map[string]string `json:"answers"`
+	// The `?ref=` of the recruiting link the creator came by, kept on the participation as `source`.
+	Ref *string `json:"ref"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -2954,6 +5718,9 @@ func (p CreatorCampaignsJoinParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.Answers != nil {
 		m["answers"] = p.Answers
+	}
+	if p.Ref != nil {
+		m["ref"] = p.Ref
 	}
 	return json.Marshal(m)
 }
@@ -3010,12 +5777,37 @@ type CreatorCompensationHeadline struct {
 	// `Fully funded`: the whole budget was paid in before the campaign opened. `Funded as it runs`: the business
 	// tops it up, and the campaign stops while the money is out. Null when the program pays creators itself.
 	FundingLabel *string `json:"fundingLabel,omitempty"`
+	// The referral program a creator is entered in by joining this campaign (the campaign's
+	// `config.referralCampaignId`): one application, pay per view and per referred customer. Null without one.
+	Referral *CreatorCompensationHeadlineReferral `json:"referral,omitempty"`
 	// One of: percent, fixed, recurring, tiered, lead, hybrid.
 	Model *string `json:"model,omitempty"`
 	// Commission in basis points, when the model is a rate.
 	RateBPS         *int64  `json:"rateBps,omitempty"`
 	Recurring       *bool   `json:"recurring,omitempty"`
 	ConversionEvent *string `json:"conversionEvent,omitempty"`
+	// A listed clipping campaign that enters its creators in this program too: joining that one gives both the
+	// pay per view and this commission.
+	PartOf *CreatorCompensationHeadlinePartOf `json:"partOf,omitempty"`
+}
+
+// CreatorCompensationHeadlinePartOf: A listed clipping campaign that enters its creators in this program too:
+// joining that one gives both the pay per view and this commission
+type CreatorCompensationHeadlinePartOf struct {
+	CampaignID string `json:"campaignId"`
+	Name       string `json:"name"`
+}
+
+// CreatorCompensationHeadlineReferral: The referral program a creator is entered in by joining this campaign
+// (the campaign's `config.referralCampaignId`): one application, pay per view and per referred customer. Null
+// without one
+type CreatorCompensationHeadlineReferral struct {
+	CampaignID string `json:"campaignId"`
+	Name       string `json:"name"`
+	// What a referral pays, e.g. `20% recurring for 12 months`; already part of the headline's `label`.
+	Label string `json:"label"`
+	// The same with who pays it.
+	Summary string `json:"summary"`
 }
 
 type CreatorConversation struct {
@@ -3250,18 +6042,27 @@ type CreatorDraft struct {
 	CampaignID      string `json:"campaignId"`
 	CreatorID       string `json:"creatorId"`
 	// One of: tiktok, instagram, youtube, facebook, x.
-	Platform string `json:"platform"`
+	Platform string  `json:"platform"`
+	Angle    *string `json:"angle,omitempty"`
+	Hook     *string `json:"hook,omitempty"`
 	// One of: pending, changes_requested, approved, rejected.
 	Status string `json:"status"`
 	// Every version sent with the answer it got, oldest first; the last is the current one.
 	Rounds []CreatorDraftRoundsItem `json:"rounds"`
-	// The current version against the brief; fix what is not ok before the reviewer has to ask.
-	Checks        []CreatorDraftChecksItem `json:"checks"`
-	PublicationID *string                  `json:"publicationId,omitempty"`
-	// The published post compared with this draft (hashtags, length), where the platform lets the post be read;
-	// null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile.
+	// The current version against the brief: mentions (written or said), `spokenMentions` (must be said),
+	// hashtags, disclosure, prohibited claims (in the caption and in what is said, word for word, and by meaning
+	// where the organization saved an AI key), length and frame.
+	Checks []CreatorDraftChecksItem `json:"checks"`
+	// What is said in the current version's video, heard by our own speech-to-text; `text` is empty when nobody
+	// speaks. Null when the draft is not a video file at a public https address (a page that plays it cannot be
+	// heard).
+	Transcript    *CreatorDraftTranscript `json:"transcript,omitempty"`
+	PublicationID *string                 `json:"publicationId,omitempty"`
+	// The published post compared with this draft, once; null until then. `ok: false`: the publication waits for
+	// a reviewer and earns nothing meanwhile (fraud alert `draft_mismatch`).
 	PostMatch       *CreatorDraftPostMatch `json:"postMatch,omitempty"`
 	SubmittedAt     Time                   `json:"submittedAt"`
+	SlaWarnedAt     *Time                  `json:"slaWarnedAt,omitempty"`
 	DecidedAt       *Time                  `json:"decidedAt,omitempty"`
 	CreatedAt       Time                   `json:"createdAt"`
 	CreatorName     string                 `json:"creatorName"`
@@ -3272,20 +6073,89 @@ type CreatorDraft struct {
 type CreatorDraftChecksItem struct {
 	Rule string `json:"rule"`
 	Ok   bool   `json:"ok"`
+	// One of: mention, spoken, hashtag, disclosure, claim, length, frame.
+	Kind *string `json:"kind,omitempty"`
+	// The mention, hashtag, disclosure or claim the rule is about.
+	Value *string `json:"value,omitempty"`
+	// Whether it is written in the caption or hashtags.
+	Caption *bool `json:"caption,omitempty"`
+	// Whether it is said in the video; null when the video could not be heard (the draft is not a video file, or
+	// it has no sound).
+	Transcript *bool `json:"transcript,omitempty"`
+	// Where in the video it is said.
+	AtSeconds *float64 `json:"atSeconds,omitempty"`
 }
 
-// CreatorDraftPostMatch: The published post compared with this draft (hashtags, length), where the platform
-// lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing
-// meanwhile
+// CreatorDraftPostMatch: The published post compared with this draft, once; null until then. `ok: false`: the
+// publication waits for a reviewer and earns nothing meanwhile (fraud alert `draft_mismatch`)
 type CreatorDraftPostMatch struct {
-	CheckedAt Time     `json:"checkedAt"`
-	Ok        bool     `json:"ok"`
-	Problems  []string `json:"problems"`
-	// The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are
-	// moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link
-	// to a page and not a video file; absent where the platform gives no pictures. One of: match, differ,
-	// unread.
+	CheckedAt Time `json:"checkedAt"`
+	// False when a check failed, true when every check that ran passed, null when none could run.
+	Ok       *bool    `json:"ok,omitempty"`
+	Problems []string `json:"problems"`
+	// The `video` check in one word; `unread`: the draft is a link to a page and not a video file. One of:
+	// match, differ, unread.
 	Frames *string `json:"frames,omitempty"`
+	// Each comparison. `ok: null` with a `reason` means it could not run (`platform_does_not_expose_text`,
+	// `platform_does_not_expose_length`, `platform_does_not_expose_media`, `draft_is_not_a_video_file`,
+	// `draft_does_not_state_its_length`, `could_not_be_heard`, `no_speech`): never a pass. `video`:
+	// `stills_phash` compares the pictures a platform publishes of the video (YouTube) with the draft's frames,
+	// `frame_phash` the posted file itself (sandbox `videoUrl`). `audio`: `transcript` compares what is said,
+	// where the posted file can be heard.
+	Checks *CreatorDraftPostMatchChecks `json:"checks,omitempty"`
+}
+
+// CreatorDraftPostMatchChecks: Each comparison. `ok: null` with a `reason` means it could not run
+// (`platform_does_not_expose_text`, `platform_does_not_expose_length`, `platform_does_not_expose_media`,
+// `draft_is_not_a_video_file`, `draft_does_not_state_its_length`, `could_not_be_heard`, `no_speech`): never a
+// pass. `video`: `stills_phash` compares the pictures a platform publishes of the video (YouTube) with the
+// draft's frames, `frame_phash` the posted file itself (sandbox `videoUrl`). `audio`: `transcript` compares
+// what is said, where the posted file can be heard
+type CreatorDraftPostMatchChecks struct {
+	Hashtags CreatorDraftPostMatchChecksHashtags `json:"hashtags"`
+	Length   CreatorDraftPostMatchChecksLength   `json:"length"`
+	Video    CreatorDraftPostMatchChecksVideo    `json:"video"`
+	Audio    CreatorDraftPostMatchChecksAudio    `json:"audio"`
+}
+
+type CreatorDraftPostMatchChecksAudio struct {
+	Ok           *bool    `json:"ok,omitempty"`
+	Reason       *string  `json:"reason,omitempty"`
+	Similarity   *float64 `json:"similarity,omitempty"`
+	Method       *string  `json:"method,omitempty"`
+	Threshold    *float64 `json:"threshold,omitempty"`
+	DraftSeconds *float64 `json:"draftSeconds,omitempty"`
+	PostSeconds  *float64 `json:"postSeconds,omitempty"`
+}
+
+type CreatorDraftPostMatchChecksHashtags struct {
+	Ok           *bool    `json:"ok,omitempty"`
+	Reason       *string  `json:"reason,omitempty"`
+	Similarity   *float64 `json:"similarity,omitempty"`
+	Method       *string  `json:"method,omitempty"`
+	Threshold    *float64 `json:"threshold,omitempty"`
+	DraftSeconds *float64 `json:"draftSeconds,omitempty"`
+	PostSeconds  *float64 `json:"postSeconds,omitempty"`
+}
+
+type CreatorDraftPostMatchChecksLength struct {
+	Ok           *bool    `json:"ok,omitempty"`
+	Reason       *string  `json:"reason,omitempty"`
+	Similarity   *float64 `json:"similarity,omitempty"`
+	Method       *string  `json:"method,omitempty"`
+	Threshold    *float64 `json:"threshold,omitempty"`
+	DraftSeconds *float64 `json:"draftSeconds,omitempty"`
+	PostSeconds  *float64 `json:"postSeconds,omitempty"`
+}
+
+type CreatorDraftPostMatchChecksVideo struct {
+	Ok           *bool    `json:"ok,omitempty"`
+	Reason       *string  `json:"reason,omitempty"`
+	Similarity   *float64 `json:"similarity,omitempty"`
+	Method       *string  `json:"method,omitempty"`
+	Threshold    *float64 `json:"threshold,omitempty"`
+	DraftSeconds *float64 `json:"draftSeconds,omitempty"`
+	PostSeconds  *float64 `json:"postSeconds,omitempty"`
 }
 
 type CreatorDraftRoundsItem struct {
@@ -3313,6 +6183,21 @@ type CreatorDraftRoundsItemCommentsItem struct {
 	// Where in the video, in seconds.
 	AtSeconds *float64 `json:"atSeconds,omitempty"`
 	Text      string   `json:"text"`
+}
+
+// CreatorDraftTranscript: What is said in the current version's video, heard by our own speech-to-text;
+// `text` is empty when nobody speaks. Null when the draft is not a video file at a public https address (a
+// page that plays it cannot be heard)
+type CreatorDraftTranscript struct {
+	Language string                               `json:"language"`
+	Text     string                               `json:"text"`
+	Segments []CreatorDraftTranscriptSegmentsItem `json:"segments"`
+}
+
+type CreatorDraftTranscriptSegmentsItem struct {
+	Start float64 `json:"start"`
+	End   float64 `json:"end"`
+	Text  string  `json:"text"`
 }
 
 // CreatorDraftsListParams: the input of creator.drafts.list.
@@ -3400,6 +6285,13 @@ type CreatorDraftsSubmitParams struct {
 	CampaignID string `json:"campaignId"`
 	// Required. Where it will be posted. One of: tiktok, instagram, youtube, facebook, x.
 	Platform string `json:"platform"`
+	// Which of the brief's `angles` the clip will take, by id or name; the clip made from the draft takes it
+	// too, and earns at the angle's `cpmPercent` when it has one.
+	Angle *string `json:"angle"`
+	// The hook of the angle's library (`brief.angles[].hooks`) the clip opens with, as written there. Named
+	// without `angle`, it brings the one angle that has it. The business compares hooks in
+	// publications.by_angle.
+	Hook *string `json:"hook"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -3426,6 +6318,51 @@ func (p CreatorDraftsSubmitParams) MarshalJSON() ([]byte, error) {
 	}
 	m["campaignId"] = p.CampaignID
 	m["platform"] = p.Platform
+	if p.Angle != nil {
+		m["angle"] = p.Angle
+	}
+	if p.Hook != nil {
+		m["hook"] = p.Hook
+	}
+	return json.Marshal(m)
+}
+
+type CreatorField struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	// One of: text, number, date.
+	Type string `json:"type"`
+}
+
+// CreatorFieldsSetParams: the input of creator_fields.set.
+type CreatorFieldsSetParams struct {
+	// Required.
+	Definitions []CreatorFieldsSetParamsDefinitionsItem `json:"definitions"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CreatorFieldsSetParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["definitions"] = orEmpty(p.Definitions)
+	return json.Marshal(m)
+}
+
+type CreatorFieldsSetParamsDefinitionsItem struct {
+	ID *string `json:"id"`
+	// Required.
+	Label string `json:"label"`
+	// Required. One of: text, number, date.
+	Type string `json:"type"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CreatorFieldsSetParamsDefinitionsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.ID != nil {
+		m["id"] = p.ID
+	}
+	m["label"] = p.Label
+	m["type"] = p.Type
 	return json.Marshal(m)
 }
 
@@ -3464,12 +6401,15 @@ type CreatorInvitationPreviewCampaignBrief struct {
 	Messaging *string `json:"messaging,omitempty"`
 	// Accounts or names every publication must mention.
 	RequiredMentions []string `json:"requiredMentions"`
+	// Names that must be said out loud in the video, checked against what is heard in a draft.
+	SpokenMentions []string `json:"spokenMentions"`
 	// Hashtags every publication must carry.
 	Hashtags []string `json:"hashtags"`
 	// Things creators must not say.
 	ProhibitedClaims []string `json:"prohibitedClaims"`
-	// Content angles creators can pick from, like "before and after" or "day in the life".
-	Angles []string `json:"angles"`
+	// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats,
+	// examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+	Angles []any `json:"angles"`
 	// How long a clip should be, like 15 to 45 seconds.
 	LengthGuidance *string `json:"lengthGuidance,omitempty"`
 	// Shortest clip accepted, in seconds; drafts are checked against it.
@@ -3658,19 +6598,21 @@ type CreatorMarketplaceCampaign struct {
 	// archived.
 	Status string `json:"status"`
 	// One of: public, application, invite_only.
-	AccessMode string                           `json:"accessMode"`
-	Platforms  []string                         `json:"platforms"`
-	Industry   *string                          `json:"industry,omitempty"`
-	StartsAt   *Time                            `json:"startsAt,omitempty"`
-	EndsAt     *Time                            `json:"endsAt,omitempty"`
-	OrgName    string                           `json:"orgName"`
-	Brand      *CreatorMarketplaceCampaignBrand `json:"brand,omitempty"`
-	Headline   CreatorCompensationHeadline      `json:"headline"`
+	AccessMode string   `json:"accessMode"`
+	Platforms  []string `json:"platforms"`
+	Industry   *string  `json:"industry,omitempty"`
+	StartsAt   *Time    `json:"startsAt,omitempty"`
+	EndsAt     *Time    `json:"endsAt,omitempty"`
+	OrgName    string   `json:"orgName"`
+	// Whether the organization behind the campaign is verified.
+	OrgVerified bool                             `json:"orgVerified"`
+	Brand       *CreatorMarketplaceCampaignBrand `json:"brand,omitempty"`
+	Headline    CreatorCompensationHeadline      `json:"headline"`
 	// Clipping: the brief's length guidance. Ambassador: the product promoted.
 	Summary  *string `json:"summary,omitempty"`
 	CoverURL *string `json:"coverUrl,omitempty"`
-	// This creator's participation, if any. One of: invited, applied, pending_approval, approved, active,
-	// suspended, rejected, completed, withdrawn.
+	// This creator's participation, if any. One of: invited, applied, pending_approval, waitlisted, approved,
+	// active, suspended, rejected, completed, withdrawn.
 	ParticipationStatus *string `json:"participationStatus,omitempty"`
 	// Whether the creator saved it.
 	Saved bool `json:"saved"`
@@ -3973,18 +6915,21 @@ type CreatorParticipation struct {
 	ID         string `json:"id"`
 	CampaignID string `json:"campaignId"`
 	CreatorID  string `json:"creatorId"`
-	// One of: invited, applied, pending_approval, approved, active, suspended, rejected, completed, withdrawn.
+	// One of: invited, applied, pending_approval, waitlisted, approved, active, suspended, rejected, completed,
+	// withdrawn.
 	Status             string                                       `json:"status"`
 	ApplicationNote    *string                                      `json:"applicationNote,omitempty"`
 	ApplicationAnswers []CreatorParticipationApplicationAnswersItem `json:"applicationAnswers"`
 	InvitationID       *string                                      `json:"invitationId,omitempty"`
 	SocialAccountIDs   []string                                     `json:"socialAccountIds"`
+	Source             *string                                      `json:"source,omitempty"`
 	// Terms agreed with this creator that replace the campaign's, when the business set any.
 	CompensationOverride  any     `json:"compensationOverride"`
 	ReferralParticipantID *string `json:"referralParticipantId,omitempty"`
 	ReferralCode          *string `json:"referralCode,omitempty"`
 	ReferralURL           *string `json:"referralUrl,omitempty"`
 	AcceptedAt            *Time   `json:"acceptedAt,omitempty"`
+	WaitlistedAt          *Time   `json:"waitlistedAt,omitempty"`
 	CreatedAt             Time    `json:"createdAt"`
 }
 
@@ -4146,6 +7091,10 @@ type CreatorProfile struct {
 	FeaturedAccountIDs []string                  `json:"featuredAccountIds"`
 	// Whether the creator appears in the public directory.
 	ListedPublicly bool `json:"listedPublicly"`
+	// Whether companies' public pages and campaign listings may show this creator's verified clips, with their
+	// name, the clip's views and a band of what they earned there (never the exact amount). Off unless the
+	// creator turns it on.
+	ShowcaseClips bool `json:"showcaseClips"`
 	// Whether the Stripe payout account, if any, can receive money.
 	PayoutsEnabled bool `json:"payoutsEnabled"`
 	// Set while the platform has suspended this creator: joining, messaging and payouts are refused.
@@ -4162,6 +7111,8 @@ type CreatorProfileAudience struct {
 	// Present when the figures were read from that platform's own analytics of the creator's connected account;
 	// absent: stated by the creator.
 	Verified *string `json:"verified,omitempty"`
+	// With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week.
+	AsOf *string `json:"asOf,omitempty"`
 	// The largest age group. One of: 13-17, 18-24, 25-34, 35-44, 45+.
 	AgeGroup      *string `json:"ageGroup,omitempty"`
 	FemalePercent *int64  `json:"femalePercent,omitempty"`
@@ -4194,19 +7145,26 @@ type CreatorPublication struct {
 	ReviewNote *string `json:"reviewNote,omitempty"`
 	Views      int64   `json:"views"`
 	// Gross amount this publication has put into the earnings ledger so far.
-	SettledCents int64   `json:"settledCents"`
-	SubmittedAt  Time    `json:"submittedAt"`
-	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
-	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
-	SyncError    *string `json:"syncError,omitempty"`
-	Angle        *string `json:"angle,omitempty"`
-	AdCode       *string `json:"adCode,omitempty"`
-	AdCodeAt     *Time   `json:"adCodeAt,omitempty"`
+	SettledCents     int64   `json:"settledCents"`
+	SubmittedAt      Time    `json:"submittedAt"`
+	VerifiedAt       *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt     *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError        *string `json:"syncError,omitempty"`
+	Angle            *string `json:"angle,omitempty"`
+	AdCode           *string `json:"adCode,omitempty"`
+	AdCodeAt         *Time   `json:"adCodeAt,omitempty"`
+	AdCodeExpiresAt  *Time   `json:"adCodeExpiresAt,omitempty"`
+	AdCodeUsedAt     *Time   `json:"adCodeUsedAt,omitempty"`
+	AdCodeRemindedAt *Time   `json:"adCodeRemindedAt,omitempty"`
+	Hook             *string `json:"hook,omitempty"`
+	ApprovedViews    *int64  `json:"approvedViews,omitempty"`
+	TermsVersion     *int64  `json:"termsVersion,omitempty"`
 	// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns
 	// nothing meanwhile.
-	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
-	CampaignName  string  `json:"campaignName"`
-	Currency      string  `json:"currency"`
+	DuplicateOfID  *string `json:"duplicateOfId,omitempty"`
+	TopPerformerAt *Time   `json:"topPerformerAt,omitempty"`
+	CampaignName   string  `json:"campaignName"`
+	Currency       string  `json:"currency"`
 	// What the business may do with the clip beyond the creator's own post (the campaign's `config.rights`);
 	// null when the campaign asks for nothing.
 	Rights *CreatorPublicationRights `json:"rights,omitempty"`
@@ -4239,12 +7197,17 @@ type CreatorPublicationRights struct {
 type CreatorPublicationsAdCodeSetParams struct {
 	// The code exactly as the platform shows it; null withdraws it.
 	Code Nullable[string] `json:"code"`
+	// When the platform stops honouring the code, if it has an end; must be in the future.
+	ExpiresAt Nullable[Time] `json:"expiresAt"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
 func (p CreatorPublicationsAdCodeSetParams) MarshalJSON() ([]byte, error) {
 	m := map[string]any{}
 	m["code"] = p.Code
+	if p.ExpiresAt.set {
+		m["expiresAt"] = p.ExpiresAt
+	}
 	return json.Marshal(m)
 }
 
@@ -4265,17 +7228,24 @@ type CreatorPublicationsAdCodeSetResult struct {
 	ReviewNote *string `json:"reviewNote,omitempty"`
 	Views      int64   `json:"views"`
 	// Gross amount this publication has put into the earnings ledger so far.
-	SettledCents int64   `json:"settledCents"`
-	SubmittedAt  Time    `json:"submittedAt"`
-	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
-	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
-	SyncError    *string `json:"syncError,omitempty"`
-	Angle        *string `json:"angle,omitempty"`
-	AdCode       *string `json:"adCode,omitempty"`
-	AdCodeAt     *Time   `json:"adCodeAt,omitempty"`
+	SettledCents     int64   `json:"settledCents"`
+	SubmittedAt      Time    `json:"submittedAt"`
+	VerifiedAt       *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt     *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError        *string `json:"syncError,omitempty"`
+	Angle            *string `json:"angle,omitempty"`
+	AdCode           *string `json:"adCode,omitempty"`
+	AdCodeAt         *Time   `json:"adCodeAt,omitempty"`
+	AdCodeExpiresAt  *Time   `json:"adCodeExpiresAt,omitempty"`
+	AdCodeUsedAt     *Time   `json:"adCodeUsedAt,omitempty"`
+	AdCodeRemindedAt *Time   `json:"adCodeRemindedAt,omitempty"`
+	Hook             *string `json:"hook,omitempty"`
+	ApprovedViews    *int64  `json:"approvedViews,omitempty"`
+	TermsVersion     *int64  `json:"termsVersion,omitempty"`
 	// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns
 	// nothing meanwhile.
-	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
+	DuplicateOfID  *string `json:"duplicateOfId,omitempty"`
+	TopPerformerAt *Time   `json:"topPerformerAt,omitempty"`
 }
 
 // CreatorPublicationsListParams: the input of creator.publications.list.
@@ -4320,8 +7290,13 @@ type CreatorPublicationsSubmitParams struct {
 	Description *string `json:"description"`
 	// A link that supports the submission, such as an analytics screenshot.
 	EvidenceURL *string `json:"evidenceUrl"`
-	// Which of the brief's `angles` the clip takes; must be one of them when the brief lists any.
+	// Which of the brief's `angles` the clip takes, by id or name; must be one of them when the brief lists any.
+	// Absent: the angle of the draft it was made from. An angle with a `cpmPercent` earns at that rate.
 	Angle *string `json:"angle"`
+	// The hook of the angle's library (`brief.angles[].hooks`) the clip opens with, as written there. Named
+	// without `angle`, it brings the one angle that has it. Absent: the hook of the draft it was made from. The
+	// business compares hooks in publications.by_angle.
+	Hook *string `json:"hook"`
 	// The approved draft this clip was made from. Required when the campaign approves every publication first,
 	// or the creator's first one (422 says so).
 	DraftID *string `json:"draftId"`
@@ -4341,6 +7316,9 @@ func (p CreatorPublicationsSubmitParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.Angle != nil {
 		m["angle"] = p.Angle
+	}
+	if p.Hook != nil {
+		m["hook"] = p.Hook
 	}
 	if p.DraftID != nil {
 		m["draftId"] = p.DraftID
@@ -4365,17 +7343,24 @@ type CreatorPublicationsSubmitResult struct {
 	ReviewNote *string `json:"reviewNote,omitempty"`
 	Views      int64   `json:"views"`
 	// Gross amount this publication has put into the earnings ledger so far.
-	SettledCents int64   `json:"settledCents"`
-	SubmittedAt  Time    `json:"submittedAt"`
-	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
-	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
-	SyncError    *string `json:"syncError,omitempty"`
-	Angle        *string `json:"angle,omitempty"`
-	AdCode       *string `json:"adCode,omitempty"`
-	AdCodeAt     *Time   `json:"adCodeAt,omitempty"`
+	SettledCents     int64   `json:"settledCents"`
+	SubmittedAt      Time    `json:"submittedAt"`
+	VerifiedAt       *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt     *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError        *string `json:"syncError,omitempty"`
+	Angle            *string `json:"angle,omitempty"`
+	AdCode           *string `json:"adCode,omitempty"`
+	AdCodeAt         *Time   `json:"adCodeAt,omitempty"`
+	AdCodeExpiresAt  *Time   `json:"adCodeExpiresAt,omitempty"`
+	AdCodeUsedAt     *Time   `json:"adCodeUsedAt,omitempty"`
+	AdCodeRemindedAt *Time   `json:"adCodeRemindedAt,omitempty"`
+	Hook             *string `json:"hook,omitempty"`
+	ApprovedViews    *int64  `json:"approvedViews,omitempty"`
+	TermsVersion     *int64  `json:"termsVersion,omitempty"`
 	// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns
 	// nothing meanwhile.
-	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
+	DuplicateOfID  *string `json:"duplicateOfId,omitempty"`
+	TopPerformerAt *Time   `json:"topPerformerAt,omitempty"`
 }
 
 // CreatorPublicationsUpdateParams: the input of creator.publications.update.
@@ -4413,17 +7398,24 @@ type CreatorPublicationsUpdateResult struct {
 	ReviewNote *string `json:"reviewNote,omitempty"`
 	Views      int64   `json:"views"`
 	// Gross amount this publication has put into the earnings ledger so far.
-	SettledCents int64   `json:"settledCents"`
-	SubmittedAt  Time    `json:"submittedAt"`
-	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
-	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
-	SyncError    *string `json:"syncError,omitempty"`
-	Angle        *string `json:"angle,omitempty"`
-	AdCode       *string `json:"adCode,omitempty"`
-	AdCodeAt     *Time   `json:"adCodeAt,omitempty"`
+	SettledCents     int64   `json:"settledCents"`
+	SubmittedAt      Time    `json:"submittedAt"`
+	VerifiedAt       *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt     *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError        *string `json:"syncError,omitempty"`
+	Angle            *string `json:"angle,omitempty"`
+	AdCode           *string `json:"adCode,omitempty"`
+	AdCodeAt         *Time   `json:"adCodeAt,omitempty"`
+	AdCodeExpiresAt  *Time   `json:"adCodeExpiresAt,omitempty"`
+	AdCodeUsedAt     *Time   `json:"adCodeUsedAt,omitempty"`
+	AdCodeRemindedAt *Time   `json:"adCodeRemindedAt,omitempty"`
+	Hook             *string `json:"hook,omitempty"`
+	ApprovedViews    *int64  `json:"approvedViews,omitempty"`
+	TermsVersion     *int64  `json:"termsVersion,omitempty"`
 	// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns
 	// nothing meanwhile.
-	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
+	DuplicateOfID  *string `json:"duplicateOfId,omitempty"`
+	TopPerformerAt *Time   `json:"topPerformerAt,omitempty"`
 }
 
 // CreatorRating: From visible reviews
@@ -4442,19 +7434,21 @@ type CreatorRecommendedCampaign struct {
 	// archived.
 	Status string `json:"status"`
 	// One of: public, application, invite_only.
-	AccessMode string                           `json:"accessMode"`
-	Platforms  []string                         `json:"platforms"`
-	Industry   *string                          `json:"industry,omitempty"`
-	StartsAt   *Time                            `json:"startsAt,omitempty"`
-	EndsAt     *Time                            `json:"endsAt,omitempty"`
-	OrgName    string                           `json:"orgName"`
-	Brand      *CreatorRecommendedCampaignBrand `json:"brand,omitempty"`
-	Headline   CreatorCompensationHeadline      `json:"headline"`
+	AccessMode string   `json:"accessMode"`
+	Platforms  []string `json:"platforms"`
+	Industry   *string  `json:"industry,omitempty"`
+	StartsAt   *Time    `json:"startsAt,omitempty"`
+	EndsAt     *Time    `json:"endsAt,omitempty"`
+	OrgName    string   `json:"orgName"`
+	// Whether the organization behind the campaign is verified.
+	OrgVerified bool                             `json:"orgVerified"`
+	Brand       *CreatorRecommendedCampaignBrand `json:"brand,omitempty"`
+	Headline    CreatorCompensationHeadline      `json:"headline"`
 	// Clipping: the brief's length guidance. Ambassador: the product promoted.
 	Summary  *string `json:"summary,omitempty"`
 	CoverURL *string `json:"coverUrl,omitempty"`
-	// This creator's participation, if any. One of: invited, applied, pending_approval, approved, active,
-	// suspended, rejected, completed, withdrawn.
+	// This creator's participation, if any. One of: invited, applied, pending_approval, waitlisted, approved,
+	// active, suspended, rejected, completed, withdrawn.
 	ParticipationStatus *string `json:"participationStatus,omitempty"`
 	// Why it is recommended, in a sentence.
 	Reason string `json:"reason"`
@@ -4473,14 +7467,18 @@ type CreatorRecord struct {
 	Saved   bool                  `json:"saved"`
 	// One of: prospect, contacted, interested, invitation_sent, registered, application_received, approved,
 	// active, inactive.
-	PipelineStatus        *string                      `json:"pipelineStatus,omitempty"`
-	Notes                 *string                      `json:"notes,omitempty"`
-	Tags                  []string                     `json:"tags"`
-	Source                *string                      `json:"source,omitempty"`
-	PreferredCompensation *string                      `json:"preferredCompensation,omitempty"`
-	TrackedSince          *Time                        `json:"trackedSince,omitempty"`
-	Lists                 []CreatorRecordListsItem     `json:"lists"`
-	Campaigns             []CreatorRecordCampaignsItem `json:"campaigns"`
+	PipelineStatus        *string  `json:"pipelineStatus,omitempty"`
+	Notes                 *string  `json:"notes,omitempty"`
+	Tags                  []string `json:"tags"`
+	Source                *string  `json:"source,omitempty"`
+	PreferredCompensation *string  `json:"preferredCompensation,omitempty"`
+	// The member who looks after this creator.
+	OwnerUserID *string `json:"ownerUserId,omitempty"`
+	// Values of the organization's custom fields (creator_fields.list), by field id.
+	CustomFields map[string]string            `json:"customFields"`
+	TrackedSince *Time                        `json:"trackedSince,omitempty"`
+	Lists        []CreatorRecordListsItem     `json:"lists"`
+	Campaigns    []CreatorRecordCampaignsItem `json:"campaigns"`
 	// Net earnings from this organization's campaigns per currency, reversed entries excluded.
 	Earnings    []CreatorRecordEarningsItem `json:"earnings"`
 	Performance CreatorRecordPerformance    `json:"performance"`
@@ -4494,7 +7492,8 @@ type CreatorRecordCampaignsItem struct {
 	// One of: draft, pending_review, scheduled, active, paused, budget_exhausted, completed, cancelled,
 	// archived.
 	CampaignStatus string `json:"campaignStatus"`
-	// One of: invited, applied, pending_approval, approved, active, suspended, rejected, completed, withdrawn.
+	// One of: invited, applied, pending_approval, waitlisted, approved, active, suspended, rejected, completed,
+	// withdrawn.
 	ParticipationStatus string `json:"participationStatus"`
 	JoinedAt            Time   `json:"joinedAt"`
 	AcceptedAt          *Time  `json:"acceptedAt,omitempty"`
@@ -4581,7 +7580,8 @@ type CreatorRecordTrustSelfReported struct {
 
 type CreatorReferralLink struct {
 	ParticipationID string `json:"participationId"`
-	// One of: invited, applied, pending_approval, approved, active, suspended, rejected, completed, withdrawn.
+	// One of: invited, applied, pending_approval, waitlisted, approved, active, suspended, rejected, completed,
+	// withdrawn.
 	ParticipationStatus string `json:"participationStatus"`
 	CampaignID          string `json:"campaignId"`
 	CampaignName        string `json:"campaignName"`
@@ -4622,7 +7622,8 @@ type CreatorReferralLink struct {
 
 type CreatorReferralLinkDetail struct {
 	ParticipationID string `json:"participationId"`
-	// One of: invited, applied, pending_approval, approved, active, suspended, rejected, completed, withdrawn.
+	// One of: invited, applied, pending_approval, waitlisted, approved, active, suspended, rejected, completed,
+	// withdrawn.
 	ParticipationStatus string `json:"participationStatus"`
 	CampaignID          string `json:"campaignId"`
 	CampaignName        string `json:"campaignName"`
@@ -4683,6 +7684,18 @@ type CreatorReferralLinkDetailHistoryItem struct {
 	OccurredAt      Time   `json:"occurredAt"`
 }
 
+type CreatorReferrals struct {
+	URL     string                        `json:"url"`
+	Invited int64                         `json:"invited"`
+	Bonuses []CreatorReferralsBonusesItem `json:"bonuses"`
+}
+
+type CreatorReferralsBonusesItem struct {
+	Currency string `json:"currency"`
+	Bonuses  int64  `json:"bonuses"`
+	NetCents int64  `json:"netCents"`
+}
+
 type CreatorRelationship struct {
 	ID        string `json:"id"`
 	OrgID     string `json:"orgId"`
@@ -4694,7 +7707,10 @@ type CreatorRelationship struct {
 	Tags                  []string `json:"tags"`
 	Source                *string  `json:"source,omitempty"`
 	PreferredCompensation *string  `json:"preferredCompensation,omitempty"`
-	CreatedAt             Time     `json:"createdAt"`
+	OwnerUserID           *string  `json:"ownerUserId,omitempty"`
+	// Values of the organization's custom fields (creator_fields.list), by field id.
+	CustomFields map[string]string `json:"customFields"`
+	CreatedAt    Time              `json:"createdAt"`
 }
 
 type CreatorReview struct {
@@ -4849,6 +7865,8 @@ type CreatorSearchResultAudience struct {
 	// Present when the figures were read from that platform's own analytics of the creator's connected account;
 	// absent: stated by the creator.
 	Verified *string `json:"verified,omitempty"`
+	// With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week.
+	AsOf *string `json:"asOf,omitempty"`
 	// The largest age group. One of: 13-17, 18-24, 25-34, 35-44, 45+.
 	AgeGroup      *string `json:"ageGroup,omitempty"`
 	FemalePercent *int64  `json:"femalePercent,omitempty"`
@@ -4879,13 +7897,123 @@ type CreatorSocialAccount struct {
 	// False: the number was typed by the creator and is not checked.
 	FollowersVerified bool `json:"followersVerified"`
 	OwnershipVerified bool `json:"ownershipVerified"`
-	// One of: none, oauth, bio_code, manual.
+	// One of: none, oauth, bio_code, manual, dm_code.
 	OwnershipProof string `json:"ownershipProof"`
 	// The code to paste into the account's public bio, once verification was started.
 	VerificationCode *string `json:"verificationCode,omitempty"`
-	CreatedAt        Time    `json:"createdAt"`
+	// A proof by code lasts 90 days: after this the account is unverified until proven again. Null for sign-in
+	// and unverified accounts.
+	VerifyAgainBy *Time `json:"verifyAgainBy,omitempty"`
+	// When a code was last sent to the account by direct message; null when none is waiting.
+	MessageCodeSentAt *Time `json:"messageCodeSentAt,omitempty"`
+	CreatedAt         Time  `json:"createdAt"`
 	// The creator signed in with the platform, so its own numbers can be read.
 	OauthConnected bool `json:"oauthConnected"`
+}
+
+type CreatorTask struct {
+	ID             string  `json:"id"`
+	OrgID          string  `json:"orgId"`
+	CreatorID      string  `json:"creatorId"`
+	Title          string  `json:"title"`
+	DueAt          *Time   `json:"dueAt,omitempty"`
+	AssigneeUserID *string `json:"assigneeUserId,omitempty"`
+	DoneAt         *Time   `json:"doneAt,omitempty"`
+	RemindedAt     *Time   `json:"remindedAt,omitempty"`
+	CreatedBy      *string `json:"createdBy,omitempty"`
+	CreatedAt      Time    `json:"createdAt"`
+}
+
+type CreatorTaskWithCreator struct {
+	ID             string                        `json:"id"`
+	OrgID          string                        `json:"orgId"`
+	CreatorID      string                        `json:"creatorId"`
+	Title          string                        `json:"title"`
+	DueAt          *Time                         `json:"dueAt,omitempty"`
+	AssigneeUserID *string                       `json:"assigneeUserId,omitempty"`
+	DoneAt         *Time                         `json:"doneAt,omitempty"`
+	RemindedAt     *Time                         `json:"remindedAt,omitempty"`
+	CreatedBy      *string                       `json:"createdBy,omitempty"`
+	CreatedAt      Time                          `json:"createdAt"`
+	Creator        CreatorTaskWithCreatorCreator `json:"creator"`
+}
+
+type CreatorTaskWithCreatorCreator struct {
+	Username    string `json:"username"`
+	DisplayName string `json:"displayName"`
+}
+
+// CreatorTasksCreateParams: the input of creator_tasks.create.
+type CreatorTasksCreateParams struct {
+	// Required.
+	CreatorID string `json:"creatorId"`
+	// Required.
+	Title string `json:"title"`
+	DueAt *Time  `json:"dueAt"`
+	// A member of the organization; absent: you.
+	AssigneeUserID *string `json:"assigneeUserId"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CreatorTasksCreateParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["creatorId"] = p.CreatorID
+	m["title"] = p.Title
+	if p.DueAt != nil {
+		m["dueAt"] = p.DueAt
+	}
+	if p.AssigneeUserID != nil {
+		m["assigneeUserId"] = p.AssigneeUserID
+	}
+	return json.Marshal(m)
+}
+
+type CreatorTasksDeleteResult struct {
+	Deleted bool `json:"deleted"`
+}
+
+// CreatorTasksListParams: the input of creator_tasks.list.
+type CreatorTasksListParams struct {
+	CreatorID string `json:"-"`
+	// true: only tasks not done yet.
+	Open *bool `json:"-"`
+}
+
+func (p *CreatorTasksListParams) query() url.Values {
+	q := url.Values{}
+	if p.CreatorID != "" {
+		q.Set("creatorId", p.CreatorID)
+	}
+	if p.Open != nil {
+		q.Set("open", strconv.FormatBool(*p.Open))
+	}
+	return q
+}
+
+// CreatorTasksUpdateParams: the input of creator_tasks.update.
+type CreatorTasksUpdateParams struct {
+	Title          *string          `json:"title"`
+	DueAt          Nullable[Time]   `json:"dueAt"`
+	AssigneeUserID Nullable[string] `json:"assigneeUserId"`
+	Done           *bool            `json:"done"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CreatorTasksUpdateParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Title != nil {
+		m["title"] = p.Title
+	}
+	if p.DueAt.set {
+		m["dueAt"] = p.DueAt
+	}
+	if p.AssigneeUserID.set {
+		m["assigneeUserId"] = p.AssigneeUserID
+	}
+	if p.Done != nil {
+		m["done"] = p.Done
+	}
+	return json.Marshal(m)
 }
 
 type CreatorTrustProfile struct {
@@ -4963,12 +8091,45 @@ type CreatorWrittenReview struct {
 	Public      bool   `json:"public"`
 }
 
+type CreatorsExportResult struct {
+	CSV string `json:"csv"`
+}
+
+// CreatorsImportParams: the input of creators.import.
+type CreatorsImportParams struct {
+	// Required. The CSV text.
+	Content string `json:"content"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p CreatorsImportParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["content"] = p.Content
+	return json.Marshal(m)
+}
+
+type CreatorsImportResult struct {
+	Updated   int64                               `json:"updated"`
+	Unmatched []CreatorsImportResultUnmatchedItem `json:"unmatched"`
+}
+
+type CreatorsImportResultUnmatchedItem struct {
+	// As a spreadsheet numbers it: the header is row 1.
+	Row    int64  `json:"row"`
+	Reason string `json:"reason"`
+}
+
 // CreatorsNotesUpdateParams: the input of creators.notes.update.
 type CreatorsNotesUpdateParams struct {
 	Notes                 Nullable[string] `json:"notes"`
 	Tags                  []string         `json:"tags"`
 	Source                Nullable[string] `json:"source"`
 	PreferredCompensation Nullable[string] `json:"preferredCompensation"`
+	// A member of the organization (members.list); null: nobody.
+	OwnerUserID Nullable[string] `json:"ownerUserId"`
+	// By field id; only the ids sent change, null clears one. A number field takes a number, a date field
+	// YYYY-MM-DD.
+	CustomFields map[string]string `json:"customFields"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -4985,6 +8146,12 @@ func (p CreatorsNotesUpdateParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.PreferredCompensation.set {
 		m["preferredCompensation"] = p.PreferredCompensation
+	}
+	if p.OwnerUserID.set {
+		m["ownerUserId"] = p.OwnerUserID
+	}
+	if p.CustomFields != nil {
+		m["customFields"] = p.CustomFields
 	}
 	return json.Marshal(m)
 }
@@ -5038,7 +8205,11 @@ type CreatorsSearchParams struct {
 	// Creators who say part of their audience is in this country (self-reported).
 	AudienceCountry string `json:"-"`
 	// With audienceCountry: at least this percent there; 1 when absent.
-	MinAudiencePercent    int64  `json:"-"`
+	MinAudiencePercent int64 `json:"-"`
+	// Only creators whose audience figures were read from a connected account's own analytics
+	// (`audience.verified`), not stated by the creator. With audienceCountry, the country filter then runs on
+	// verified figures only.
+	VerifiedAudience      *bool  `json:"-"`
 	Language              string `json:"-"`
 	Verified              *bool  `json:"-"`
 	MinVerifiedViews      int64  `json:"-"`
@@ -5076,6 +8247,9 @@ func (p *CreatorsSearchParams) query() url.Values {
 	if p.MinAudiencePercent != 0 {
 		q.Set("minAudiencePercent", strconv.FormatInt(p.MinAudiencePercent, 10))
 	}
+	if p.VerifiedAudience != nil {
+		q.Set("verifiedAudience", strconv.FormatBool(*p.VerifiedAudience))
+	}
 	if p.Language != "" {
 		q.Set("language", p.Language)
 	}
@@ -5100,6 +8274,45 @@ func (p *CreatorsSearchParams) query() url.Values {
 type CreatorsSearchResponse struct {
 	Data       []CreatorSearchResult `json:"data"`
 	Pagination Pagination            `json:"pagination"`
+}
+
+// CreatorsSimilarParams: the input of creators.similar.
+type CreatorsSimilarParams struct {
+	CreatorID string `json:"-"`
+	Handle    string `json:"-"`
+	Limit     int64  `json:"-"`
+}
+
+func (p *CreatorsSimilarParams) query() url.Values {
+	q := url.Values{}
+	if p.CreatorID != "" {
+		q.Set("creatorId", p.CreatorID)
+	}
+	if p.Handle != "" {
+		q.Set("handle", p.Handle)
+	}
+	if p.Limit != 0 {
+		q.Set("limit", strconv.FormatInt(p.Limit, 10))
+	}
+	return q
+}
+
+type CreatorsSimilarResult struct {
+	Like  CreatorsSimilarResultLike `json:"like"`
+	Items []SimilarCreator          `json:"items"`
+}
+
+type CreatorsSimilarResultLike struct {
+	CreatorID   string `json:"creatorId"`
+	Username    string `json:"username"`
+	DisplayName string `json:"displayName"`
+}
+
+type DatasetExport struct {
+	// One of: publications, earnings, participations, conversions.
+	Dataset string `json:"dataset"`
+	// The file's content, RFC 4180.
+	CSV string `json:"csv"`
 }
 
 type Dispute struct {
@@ -5367,6 +8580,15 @@ func (p DraftsRequestChangesParamsCommentsItem) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m)
 }
 
+// EarningsBand: The range what was earned falls in; the amount itself is never shown. Null when nothing was
+// earned yet
+type EarningsBand struct {
+	// Integer cents.
+	MinCents int64 `json:"minCents"`
+	// Integer cents.
+	MaxCents *int64 `json:"maxCents,omitempty"`
+}
+
 // EarningsListParams: the input of earnings.list.
 type EarningsListParams struct {
 	Limit  int64 `json:"-"`
@@ -5408,6 +8630,83 @@ type EarningsListResponseTotals struct {
 	PlatformFeeCents int64 `json:"platformFeeCents"`
 }
 
+type ExportResult struct {
+	// For `link`.
+	Files []ExportResultFilesItem `json:"files,omitempty"`
+	// For `bucket`.
+	Pushed *ExportResultPushed `json:"pushed,omitempty"`
+}
+
+type ExportResultFilesItem struct {
+	// One of: publications, earnings, participations, conversions.
+	Dataset string `json:"dataset"`
+	// GET it before `expiresAt`.
+	URL       string `json:"url"`
+	ExpiresAt Time   `json:"expiresAt"`
+}
+
+// ExportResultPushed: For `bucket`
+type ExportResultPushed struct {
+	Bucket string `json:"bucket"`
+	// The objects written.
+	Keys []string `json:"keys"`
+}
+
+// ExportsBucketSetParams: the input of exports.bucket.set.
+type ExportsBucketSetParams struct {
+	// Required. Like https://s3.eu-west-1.amazonaws.com or https://<account>.r2.cloudflarestorage.com.
+	Endpoint string `json:"endpoint"`
+	// Required.
+	Bucket string `json:"bucket"`
+	// us-east-1 when absent; `auto` for R2.
+	Region *string `json:"region"`
+	// Required.
+	AccessKeyID string `json:"accessKeyId"`
+	// Required the first time.
+	SecretAccessKey *string `json:"secretAccessKey"`
+	// Folder inside the bucket; `clickambassador` when absent.
+	Prefix *string `json:"prefix"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ExportsBucketSetParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["endpoint"] = p.Endpoint
+	m["bucket"] = p.Bucket
+	if p.Region != nil {
+		m["region"] = p.Region
+	}
+	m["accessKeyId"] = p.AccessKeyID
+	if p.SecretAccessKey != nil {
+		m["secretAccessKey"] = p.SecretAccessKey
+	}
+	if p.Prefix != nil {
+		m["prefix"] = p.Prefix
+	}
+	return json.Marshal(m)
+}
+
+// ExportsCreateParams: the input of exports.create.
+type ExportsCreateParams struct {
+	// For `link`; a bucket push always writes all four. One of: publications, earnings, participations,
+	// conversions.
+	Datasets []string `json:"datasets"`
+	// One of: link, bucket.
+	Destination *string `json:"destination"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ExportsCreateParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Datasets != nil {
+		m["datasets"] = p.Datasets
+	}
+	if p.Destination != nil {
+		m["destination"] = p.Destination
+	}
+	return json.Marshal(m)
+}
+
 type FavoritesAddResult struct {
 	Saved bool `json:"saved"`
 }
@@ -5421,6 +8720,34 @@ type FavoritesRemoveResult struct {
 	Saved bool `json:"saved"`
 }
 
+type FunnelGroup struct {
+	// The creator's id, the angle or the platform; null for clips without an angle, and for the totals.
+	Key *string `json:"key,omitempty"`
+	// The creator's name, the angle or the platform.
+	Label string `json:"label"`
+	Clips int64  `json:"clips"`
+	Views int64  `json:"views"`
+	// What the clips earned for their views, gross.
+	ViewEarningsCents int64 `json:"viewEarningsCents"`
+	// Clicks on the clips' own referral links. Null when it is not known, never a zero.
+	Clicks *int64 `json:"clicks,omitempty"`
+	// Customers who came through them. Null when it is not known, never a zero.
+	Signups *int64 `json:"signups,omitempty"`
+	// Of those, the ones who have paid. Null when it is not known, never a zero.
+	PaidCustomers *int64 `json:"paidCustomers,omitempty"`
+	// Integer cents.
+	RevenueCents *int64 `json:"revenueCents,omitempty"`
+	// Integer cents.
+	CommissionCents *int64 `json:"commissionCents,omitempty"`
+	// viewEarningsCents plus the commissions that are known.
+	SpendCents int64 `json:"spendCents"`
+	// Integer cents.
+	CacCents *int64 `json:"cacCents,omitempty"`
+	// Return on spend: revenueCents / spendCents (2 = two dollars of revenue per dollar spent); null while
+	// revenue is not known or nothing was spent.
+	Roas *float64 `json:"roas,omitempty"`
+}
+
 type Invitation struct {
 	ID         string  `json:"id"`
 	CampaignID string  `json:"campaignId"`
@@ -5428,16 +8755,45 @@ type Invitation struct {
 	CreatorID  *string `json:"creatorId,omitempty"`
 	Email      *string `json:"email,omitempty"`
 	// One of: tiktok, instagram, youtube, facebook, x.
-	Platform      *string `json:"platform,omitempty"`
-	Handle        *string `json:"handle,omitempty"`
-	Message       *string `json:"message,omitempty"`
-	FollowUpDays  []int64 `json:"followUpDays"`
-	FollowUpsSent int64   `json:"followUpsSent"`
+	Platform         *string  `json:"platform,omitempty"`
+	Handle           *string  `json:"handle,omitempty"`
+	Message          *string  `json:"message,omitempty"`
+	FollowUpDays     []int64  `json:"followUpDays"`
+	FollowUpsSent    int64    `json:"followUpsSent"`
+	FollowUpMessages []string `json:"followUpMessages"`
+	Subject          *string  `json:"subject,omitempty"`
+	// One of: a, b.
+	Variant    *string `json:"variant,omitempty"`
+	BatchID    *string `json:"batchId,omitempty"`
+	OpenedAt   *Time   `json:"openedAt,omitempty"`
+	OpenedStep *int64  `json:"openedStep,omitempty"`
 	// One of: pending, accepted, revoked, expired.
 	Status    string  `json:"status"`
 	ExpiresAt *Time   `json:"expiresAt,omitempty"`
 	CreatedBy *string `json:"createdBy,omitempty"`
 	CreatedAt Time    `json:"createdAt"`
+}
+
+type InvitationSendStats struct {
+	BatchID     string                            `json:"batchId"`
+	CreatedAt   Time                              `json:"createdAt"`
+	Invitations int64                             `json:"invitations"`
+	Variants    []InvitationSendStatsVariantsItem `json:"variants"`
+}
+
+type InvitationSendStatsVariantsItem struct {
+	// null: the send was not split. One of: a, b.
+	Variant *string                                    `json:"variant,omitempty"`
+	Subject *string                                    `json:"subject,omitempty"`
+	Steps   []InvitationSendStatsVariantsItemStepsItem `json:"steps"`
+}
+
+type InvitationSendStatsVariantsItemStepsItem struct {
+	Step      int64 `json:"step"`
+	AfterDays int64 `json:"afterDays"`
+	Sent      int64 `json:"sent"`
+	Opened    int64 `json:"opened"`
+	Accepted  int64 `json:"accepted"`
 }
 
 // InvitationsCreateParams: the input of invitations.create.
@@ -5449,10 +8805,18 @@ type InvitationsCreateParams struct {
 	// A personal note in the invitation. {name}, {username}, {campaign} and {brand} are filled in for each
 	// creator.
 	Message *string `json:"message"`
+	// The title of the notification and email, with the same placeholders; absent: "{brand} invited you to join
+	// {campaign}".
+	Subject *string `json:"subject"`
 	// Send the invitation again this many days after it was created while it is unanswered, like [3, 7];
 	// ascending, three at most.
 	FollowUpDays []int64 `json:"followUpDays"`
-	ExpiresAt    *Time   `json:"expiresAt"`
+	// Instead of followUpDays: the follow-up steps of a sequence, ascending by afterDays, five at most.
+	Steps []InvitationsCreateParamsStepsItem `json:"steps"`
+	// A second subject and/or first message. Recipients alternate between the two, so each half gets one; not
+	// for open links or handles.
+	VariantB  *InvitationsCreateParamsVariantB `json:"variantB"`
+	ExpiresAt *Time                            `json:"expiresAt"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -5463,11 +8827,37 @@ func (p InvitationsCreateParams) MarshalJSON() ([]byte, error) {
 	if p.Message != nil {
 		m["message"] = p.Message
 	}
+	if p.Subject != nil {
+		m["subject"] = p.Subject
+	}
 	if p.FollowUpDays != nil {
 		m["followUpDays"] = p.FollowUpDays
 	}
+	if p.Steps != nil {
+		m["steps"] = p.Steps
+	}
+	if p.VariantB != nil {
+		m["variantB"] = p.VariantB
+	}
 	if p.ExpiresAt != nil {
 		m["expiresAt"] = p.ExpiresAt
+	}
+	return json.Marshal(m)
+}
+
+type InvitationsCreateParamsStepsItem struct {
+	// Required. Days after the invitation was created.
+	AfterDays int64 `json:"afterDays"`
+	// This step's message, with the same placeholders; absent: the first message again.
+	Message *string `json:"message"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p InvitationsCreateParamsStepsItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["afterDays"] = p.AfterDays
+	if p.Message != nil {
+		m["message"] = p.Message
 	}
 	return json.Marshal(m)
 }
@@ -5534,6 +8924,25 @@ func (p InvitationsCreateParamsTargetHandlesItem) MarshalJSON() ([]byte, error) 
 	return json.Marshal(m)
 }
 
+// InvitationsCreateParamsVariantB: A second subject and/or first message. Recipients alternate between the
+// two, so each half gets one; not for open links or handles
+type InvitationsCreateParamsVariantB struct {
+	Subject *string `json:"subject"`
+	Message *string `json:"message"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p InvitationsCreateParamsVariantB) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Subject != nil {
+		m["subject"] = p.Subject
+	}
+	if p.Message != nil {
+		m["message"] = p.Message
+	}
+	return json.Marshal(m)
+}
+
 type InvitationsCreateResponse struct {
 	Data              []Invitation `json:"data"`
 	SkippedCreatorIDs []string     `json:"skippedCreatorIds"`
@@ -5577,6 +8986,18 @@ func (p InvitationsResendParams) MarshalJSON() ([]byte, error) {
 		m["expiresAt"] = p.ExpiresAt
 	}
 	return json.Marshal(m)
+}
+
+// InvitationsStatsParams: the input of invitations.stats.
+type InvitationsStatsParams struct {
+	// Required.
+	CampaignID string `json:"-"`
+}
+
+func (p *InvitationsStatsParams) query() url.Values {
+	q := url.Values{}
+	q.Set("campaignId", p.CampaignID)
+	return q
 }
 
 type Invoice struct {
@@ -6141,6 +9562,7 @@ type Organization struct {
 	Kind               string                        `json:"kind"`
 	Name               string                        `json:"name"`
 	Slug               string                        `json:"slug"`
+	PreviousSlugs      []string                      `json:"previousSlugs"`
 	Website            *string                       `json:"website,omitempty"`
 	Industry           *string                       `json:"industry,omitempty"`
 	Description        *string                       `json:"description,omitempty"`
@@ -6150,14 +9572,18 @@ type Organization struct {
 	AccentColor        *string                       `json:"accentColor,omitempty"`
 	SocialLinks        []OrganizationSocialLinksItem `json:"socialLinks"`
 	FeaturedCampaignID *string                       `json:"featuredCampaignId,omitempty"`
-	Country            *string                       `json:"country,omitempty"`
-	ContactEmail       *string                       `json:"contactEmail,omitempty"`
-	PlatformFeeBPS     *int64                        `json:"platformFeeBps,omitempty"`
-	CreditLimitCents   int64                         `json:"creditLimitCents"`
-	Sandbox            bool                          `json:"sandbox"`
-	VerifiedAt         *Time                         `json:"verifiedAt,omitempty"`
-	SuspendedAt        *Time                         `json:"suspendedAt,omitempty"`
-	CreatedAt          Time                          `json:"createdAt"`
+	// The company page's sections, media, theme, sharing settings and brand guidelines
+	// (organization.page.update).
+	Page             OrganizationPage         `json:"page"`
+	Country          *string                  `json:"country,omitempty"`
+	ContactEmail     *string                  `json:"contactEmail,omitempty"`
+	PlatformFeeBPS   *int64                   `json:"platformFeeBps,omitempty"`
+	CreditLimitCents int64                    `json:"creditLimitCents"`
+	Sandbox          bool                     `json:"sandbox"`
+	VerifiedAt       *Time                    `json:"verifiedAt,omitempty"`
+	SuspendedAt      *Time                    `json:"suspendedAt,omitempty"`
+	CreatedAt        Time                     `json:"createdAt"`
+	Verification     OrganizationVerification `json:"verification"`
 	// Whether the organization has saved its own Anthropic API key (organization.ai_key.set); the key itself is
 	// never returned.
 	AiKeySet bool `json:"aiKeySet"`
@@ -6248,8 +9674,117 @@ func (p OrganizationCampaignDefaultsUpdateParamsEligibility) MarshalJSON() ([]by
 	return json.Marshal(m)
 }
 
+// OrganizationPage: The company page's sections, media, theme, sharing settings and brand guidelines
+// (organization.page.update)
+type OrganizationPage struct {
+	Sections OrganizationPageSections `json:"sections"`
+	// Plain text. A blank line starts a paragraph; a line starting with `## ` is a heading.
+	About *string `json:"about,omitempty"`
+	// Why creators work with the company: none, or 3 to 6 cards.
+	Values  []OrganizationPageValuesItem  `json:"values"`
+	Faq     []OrganizationPageFaqItem     `json:"faq"`
+	Gallery []OrganizationPageGalleryItem `json:"gallery"`
+	// "As seen on": where the company was written about.
+	Press   []OrganizationPagePressItem   `json:"press"`
+	Contact []OrganizationPageContactItem `json:"contact"`
+	// Campaigns of this organization pinned to the top of the page, in this order, while they are listed.
+	FeaturedCampaignIDs []string `json:"featuredCampaignIds"`
+	// Which computed figures the page shows. Each appears only once there are enough records behind it. One of:
+	// totalPaid, clipsVerified, averageCpm, payoutDays, draftSla.
+	Stats []string `json:"stats"`
+	// A video in place of the cover: an uploaded MP4 (assets.upload_url), or a YouTube or TikTok link.
+	VideoURL *string `json:"videoUrl,omitempty"`
+	// With the accent colour, shades the band behind the page header.
+	SecondaryColor *string `json:"secondaryColor,omitempty"`
+	// The logo shown to visitors whose device uses a dark theme.
+	LogoDarkURL *string `json:"logoDarkUrl,omitempty"`
+	// The point of the cover image that stays in view when it is cropped, in percent from the left and from the
+	// top.
+	CoverFocus *OrganizationPageCoverFocus `json:"coverFocus,omitempty"`
+	// A cover cropped for phones, shown in place of the cover on screens narrower than 640 px.
+	CoverMobileURL *string               `json:"coverMobileUrl,omitempty"`
+	Theme          OrganizationPageTheme `json:"theme"`
+	Seo            OrganizationPageSeo   `json:"seo"`
+	// Brand guidelines, shown on the company page and linked from every campaign's brief.
+	Guidelines OrganizationPageGuidelines `json:"guidelines"`
+}
+
+type OrganizationPageContactItem struct {
+	// Like Email or Discord.
+	Label string `json:"label"`
+	// An email address or a link.
+	Value any `json:"value"`
+}
+
+// OrganizationPageCoverFocus: The point of the cover image that stays in view when it is cropped, in percent
+// from the left and from the top
+type OrganizationPageCoverFocus struct {
+	X int64 `json:"x"`
+	Y int64 `json:"y"`
+}
+
+type OrganizationPageFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+type OrganizationPageGalleryItem struct {
+	// One of: image, video.
+	Type string `json:"type"`
+	// An address you host, or the `url` assets.upload_url returned. A video: an uploaded file, or a YouTube or
+	// TikTok link.
+	URL     string  `json:"url"`
+	Caption *string `json:"caption,omitempty"`
+}
+
+// OrganizationPageGuidelines: Brand guidelines, shown on the company page and linked from every campaign's
+// brief
+type OrganizationPageGuidelines struct {
+	Dos            []string `json:"dos"`
+	Donts          []string `json:"donts"`
+	ApprovedClaims []string `json:"approvedClaims"`
+	BannedClaims   []string `json:"bannedClaims"`
+}
+
+type OrganizationPagePressItem struct {
+	Name    string  `json:"name"`
+	URL     string  `json:"url"`
+	LogoURL *string `json:"logoUrl,omitempty"`
+}
+
+type OrganizationPageSections struct {
+	// Sections in the order the page shows them; ones left out follow in the usual order. One of: campaigns,
+	// about, values, results, creators, gallery, faq, press, guidelines, contact.
+	Order []string `json:"order"`
+	// Sections the page leaves out. `campaigns` is always shown. One of: campaigns, about, values, results,
+	// creators, gallery, faq, press, guidelines, contact.
+	Hidden []string `json:"hidden"`
+}
+
+type OrganizationPageSeo struct {
+	Title       *string `json:"title,omitempty"`
+	Description *string `json:"description,omitempty"`
+	// The picture a shared link shows; the cover otherwise.
+	ImageURL *string `json:"imageUrl,omitempty"`
+	// Asks search engines not to list the company page.
+	Noindex bool `json:"noindex"`
+}
+
+type OrganizationPageTheme struct {
+	// Corners of the page's buttons: rounded, pill or square. One of: rounded, pill, square.
+	Buttons string `json:"buttons"`
+	// How the page's headings are set in the one font the site ships: heavy (extra bold), medium (semibold) or
+	// caps (capitals). One of: heavy, medium, caps.
+	Headings string `json:"headings"`
+}
+
 // OrganizationPageUpdateParams: the input of organization.page.update.
 type OrganizationPageUpdateParams struct {
+	// The company's address: the page is at /companies/<slug> and at the short /<slug>. Lowercase letters,
+	// digits and hyphens, 2 to 48 characters, not a name Click Ambassador uses itself (`invalid`) or another
+	// company has (`conflict`). The old address redirects to the new one for good and stays reserved for this
+	// organization (`previousSlugs`).
+	Slug        *string          `json:"slug"`
 	Tagline     Nullable[string] `json:"tagline"`
 	Description Nullable[string] `json:"description"`
 	Industry    Nullable[string] `json:"industry"`
@@ -6258,15 +9793,48 @@ type OrganizationPageUpdateParams struct {
 	// http or https.
 	LogoURL Nullable[string] `json:"logoUrl"`
 	// http or https.
-	CoverURL           Nullable[string]                              `json:"coverUrl"`
-	AccentColor        Nullable[string]                              `json:"accentColor"`
-	SocialLinks        []OrganizationPageUpdateParamsSocialLinksItem `json:"socialLinks"`
-	FeaturedCampaignID Nullable[string]                              `json:"featuredCampaignId"`
+	CoverURL           Nullable[string]                               `json:"coverUrl"`
+	AccentColor        Nullable[string]                               `json:"accentColor"`
+	SocialLinks        []OrganizationPageUpdateParamsSocialLinksItem  `json:"socialLinks"`
+	FeaturedCampaignID Nullable[string]                               `json:"featuredCampaignId"`
+	Sections           Nullable[OrganizationPageUpdateParamsSections] `json:"sections"`
+	// Plain text. A blank line starts a paragraph; a line starting with `## ` is a heading.
+	About Nullable[string] `json:"about"`
+	// Why creators work with the company: none, or 3 to 6 cards.
+	Values  Nullable[[]OrganizationPageUpdateParamsValuesItem]  `json:"values"`
+	Faq     Nullable[[]OrganizationPageUpdateParamsFaqItem]     `json:"faq"`
+	Gallery Nullable[[]OrganizationPageUpdateParamsGalleryItem] `json:"gallery"`
+	// "As seen on": where the company was written about.
+	Press   Nullable[[]OrganizationPageUpdateParamsPressItem]   `json:"press"`
+	Contact Nullable[[]OrganizationPageUpdateParamsContactItem] `json:"contact"`
+	// Campaigns of this organization pinned to the top of the page, in this order, while they are listed.
+	FeaturedCampaignIDs Nullable[[]string] `json:"featuredCampaignIds"`
+	// Which computed figures the page shows. Each appears only once there are enough records behind it. One of:
+	// totalPaid, clipsVerified, averageCpm, payoutDays, draftSla.
+	Stats Nullable[[]string] `json:"stats"`
+	// A video in place of the cover: an uploaded MP4 (assets.upload_url), or a YouTube or TikTok link.
+	VideoURL Nullable[string] `json:"videoUrl"`
+	// With the accent colour, shades the band behind the page header.
+	SecondaryColor Nullable[string] `json:"secondaryColor"`
+	// The logo shown to visitors whose device uses a dark theme.
+	LogoDarkURL Nullable[string] `json:"logoDarkUrl"`
+	// A cover cropped for phones, shown in place of the cover on screens narrower than 640 px.
+	CoverMobileURL Nullable[string]                            `json:"coverMobileUrl"`
+	Theme          Nullable[OrganizationPageUpdateParamsTheme] `json:"theme"`
+	// The point of the cover image that stays in view when it is cropped, in percent from the left and from the
+	// top.
+	CoverFocus Nullable[OrganizationPageUpdateParamsCoverFocus] `json:"coverFocus"`
+	Seo        Nullable[OrganizationPageUpdateParamsSeo]        `json:"seo"`
+	// Brand guidelines, shown on the company page and linked from every campaign's brief.
+	Guidelines Nullable[OrganizationPageUpdateParamsGuidelines] `json:"guidelines"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
 func (p OrganizationPageUpdateParams) MarshalJSON() ([]byte, error) {
 	m := map[string]any{}
+	if p.Slug != nil {
+		m["slug"] = p.Slug
+	}
 	if p.Tagline.set {
 		m["tagline"] = p.Tagline
 	}
@@ -6294,6 +9862,220 @@ func (p OrganizationPageUpdateParams) MarshalJSON() ([]byte, error) {
 	if p.FeaturedCampaignID.set {
 		m["featuredCampaignId"] = p.FeaturedCampaignID
 	}
+	if p.Sections.set {
+		m["sections"] = p.Sections
+	}
+	if p.About.set {
+		m["about"] = p.About
+	}
+	if p.Values.set {
+		m["values"] = p.Values
+	}
+	if p.Faq.set {
+		m["faq"] = p.Faq
+	}
+	if p.Gallery.set {
+		m["gallery"] = p.Gallery
+	}
+	if p.Press.set {
+		m["press"] = p.Press
+	}
+	if p.Contact.set {
+		m["contact"] = p.Contact
+	}
+	if p.FeaturedCampaignIDs.set {
+		m["featuredCampaignIds"] = p.FeaturedCampaignIDs
+	}
+	if p.Stats.set {
+		m["stats"] = p.Stats
+	}
+	if p.VideoURL.set {
+		m["videoUrl"] = p.VideoURL
+	}
+	if p.SecondaryColor.set {
+		m["secondaryColor"] = p.SecondaryColor
+	}
+	if p.LogoDarkURL.set {
+		m["logoDarkUrl"] = p.LogoDarkURL
+	}
+	if p.CoverMobileURL.set {
+		m["coverMobileUrl"] = p.CoverMobileURL
+	}
+	if p.Theme.set {
+		m["theme"] = p.Theme
+	}
+	if p.CoverFocus.set {
+		m["coverFocus"] = p.CoverFocus
+	}
+	if p.Seo.set {
+		m["seo"] = p.Seo
+	}
+	if p.Guidelines.set {
+		m["guidelines"] = p.Guidelines
+	}
+	return json.Marshal(m)
+}
+
+type OrganizationPageUpdateParamsContactItem struct {
+	// Required. Like Email or Discord.
+	Label string `json:"label"`
+	// Required. An email address or a link.
+	Value any `json:"value"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsContactItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["label"] = p.Label
+	m["value"] = p.Value
+	return json.Marshal(m)
+}
+
+// OrganizationPageUpdateParamsCoverFocus: The point of the cover image that stays in view when it is cropped,
+// in percent from the left and from the top
+type OrganizationPageUpdateParamsCoverFocus struct {
+	// Required.
+	X int64 `json:"x"`
+	// Required.
+	Y int64 `json:"y"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsCoverFocus) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["x"] = p.X
+	m["y"] = p.Y
+	return json.Marshal(m)
+}
+
+type OrganizationPageUpdateParamsFaqItem struct {
+	// Required.
+	Question string `json:"question"`
+	// Required.
+	Answer string `json:"answer"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsFaqItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["question"] = p.Question
+	m["answer"] = p.Answer
+	return json.Marshal(m)
+}
+
+type OrganizationPageUpdateParamsGalleryItem struct {
+	// One of: image, video.
+	Type *string `json:"type"`
+	// Required. An address you host, or the `url` assets.upload_url returned. A video: an uploaded file, or a
+	// YouTube or TikTok link.
+	URL     string  `json:"url"`
+	Caption *string `json:"caption"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsGalleryItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Type != nil {
+		m["type"] = p.Type
+	}
+	m["url"] = p.URL
+	if p.Caption != nil {
+		m["caption"] = p.Caption
+	}
+	return json.Marshal(m)
+}
+
+// OrganizationPageUpdateParamsGuidelines: Brand guidelines, shown on the company page and linked from every
+// campaign's brief
+type OrganizationPageUpdateParamsGuidelines struct {
+	Dos            []string `json:"dos"`
+	Donts          []string `json:"donts"`
+	ApprovedClaims []string `json:"approvedClaims"`
+	BannedClaims   []string `json:"bannedClaims"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsGuidelines) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Dos != nil {
+		m["dos"] = p.Dos
+	}
+	if p.Donts != nil {
+		m["donts"] = p.Donts
+	}
+	if p.ApprovedClaims != nil {
+		m["approvedClaims"] = p.ApprovedClaims
+	}
+	if p.BannedClaims != nil {
+		m["bannedClaims"] = p.BannedClaims
+	}
+	return json.Marshal(m)
+}
+
+type OrganizationPageUpdateParamsPressItem struct {
+	// Required.
+	Name string `json:"name"`
+	// Required.
+	URL     string  `json:"url"`
+	LogoURL *string `json:"logoUrl"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsPressItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["name"] = p.Name
+	m["url"] = p.URL
+	if p.LogoURL != nil {
+		m["logoUrl"] = p.LogoURL
+	}
+	return json.Marshal(m)
+}
+
+type OrganizationPageUpdateParamsSections struct {
+	// Sections in the order the page shows them; ones left out follow in the usual order. One of: campaigns,
+	// about, values, results, creators, gallery, faq, press, guidelines, contact.
+	Order []string `json:"order"`
+	// Sections the page leaves out. `campaigns` is always shown. One of: campaigns, about, values, results,
+	// creators, gallery, faq, press, guidelines, contact.
+	Hidden []string `json:"hidden"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsSections) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Order != nil {
+		m["order"] = p.Order
+	}
+	if p.Hidden != nil {
+		m["hidden"] = p.Hidden
+	}
+	return json.Marshal(m)
+}
+
+type OrganizationPageUpdateParamsSeo struct {
+	Title       *string `json:"title"`
+	Description *string `json:"description"`
+	// The picture a shared link shows; the cover otherwise.
+	ImageURL *string `json:"imageUrl"`
+	// Asks search engines not to list the company page.
+	Noindex *bool `json:"noindex"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsSeo) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Title != nil {
+		m["title"] = p.Title
+	}
+	if p.Description != nil {
+		m["description"] = p.Description
+	}
+	if p.ImageURL != nil {
+		m["imageUrl"] = p.ImageURL
+	}
+	if p.Noindex != nil {
+		m["noindex"] = p.Noindex
+	}
 	return json.Marshal(m)
 }
 
@@ -6310,6 +10092,51 @@ func (p OrganizationPageUpdateParamsSocialLinksItem) MarshalJSON() ([]byte, erro
 	m["label"] = p.Label
 	m["url"] = p.URL
 	return json.Marshal(m)
+}
+
+type OrganizationPageUpdateParamsTheme struct {
+	// Corners of the page's buttons: rounded, pill or square. One of: rounded, pill, square.
+	Buttons *string `json:"buttons"`
+	// How the page's headings are set in the one font the site ships: heavy (extra bold), medium (semibold) or
+	// caps (capitals). One of: heavy, medium, caps.
+	Headings *string `json:"headings"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsTheme) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Buttons != nil {
+		m["buttons"] = p.Buttons
+	}
+	if p.Headings != nil {
+		m["headings"] = p.Headings
+	}
+	return json.Marshal(m)
+}
+
+type OrganizationPageUpdateParamsValuesItem struct {
+	// Required. One of: dollar, bolt, clock, shield, heart, star, users, chart, message, globe.
+	Icon string `json:"icon"`
+	// Required.
+	Title string `json:"title"`
+	// Required.
+	Text string `json:"text"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p OrganizationPageUpdateParamsValuesItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["icon"] = p.Icon
+	m["title"] = p.Title
+	m["text"] = p.Text
+	return json.Marshal(m)
+}
+
+type OrganizationPageValuesItem struct {
+	// One of: dollar, bolt, clock, shield, heart, star, users, chart, message, globe.
+	Icon  string `json:"icon"`
+	Title string `json:"title"`
+	Text  string `json:"text"`
 }
 
 // OrganizationRating: From public reviews by creators; null without any
@@ -6359,6 +10186,16 @@ func (p OrganizationUpdateParams) MarshalJSON() ([]byte, error) {
 		m["contactEmail"] = p.ContactEmail
 	}
 	return json.Marshal(m)
+}
+
+type OrganizationVerification struct {
+	// `pending`: a domain check was started (organization.verification.start) and has not passed yet. One of:
+	// verified, pending, unverified.
+	Status string `json:"status"`
+	// `dns`: the organization proved it controls its website's domain; `manual`: checked by Click Ambassador;
+	// null while unverified. One of: dns, manual.
+	Method     *string `json:"method,omitempty"`
+	VerifiedAt *Time   `json:"verifiedAt,omitempty"`
 }
 
 // OrganizationsCreateParams: the input of organizations.create.
@@ -6554,6 +10391,29 @@ func (p PackagesUpdateParamsTiersItem) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m)
 }
 
+type PageAnalytics struct {
+	Views                int64                       `json:"views"`
+	UniqueVisitors       int64                       `json:"uniqueVisitors"`
+	ApplicationsStarted  int64                       `json:"applicationsStarted"`
+	ApplicationsFinished int64                       `json:"applicationsFinished"`
+	Sections             []PageAnalyticsSectionsItem `json:"sections"`
+	Sources              []PageSource                `json:"sources"`
+}
+
+type PageAnalyticsSectionsItem struct {
+	// A section of the company page, or `reviews`.
+	Section string `json:"section"`
+	Views   int64  `json:"views"`
+}
+
+type PageSource struct {
+	Source              *string `json:"source,omitempty"`
+	Visits              int64   `json:"visits"`
+	UniqueVisitors      int64   `json:"uniqueVisitors"`
+	ApplicationsStarted int64   `json:"applicationsStarted"`
+	Applications        int64   `json:"applications"`
+}
+
 type Pagination struct {
 	Limit  int64 `json:"limit"`
 	Offset int64 `json:"offset"`
@@ -6564,19 +10424,23 @@ type Participation struct {
 	ID         string `json:"id"`
 	CampaignID string `json:"campaignId"`
 	CreatorID  string `json:"creatorId"`
-	// One of: invited, applied, pending_approval, approved, active, suspended, rejected, completed, withdrawn.
+	// One of: invited, applied, pending_approval, waitlisted, approved, active, suspended, rejected, completed,
+	// withdrawn.
 	Status             string                                `json:"status"`
 	ApplicationNote    *string                               `json:"applicationNote,omitempty"`
 	ApplicationAnswers []ParticipationApplicationAnswersItem `json:"applicationAnswers"`
 	Tags               []string                              `json:"tags"`
+	Shortlisted        bool                                  `json:"shortlisted"`
 	InvitationID       *string                               `json:"invitationId,omitempty"`
 	SocialAccountIDs   []string                              `json:"socialAccountIds"`
+	Source             *string                               `json:"source,omitempty"`
 	// Per-creator compensation terms that replace the campaign's, or null.
 	CompensationOverride  map[string]any `json:"compensationOverride,omitempty"`
 	ReferralParticipantID *string        `json:"referralParticipantId,omitempty"`
 	ReferralCode          *string        `json:"referralCode,omitempty"`
 	ReferralURL           *string        `json:"referralUrl,omitempty"`
 	AcceptedAt            *Time          `json:"acceptedAt,omitempty"`
+	WaitlistedAt          *Time          `json:"waitlistedAt,omitempty"`
 	CreatedAt             Time           `json:"createdAt"`
 }
 
@@ -6591,14 +10455,166 @@ type ParticipationsActivityBonusPayResult struct {
 	GrantedCents int64 `json:"grantedCents"`
 }
 
+// ParticipationsApproveParams: the input of participations.approve.
+type ParticipationsApproveParams struct {
+	// This creator's own pay, replacing the campaign's; absent: the campaign's terms. Needs the money:write
+	// scope.
+	Terms Nullable[ParticipationsApproveParamsTerms] `json:"terms"`
+	// A saved rate card of the campaign's type to take the terms from, instead of `terms`. Needs the money:write
+	// scope.
+	RateCardID *string `json:"rateCardId"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ParticipationsApproveParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Terms.set {
+		m["terms"] = p.Terms
+	}
+	if p.RateCardID != nil {
+		m["rateCardId"] = p.RateCardID
+	}
+	return json.Marshal(m)
+}
+
+// ParticipationsApproveParamsTerms: This creator's own pay, replacing the campaign's; absent: the campaign's
+// terms. Needs the money:write scope
+type ParticipationsApproveParamsTerms struct {
+	// Integer cents.
+	CPMCents *int64                                      `json:"cpmCents"`
+	Tiers    []ParticipationsApproveParamsTermsTiersItem `json:"tiers"`
+	// Integer cents.
+	MaxPayoutPerPublicationCents *int64 `json:"maxPayoutPerPublicationCents"`
+	// Integer cents.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents"`
+	// Integer cents.
+	PublicationBonusCents *int64                                 `json:"publicationBonusCents"`
+	Model                 *ParticipationsApproveParamsTermsModel `json:"model"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ParticipationsApproveParamsTerms) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.CPMCents != nil {
+		m["cpmCents"] = p.CPMCents
+	}
+	if p.Tiers != nil {
+		m["tiers"] = p.Tiers
+	}
+	if p.MaxPayoutPerPublicationCents != nil {
+		m["maxPayoutPerPublicationCents"] = p.MaxPayoutPerPublicationCents
+	}
+	if p.MaxPayoutPerCreatorCents != nil {
+		m["maxPayoutPerCreatorCents"] = p.MaxPayoutPerCreatorCents
+	}
+	if p.PublicationBonusCents != nil {
+		m["publicationBonusCents"] = p.PublicationBonusCents
+	}
+	if p.Model != nil {
+		m["model"] = p.Model
+	}
+	return json.Marshal(m)
+}
+
+type ParticipationsApproveParamsTermsModel struct {
+	// Required. One of: percent, fixed, recurring, tiered, lead, hybrid.
+	Type                string                                           `json:"type"`
+	RateBPS             *int64                                           `json:"rateBps"`
+	AmountCents         *int64                                           `json:"amountCents"`
+	DurationMonths      *int64                                           `json:"durationMonths"`
+	Tiers               []ParticipationsApproveParamsTermsModelTiersItem `json:"tiers"`
+	ActivityAmountCents *int64                                           `json:"activityAmountCents"`
+	Commission          *ParticipationsApproveParamsTermsModelCommission `json:"commission"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ParticipationsApproveParamsTermsModel) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["type"] = p.Type
+	if p.RateBPS != nil {
+		m["rateBps"] = p.RateBPS
+	}
+	if p.AmountCents != nil {
+		m["amountCents"] = p.AmountCents
+	}
+	if p.DurationMonths != nil {
+		m["durationMonths"] = p.DurationMonths
+	}
+	if p.Tiers != nil {
+		m["tiers"] = p.Tiers
+	}
+	if p.ActivityAmountCents != nil {
+		m["activityAmountCents"] = p.ActivityAmountCents
+	}
+	if p.Commission != nil {
+		m["commission"] = p.Commission
+	}
+	return json.Marshal(m)
+}
+
+type ParticipationsApproveParamsTermsModelCommission struct {
+	// Required. One of: percent, fixed.
+	Type        string `json:"type"`
+	RateBPS     *int64 `json:"rateBps"`
+	AmountCents *int64 `json:"amountCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ParticipationsApproveParamsTermsModelCommission) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["type"] = p.Type
+	if p.RateBPS != nil {
+		m["rateBps"] = p.RateBPS
+	}
+	if p.AmountCents != nil {
+		m["amountCents"] = p.AmountCents
+	}
+	return json.Marshal(m)
+}
+
+type ParticipationsApproveParamsTermsModelTiersItem struct {
+	// Required.
+	FromConversions int64 `json:"fromConversions"`
+	// Required.
+	AmountCents int64 `json:"amountCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ParticipationsApproveParamsTermsModelTiersItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["fromConversions"] = p.FromConversions
+	m["amountCents"] = p.AmountCents
+	return json.Marshal(m)
+}
+
+type ParticipationsApproveParamsTermsTiersItem struct {
+	// Required.
+	FromViews int64 `json:"fromViews"`
+	// Required. Integer cents.
+	CPMCents int64 `json:"cpmCents"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ParticipationsApproveParamsTermsTiersItem) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["fromViews"] = p.FromViews
+	m["cpmCents"] = p.CPMCents
+	return json.Marshal(m)
+}
+
 // ParticipationsListParams: the input of participations.list.
 type ParticipationsListParams struct {
 	Limit  int64 `json:"-"`
 	Offset int64 `json:"-"`
 	// Required.
 	CampaignID string `json:"-"`
-	// One of: invited, applied, pending_approval, approved, active, suspended, rejected, completed, withdrawn.
+	// One of: invited, applied, pending_approval, waitlisted, approved, active, suspended, rejected, completed,
+	// withdrawn.
 	Status string `json:"-"`
+	// Only applications your team shortlisted (true) or did not (false).
+	Shortlisted *bool `json:"-"`
+	// One of: newest, score.
+	Sort string `json:"-"`
 }
 
 func (p *ParticipationsListParams) query() url.Values {
@@ -6613,6 +10629,12 @@ func (p *ParticipationsListParams) query() url.Values {
 	if p.Status != "" {
 		q.Set("status", p.Status)
 	}
+	if p.Shortlisted != nil {
+		q.Set("shortlisted", strconv.FormatBool(*p.Shortlisted))
+	}
+	if p.Sort != "" {
+		q.Set("sort", p.Sort)
+	}
 	return q
 }
 
@@ -6623,6 +10645,7 @@ type ParticipationsListResponse struct {
 
 type ParticipationsListResponseDataItem struct {
 	Participation Participation                             `json:"participation"`
+	Score         ParticipationsListResponseDataItemScore   `json:"score"`
 	Creator       ParticipationsListResponseDataItemCreator `json:"creator"`
 }
 
@@ -6634,10 +10657,24 @@ type ParticipationsListResponseDataItemCreator struct {
 	Country     *string `json:"country,omitempty"`
 }
 
+type ParticipationsListResponseDataItemScore struct {
+	// 0 to 100: the points earned as a percent of the points possible.
+	Score int64                                                        `json:"score"`
+	Parts map[string]ParticipationsListResponseDataItemScorePartsValue `json:"parts"`
+}
+
+type ParticipationsListResponseDataItemScorePartsValue struct {
+	Points int64 `json:"points"`
+	// 0 when the part does not apply: a campaign that names no category.
+	Max int64 `json:"max"`
+}
+
 // ParticipationsRejectParams: the input of participations.reject.
 type ParticipationsRejectParams struct {
 	// Shown to the creator.
 	Note *string `json:"note"`
+	// Another of the organization's campaigns, scheduled or active, to invite this creator to instead.
+	InviteToCampaignID *string `json:"inviteToCampaignId"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -6646,6 +10683,22 @@ func (p ParticipationsRejectParams) MarshalJSON() ([]byte, error) {
 	if p.Note != nil {
 		m["note"] = p.Note
 	}
+	if p.InviteToCampaignID != nil {
+		m["inviteToCampaignId"] = p.InviteToCampaignID
+	}
+	return json.Marshal(m)
+}
+
+// ParticipationsShortlistSetParams: the input of participations.shortlist.set.
+type ParticipationsShortlistSetParams struct {
+	// Required.
+	Shortlisted bool `json:"shortlisted"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ParticipationsShortlistSetParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["shortlisted"] = p.Shortlisted
 	return json.Marshal(m)
 }
 
@@ -6834,6 +10887,7 @@ type Payment struct {
 	Status     string  `json:"status"`
 	Provider   string  `json:"provider"`
 	ExternalID *string `json:"externalId,omitempty"`
+	AutoTopUp  bool    `json:"autoTopUp"`
 	CreatedAt  Time    `json:"createdAt"`
 }
 
@@ -7005,6 +11059,7 @@ type ProfileUpdateParams struct {
 	// One of: clipper, influencer, affiliate, ambassador, ugc, publisher.
 	CreatorTypes   []string `json:"creatorTypes"`
 	ListedPublicly *bool    `json:"listedPublicly"`
+	ShowcaseClips  *bool    `json:"showcaseClips"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -7066,6 +11121,9 @@ func (p ProfileUpdateParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.ListedPublicly != nil {
 		m["listedPublicly"] = p.ListedPublicly
+	}
+	if p.ShowcaseClips != nil {
+		m["showcaseClips"] = p.ShowcaseClips
 	}
 	return json.Marshal(m)
 }
@@ -7168,14 +11226,16 @@ type PublicCampaign struct {
 	// archived.
 	Status string `json:"status"`
 	// One of: public, application, invite_only.
-	AccessMode string                      `json:"accessMode"`
-	Platforms  []string                    `json:"platforms"`
-	Industry   *string                     `json:"industry,omitempty"`
-	StartsAt   *Time                       `json:"startsAt,omitempty"`
-	EndsAt     *Time                       `json:"endsAt,omitempty"`
-	OrgName    string                      `json:"orgName"`
-	Brand      *PublicCampaignBrand        `json:"brand,omitempty"`
-	Headline   CreatorCompensationHeadline `json:"headline"`
+	AccessMode string   `json:"accessMode"`
+	Platforms  []string `json:"platforms"`
+	Industry   *string  `json:"industry,omitempty"`
+	StartsAt   *Time    `json:"startsAt,omitempty"`
+	EndsAt     *Time    `json:"endsAt,omitempty"`
+	OrgName    string   `json:"orgName"`
+	// Whether the organization behind the campaign is verified.
+	OrgVerified bool                        `json:"orgVerified"`
+	Brand       *PublicCampaignBrand        `json:"brand,omitempty"`
+	Headline    CreatorCompensationHeadline `json:"headline"`
 	// Clipping: the brief's length guidance. Ambassador: the product promoted.
 	Summary  *string               `json:"summary,omitempty"`
 	CoverURL *string               `json:"coverUrl,omitempty"`
@@ -7186,8 +11246,20 @@ type PublicCampaign struct {
 	Eligibility PublicCampaignEligibility `json:"eligibility"`
 	// What a creator earns. Program credentials and link templates are never included.
 	Terms *PublicCampaignTerms `json:"terms,omitempty"`
+	// A change of terms that creators were given notice of: `terms` still shows what is in force, this what
+	// changes and when. Clips submitted before `effectiveAt` keep the current terms.
+	UpcomingTerms *PublicCampaignUpcomingTerms `json:"upcomingTerms,omitempty"`
 	// Cover, gallery, highlights, FAQ, application questions and perks.
 	Presentation PublicCampaignPresentation `json:"presentation"`
+	// Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents
+	// paid out to creators. Each null when switched off or still zero.
+	Stats *PublicCampaignStats `json:"stats,omitempty"`
+	// The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see
+	// the `locale` query parameter); null: as the business first wrote them.
+	Locale *string `json:"locale,omitempty"`
+	// The campaign's most viewed verified clips, only of creators who agreed to have their work shown; each with
+	// the range of what it earned. Empty when the listing hides its `clips` section.
+	ExampleClips []PublicCampaignExampleClipsItem `json:"exampleClips,omitempty"`
 }
 
 type PublicCampaignBrand struct {
@@ -7204,12 +11276,15 @@ type PublicCampaignBrief struct {
 	Messaging *string `json:"messaging,omitempty"`
 	// Accounts or names every publication must mention.
 	RequiredMentions []string `json:"requiredMentions"`
+	// Names that must be said out loud in the video, checked against what is heard in a draft.
+	SpokenMentions []string `json:"spokenMentions"`
 	// Hashtags every publication must carry.
 	Hashtags []string `json:"hashtags"`
 	// Things creators must not say.
 	ProhibitedClaims []string `json:"prohibitedClaims"`
-	// Content angles creators can pick from, like "before and after" or "day in the life".
-	Angles []string `json:"angles"`
+	// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats,
+	// examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+	Angles []any `json:"angles"`
 	// How long a clip should be, like 15 to 45 seconds.
 	LengthGuidance *string `json:"lengthGuidance,omitempty"`
 	// Shortest clip accepted, in seconds; drafts are checked against it.
@@ -7240,14 +11315,16 @@ type PublicCampaignCard struct {
 	// archived.
 	Status string `json:"status"`
 	// One of: public, application, invite_only.
-	AccessMode string                      `json:"accessMode"`
-	Platforms  []string                    `json:"platforms"`
-	Industry   *string                     `json:"industry,omitempty"`
-	StartsAt   *Time                       `json:"startsAt,omitempty"`
-	EndsAt     *Time                       `json:"endsAt,omitempty"`
-	OrgName    string                      `json:"orgName"`
-	Brand      *PublicCampaignCardBrand    `json:"brand,omitempty"`
-	Headline   CreatorCompensationHeadline `json:"headline"`
+	AccessMode string   `json:"accessMode"`
+	Platforms  []string `json:"platforms"`
+	Industry   *string  `json:"industry,omitempty"`
+	StartsAt   *Time    `json:"startsAt,omitempty"`
+	EndsAt     *Time    `json:"endsAt,omitempty"`
+	OrgName    string   `json:"orgName"`
+	// Whether the organization behind the campaign is verified.
+	OrgVerified bool                        `json:"orgVerified"`
+	Brand       *PublicCampaignCardBrand    `json:"brand,omitempty"`
+	Headline    CreatorCompensationHeadline `json:"headline"`
 	// Clipping: the brief's length guidance. Ambassador: the product promoted.
 	Summary  *string `json:"summary,omitempty"`
 	CoverURL *string `json:"coverUrl,omitempty"`
@@ -7263,6 +11340,17 @@ type PublicCampaignCompany struct {
 	Slug     string `json:"slug"`
 	Name     string `json:"name"`
 	Verified bool   `json:"verified"`
+	// Brand guidelines, shown on the company page and linked from every campaign's brief.
+	Guidelines *PublicCampaignCompanyGuidelines `json:"guidelines,omitempty"`
+}
+
+// PublicCampaignCompanyGuidelines: Brand guidelines, shown on the company page and linked from every
+// campaign's brief
+type PublicCampaignCompanyGuidelines struct {
+	Dos            []string `json:"dos"`
+	Donts          []string `json:"donts"`
+	ApprovedClaims []string `json:"approvedClaims"`
+	BannedClaims   []string `json:"bannedClaims"`
 }
 
 type PublicCampaignEligibility struct {
@@ -7274,10 +11362,39 @@ type PublicCampaignEligibility struct {
 	RequireVerifiedAccount bool     `json:"requireVerifiedAccount"`
 }
 
+type PublicCampaignExampleClipsItem struct {
+	URL      string                                `json:"url"`
+	Platform string                                `json:"platform"`
+	Views    int64                                 `json:"views"`
+	Creator  PublicCampaignExampleClipsItemCreator `json:"creator"`
+	Earnings EarningsBand                          `json:"earnings"`
+	Currency string                                `json:"currency"`
+}
+
+type PublicCampaignExampleClipsItemCreator struct {
+	DisplayName string `json:"displayName"`
+	// Null when the creator is not in the public directory.
+	Username  *string `json:"username,omitempty"`
+	AvatarURL *string `json:"avatarUrl,omitempty"`
+}
+
 // PublicCampaignPresentation: Cover, gallery, highlights, FAQ, application questions and perks
 type PublicCampaignPresentation struct {
-	CoverURL   *string                                   `json:"coverUrl,omitempty"`
-	Gallery    []string                                  `json:"gallery"`
+	Sections PublicCampaignPresentationSections `json:"sections"`
+	// The language the listing's own text is written in.
+	Language string `json:"language"`
+	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
+	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
+	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
+	Translations map[string]PublicCampaignPresentationTranslationsValue `json:"translations"`
+	CoverURL     *string                                                `json:"coverUrl,omitempty"`
+	// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host
+	// or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+	Gallery []any `json:"gallery"`
+	// Counts the listing shows, computed from records: creators (accepted creators), clips (verified
+	// publications), paid (paid out to creators). Each appears once it is above zero. One of: creators, clips,
+	// paid.
+	LiveStats  []string                                  `json:"liveStats"`
 	Highlights []string                                  `json:"highlights"`
 	Faq        []PublicCampaignPresentationFaqItem       `json:"faq"`
 	Questions  []PublicCampaignPresentationQuestionsItem `json:"questions"`
@@ -7298,8 +11415,47 @@ type PublicCampaignPresentationQuestionsItem struct {
 	Required bool     `json:"required"`
 }
 
+type PublicCampaignPresentationSections struct {
+	// Sections in the order the listing shows them; ones left out follow in the usual order. One of: stats,
+	// about, gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Order []string `json:"order"`
+	// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example
+	// clips, the campaign's most viewed verified clips of creators who agreed to be shown. One of: stats, about,
+	// gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Hidden []string `json:"hidden"`
+}
+
+type PublicCampaignPresentationTranslationsValue struct {
+	// The listing's title, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// In place of the campaign description.
+	Summary    *string                                              `json:"summary,omitempty"`
+	Highlights []string                                             `json:"highlights,omitempty"`
+	Faq        []PublicCampaignPresentationTranslationsValueFaqItem `json:"faq,omitempty"`
+}
+
+type PublicCampaignPresentationTranslationsValueFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+// PublicCampaignStats: Counts the business chose to show (`presentation.liveStats`): accepted creators,
+// verified clips, cents paid out to creators. Each null when switched off or still zero
+type PublicCampaignStats struct {
+	Creators *int64 `json:"creators,omitempty"`
+	Clips    *int64 `json:"clips,omitempty"`
+	// Integer cents.
+	PaidCents *int64 `json:"paidCents,omitempty"`
+}
+
 // PublicCampaignTerms: What a creator earns. Program credentials and link templates are never included
 type PublicCampaignTerms struct {
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls []PublicCampaignTermsControlsItem `json:"controls,omitempty"`
 	// Content approval before posting. Drafts go through creator.drafts.submit and drafts.approve /
 	// drafts.request_changes / drafts.reject.
 	Approval *PublicCampaignTermsApproval `json:"approval,omitempty"`
@@ -7316,6 +11472,10 @@ type PublicCampaignTerms struct {
 	// The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is
 	// earned beyond it is credited in later weeks.
 	MaxSpendPerWeekCents *int64 `json:"maxSpendPerWeekCents,omitempty"`
+	// What happens when the budget is used up. `pause` (the default): the campaign waits as `budget_exhausted`
+	// and runs again when money is added. `end`: it is completed for good, and what is left of the budget after
+	// the holds is refunded. One of: pause, end.
+	OnBudgetExhausted *string `json:"onBudgetExhausted,omitempty"`
 	// Required to publish. Cents paid per 1,000 verified views.
 	CPMCents *int64 `json:"cpmCents,omitempty"`
 	// A different rate from a view count upward, ascending by fromViews.
@@ -7326,6 +11486,11 @@ type PublicCampaignTerms struct {
 	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry,omitempty"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
+	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
+	// rate, never a country rate on their own word. One of: profile, audience.
+	CountryRateBasis *string `json:"countryRateBasis,omitempty"`
 	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
 	// "youtube": 40}; platforms not listed have no limit of their own.
 	BudgetShareByPlatform map[string]int64 `json:"budgetShareByPlatform,omitempty"`
@@ -7341,6 +11506,12 @@ type PublicCampaignTerms struct {
 	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
 	// while the campaign runs.
 	ViewWindowDays *int64 `json:"viewWindowDays,omitempty"`
+	// The most clips one creator may submit in one UTC day; a submission beyond it is refused (422). Absent: no
+	// limit.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay,omitempty"`
+	// How many clips a week (Monday to Sunday, UTC) the campaign hopes for from each creator: active
+	// participants who are behind on Thursday are reminded once. A reminder only, never a penalty.
+	MinClipsPerWeek *int64 `json:"minClipsPerWeek,omitempty"`
 	// A publication earns nothing below this many views.
 	MinQualifyingViews *int64 `json:"minQualifyingViews,omitempty"`
 	// The most one publication can earn, in cents.
@@ -7349,8 +11520,37 @@ type PublicCampaignTerms struct {
 	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents,omitempty"`
 	// Flat bonus in cents for each approved publication.
 	PublicationBonusCents *int64 `json:"publicationBonusCents,omitempty"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents,omitempty"`
 	// One-time bonuses when a publication reaches a view count, ascending by views.
 	Milestones []PublicCampaignTermsMilestonesItem `json:"milestones,omitempty"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []PublicCampaignTermsBoostsItem `json:"boosts,omitempty"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []PublicCampaignTermsPoolsItem `json:"pools,omitempty"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *PublicCampaignTermsCPMBoost `json:"cpmBoost,omitempty"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *PublicCampaignTermsPayout `json:"payout,omitempty"`
 	// Days earnings wait before they can be paid out (0 to 365).
 	HoldDays int64 `json:"holdDays"`
 	// One of: clipping, ambassador.
@@ -7379,6 +11579,102 @@ type PublicCampaignTermsApproval struct {
 	SlaHours *int64 `json:"slaHours,omitempty"`
 }
 
+type PublicCampaignTermsBoostsItem struct {
+	// What creators are told, like "Double CPM weekend".
+	Name     string `json:"name"`
+	StartsAt Time   `json:"startsAt"`
+	EndsAt   Time   `json:"endsAt"`
+	// The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// PublicCampaignTermsCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their platform or
+// country rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer they
+// referred in the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from
+// the fourth customer on. Paying customers are counted from the program's recorded commissions on payments
+// (refunded or voided ones do not count). The higher rate applies to all of the creator's clips the next time
+// their views are counted, to views already counted too; what was already earned is never taken back when a
+// customer is refunded
+type PublicCampaignTermsCPMBoost struct {
+	// Percent added to the creator's rate for each paying customer they brought in through the linked referral
+	// program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent int64 `json:"maxPercent"`
+}
+
+type PublicCampaignTermsControlsItem struct {
+	// A label for your own reading.
+	Name *string `json:"name,omitempty"`
+	// Every condition given must hold; none given: everyone.
+	When PublicCampaignTermsControlsItemWhen `json:"when"`
+	// What the rule sets. A setting left out is taken from the next rule that matches and has it.
+	Then PublicCampaignTermsControlsItemThen `json:"then"`
+}
+
+// PublicCampaignTermsControlsItemThen: What the rule sets. A setting left out is taken from the next rule
+// that matches and has it
+type PublicCampaignTermsControlsItemThen struct {
+	// What happens when such a creator joins or applies: in at once, held for a member to decide, or refused.
+	// One of: approve, review, reject.
+	Application *string `json:"application,omitempty"`
+	// Whether each of their clips needs an approved draft first, whatever `approval.content` says. One of:
+	// required, not_required.
+	Drafts *string `json:"drafts,omitempty"`
+	// `auto`: views earn as the platform reports them. `review`: a clip's views earn only once a member has
+	// approved them (publications.views.approve). One of: auto, review.
+	Views *string `json:"views,omitempty"`
+	// With `views: review`: this many views of a clip earn without approval; only what is beyond waits.
+	AutoViews *int64 `json:"autoViews,omitempty"`
+	// Days their earnings wait before payout, instead of the campaign's holdDays.
+	HoldDays *int64 `json:"holdDays,omitempty"`
+	// Their base rate as a percent of the campaign's: 150 pays one and a half times cpmCents.
+	CPMPercent *int64 `json:"cpmPercent,omitempty"`
+	// The most they can earn in the campaign, instead of the campaign's cap.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents,omitempty"`
+	// The most clips they may submit in one UTC day, instead of the campaign's maxClipsPerDay.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay,omitempty"`
+}
+
+// PublicCampaignTermsControlsItemWhen: Every condition given must hold; none given: everyone
+type PublicCampaignTermsControlsItemWhen struct {
+	// Creators at this level or above (new, rising, pro, top: computed by Click Ambassador from a creator's
+	// record). One of: new, rising, pro, top.
+	MinLevel *string `json:"minLevel,omitempty"`
+	// Creators at this level or below. One of: new, rising, pro, top.
+	MaxLevel *string `json:"maxLevel,omitempty"`
+	// Followers of the creator's largest account (of the clip's account, for a clip).
+	MinFollowers *int64 `json:"minFollowers,omitempty"`
+	MaxFollowers *int64 `json:"maxFollowers,omitempty"`
+	// Whether the creator's audience figures were read from a platform's own analytics.
+	VerifiedAudience *bool `json:"verifiedAudience,omitempty"`
+	// Creators whose profile country is one of these; a creator without a country never matches.
+	Countries []string `json:"countries,omitempty"`
+	// Creators whose profile country is none of these, or who gave none:
+	// [{when:{notCountries:["US","CA"]},then:{application:"reject"}}] refuses everyone outside the two.
+	NotCountries []string `json:"notCountries,omitempty"`
+	// With minAudiencePercent: creators with at least that share of their audience in this country. Only
+	// verified audience figures count; a creator without them never matches.
+	AudienceCountry *string `json:"audienceCountry,omitempty"`
+	// The share for audienceCountry; 1 when absent.
+	MinAudiencePercent *int64 `json:"minAudiencePercent,omitempty"`
+	// Verified views of all the creator's approved publications on Click Ambassador.
+	MinVerifiedViews *int64 `json:"minVerifiedViews,omitempty"`
+	// Campaigns and orders the creator has completed.
+	MinCompleted *int64 `json:"minCompleted,omitempty"`
+	// Percent of the creator's reviewed publications that were approved; a creator with none reviewed never
+	// matches.
+	MinApprovalRate *int64 `json:"minApprovalRate,omitempty"`
+	// The creator's average rating from businesses; a creator without ratings never matches.
+	MinRating *float64 `json:"minRating,omitempty"`
+	// Clips on these platforms only; such a rule says nothing about applications. One of: tiktok, instagram,
+	// youtube, facebook, x.
+	Platforms []string `json:"platforms,omitempty"`
+	// Only the creator's first N clips in this campaign (a trial period); such a rule says nothing about
+	// applications.
+	FirstClips *int64 `json:"firstClips,omitempty"`
+}
+
 // PublicCampaignTermsFunding: How the budget is paid in. {mode:escrow} (default): the whole budget before
 // publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with
 // campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives;
@@ -7402,11 +11698,39 @@ type PublicCampaignTermsFundingAutoTopUp struct {
 	BelowCents int64 `json:"belowCents"`
 	// What each charge adds, in cents.
 	AmountCents int64 `json:"amountCents"`
+	// The most automatic top-ups may charge in one calendar month (UTC), in cents. Once reached nothing more is
+	// charged that month: the finance team is told once, and the campaign stops for lack of money as it would
+	// without top-ups, until funds are added by hand or the month turns. Absent: no ceiling.
+	MaxPerMonthCents *int64 `json:"maxPerMonthCents,omitempty"`
 }
 
 type PublicCampaignTermsMilestonesItem struct {
 	Views      int64 `json:"views"`
 	BonusCents int64 `json:"bonusCents"`
+}
+
+// PublicCampaignTermsPayout: When what creators earned in this campaign becomes payable. Payouts themselves
+// are one per creator across all their campaigns, on the creator's own schedule and minimum: this decides
+// when this campaign's earnings join their available balance
+type PublicCampaignTermsPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule,omitempty"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents,omitempty"`
+}
+
+type PublicCampaignTermsPoolsItem struct {
+	Name string `json:"name"`
+	// Split equally between the winning clips' creators, paid from the budget; the platform fee is charged on
+	// top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// How many clips win.
+	Top    int64  `json:"top"`
+	Metric string `json:"metric"`
+	Period string `json:"period"`
 }
 
 type PublicCampaignTermsProduct struct {
@@ -7432,6 +11756,33 @@ type PublicCampaignTermsRights struct {
 type PublicCampaignTermsTiersItem struct {
 	FromViews int64 `json:"fromViews"`
 	CPMCents  int64 `json:"cpmCents"`
+}
+
+// PublicCampaignUpcomingTerms: A change of terms that creators were given notice of: `terms` still shows what
+// is in force, this what changes and when. Clips submitted before `effectiveAt` keep the current terms
+type PublicCampaignUpcomingTerms struct {
+	EffectiveAt Time                                               `json:"effectiveAt"`
+	Changes     map[string]PublicCampaignUpcomingTermsChangesValue `json:"changes"`
+}
+
+type PublicCampaignUpcomingTermsChangesValue struct {
+	From any `json:"from"`
+	To   any `json:"to"`
+}
+
+// PublicCampaignsGetParams: the input of public.campaigns.get.
+type PublicCampaignsGetParams struct {
+	// The language to read the listing in, like `es` or `pt-BR`: picks among the translations the business wrote
+	// (`presentation.translations`). Left out: the listing as first written.
+	Locale string `json:"-"`
+}
+
+func (p *PublicCampaignsGetParams) query() url.Values {
+	q := url.Values{}
+	if p.Locale != "" {
+		q.Set("locale", p.Locale)
+	}
+	return q
 }
 
 // PublicCampaignsListParams: the input of public.campaigns.list.
@@ -7526,23 +11877,35 @@ type PublicCompaniesListResponse struct {
 }
 
 type PublicCompany struct {
-	ID               string                         `json:"id"`
-	Slug             string                         `json:"slug"`
-	Name             string                         `json:"name"`
-	Industry         *string                        `json:"industry,omitempty"`
-	Country          *string                        `json:"country,omitempty"`
-	LogoURL          *string                        `json:"logoUrl,omitempty"`
-	Verified         bool                           `json:"verified"`
-	CoverURL         *string                        `json:"coverUrl,omitempty"`
-	Tagline          *string                        `json:"tagline,omitempty"`
-	Rating           *CreatorRating                 `json:"rating,omitempty"`
-	Description      *string                        `json:"description,omitempty"`
-	Website          *string                        `json:"website,omitempty"`
-	AccentColor      *string                        `json:"accentColor,omitempty"`
-	SocialLinks      []PublicCompanySocialLinksItem `json:"socialLinks"`
-	FeaturedCampaign *PublicCampaignCard            `json:"featuredCampaign,omitempty"`
-	Reviews          []PublicReview                 `json:"reviews"`
-	Brands           []PublicCompanyBrandsItem      `json:"brands"`
+	ID          string                         `json:"id"`
+	Slug        string                         `json:"slug"`
+	Name        string                         `json:"name"`
+	Industry    *string                        `json:"industry,omitempty"`
+	Country     *string                        `json:"country,omitempty"`
+	LogoURL     *string                        `json:"logoUrl,omitempty"`
+	Verified    bool                           `json:"verified"`
+	CoverURL    *string                        `json:"coverUrl,omitempty"`
+	Tagline     *string                        `json:"tagline,omitempty"`
+	Rating      *CreatorRating                 `json:"rating,omitempty"`
+	Description *string                        `json:"description,omitempty"`
+	Website     *string                        `json:"website,omitempty"`
+	AccentColor *string                        `json:"accentColor,omitempty"`
+	SocialLinks []PublicCompanySocialLinksItem `json:"socialLinks"`
+	// The first of featuredCampaigns.
+	FeaturedCampaign *PublicCampaignCard `json:"featuredCampaign,omitempty"`
+	// Campaigns the company pins to the top, in its order, while they are listed.
+	FeaturedCampaigns []PublicCampaignCard `json:"featuredCampaigns"`
+	// The page's sections in the company's order, hidden ones left out. One of: campaigns, about, values,
+	// results, creators, gallery, faq, press, guidelines, contact.
+	Sections []string `json:"sections"`
+	// The company's own words and media; a hidden section's content is empty.
+	Page PublicCompanyPage `json:"page"`
+	// Creators with the most verified views in the company's campaigns who agreed to have their work shown
+	// (`showcaseClips` on their profile). Empty when the page hides the section.
+	TopCreators []PublicCompanyTopCreatorsItem `json:"topCreators"`
+	Trust       CompanyTrust                   `json:"trust"`
+	Reviews     []PublicReview                 `json:"reviews"`
+	Brands      []PublicCompanyBrandsItem      `json:"brands"`
 	// The company's open campaigns, one page of them.
 	Campaigns PublicCompanyCampaigns `json:"campaigns"`
 }
@@ -7576,9 +11939,122 @@ type PublicCompanyCard struct {
 	OpenCampaigns int64 `json:"openCampaigns"`
 }
 
+// PublicCompanyPage: The company's own words and media; a hidden section's content is empty
+type PublicCompanyPage struct {
+	// Plain text. A blank line starts a paragraph; a line starting with `## ` is a heading.
+	About *string `json:"about,omitempty"`
+	// Why creators work with the company: none, or 3 to 6 cards.
+	Values  []PublicCompanyPageValuesItem  `json:"values"`
+	Faq     []PublicCompanyPageFaqItem     `json:"faq"`
+	Gallery []PublicCompanyPageGalleryItem `json:"gallery"`
+	// "As seen on": where the company was written about.
+	Press   []PublicCompanyPagePressItem   `json:"press"`
+	Contact []PublicCompanyPageContactItem `json:"contact"`
+	// Brand guidelines, shown on the company page and linked from every campaign's brief.
+	Guidelines PublicCompanyPageGuidelines `json:"guidelines"`
+	// A video in place of the cover: an uploaded MP4 (assets.upload_url), or a YouTube or TikTok link.
+	VideoURL *string `json:"videoUrl,omitempty"`
+	// With the accent colour, shades the band behind the page header.
+	SecondaryColor *string `json:"secondaryColor,omitempty"`
+	// The logo shown to visitors whose device uses a dark theme.
+	LogoDarkURL *string `json:"logoDarkUrl,omitempty"`
+	// The point of the cover image that stays in view when it is cropped, in percent from the left and from the
+	// top.
+	CoverFocus *PublicCompanyPageCoverFocus `json:"coverFocus,omitempty"`
+	// A cover cropped for phones, shown in place of the cover on screens narrower than 640 px.
+	CoverMobileURL *string                `json:"coverMobileUrl,omitempty"`
+	Theme          PublicCompanyPageTheme `json:"theme"`
+	Seo            PublicCompanyPageSeo   `json:"seo"`
+}
+
+type PublicCompanyPageContactItem struct {
+	// Like Email or Discord.
+	Label string `json:"label"`
+	// An email address or a link.
+	Value any `json:"value"`
+}
+
+// PublicCompanyPageCoverFocus: The point of the cover image that stays in view when it is cropped, in percent
+// from the left and from the top
+type PublicCompanyPageCoverFocus struct {
+	X int64 `json:"x"`
+	Y int64 `json:"y"`
+}
+
+type PublicCompanyPageFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+type PublicCompanyPageGalleryItem struct {
+	// One of: image, video.
+	Type string `json:"type"`
+	// An address you host, or the `url` assets.upload_url returned. A video: an uploaded file, or a YouTube or
+	// TikTok link.
+	URL     string  `json:"url"`
+	Caption *string `json:"caption,omitempty"`
+}
+
+// PublicCompanyPageGuidelines: Brand guidelines, shown on the company page and linked from every campaign's
+// brief
+type PublicCompanyPageGuidelines struct {
+	Dos            []string `json:"dos"`
+	Donts          []string `json:"donts"`
+	ApprovedClaims []string `json:"approvedClaims"`
+	BannedClaims   []string `json:"bannedClaims"`
+}
+
+type PublicCompanyPagePressItem struct {
+	Name    string  `json:"name"`
+	URL     string  `json:"url"`
+	LogoURL *string `json:"logoUrl,omitempty"`
+}
+
+type PublicCompanyPageSeo struct {
+	Title       *string `json:"title,omitempty"`
+	Description *string `json:"description,omitempty"`
+	// The picture a shared link shows; the cover otherwise.
+	ImageURL *string `json:"imageUrl,omitempty"`
+	// Asks search engines not to list the company page.
+	Noindex bool `json:"noindex"`
+}
+
+type PublicCompanyPageTheme struct {
+	// Corners of the page's buttons: rounded, pill or square. One of: rounded, pill, square.
+	Buttons string `json:"buttons"`
+	// How the page's headings are set in the one font the site ships: heavy (extra bold), medium (semibold) or
+	// caps (capitals). One of: heavy, medium, caps.
+	Headings string `json:"headings"`
+}
+
+type PublicCompanyPageValuesItem struct {
+	// One of: dollar, bolt, clock, shield, heart, star, users, chart, message, globe.
+	Icon  string `json:"icon"`
+	Title string `json:"title"`
+	Text  string `json:"text"`
+}
+
 type PublicCompanySocialLinksItem struct {
 	Label string `json:"label"`
 	URL   string `json:"url"`
+}
+
+type PublicCompanyTopCreatorsItem struct {
+	DisplayName string `json:"displayName"`
+	// Null when the creator is not in the public directory.
+	Username      *string      `json:"username,omitempty"`
+	AvatarURL     *string      `json:"avatarUrl,omitempty"`
+	VerifiedViews int64        `json:"verifiedViews"`
+	Earnings      EarningsBand `json:"earnings"`
+	Currency      string       `json:"currency"`
+	// Their most viewed verified clips for this company.
+	Clips []PublicCompanyTopCreatorsItemClipsItem `json:"clips"`
+}
+
+type PublicCompanyTopCreatorsItemClipsItem struct {
+	URL      string `json:"url"`
+	Platform string `json:"platform"`
+	Views    int64  `json:"views"`
 }
 
 type PublicCreator struct {
@@ -7621,6 +12097,8 @@ type PublicCreatorAudience struct {
 	// Present when the figures were read from that platform's own analytics of the creator's connected account;
 	// absent: stated by the creator.
 	Verified *string `json:"verified,omitempty"`
+	// With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week.
+	AsOf *string `json:"asOf,omitempty"`
 	// The largest age group. One of: 13-17, 18-24, 25-34, 35-44, 45+.
 	AgeGroup      *string `json:"ageGroup,omitempty"`
 	FemalePercent *int64  `json:"femalePercent,omitempty"`
@@ -7809,21 +12287,33 @@ type PublicationDetail struct {
 	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
 	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
 	SyncError    *string `json:"syncError,omitempty"`
-	// Which of the brief's angles the clip takes, when the creator said.
+	// The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or
+	// on the draft it was made from.
 	Angle *string `json:"angle,omitempty"`
 	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
 	// code), in a campaign whose `config.rights.paidAds` is on.
 	AdCode   *string `json:"adCode,omitempty"`
 	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// When the platform stops honouring the ad code, where the creator said.
+	AdCodeExpiresAt *Time `json:"adCodeExpiresAt,omitempty"`
+	// When a member marked the ad code as put into an ad (publications.ad_code.mark_used).
+	AdCodeUsedAt *Time `json:"adCodeUsedAt,omitempty"`
+	// When the creator was reminded that the clip has no ad code yet; sent once.
+	AdCodeRemindedAt *Time `json:"adCodeRemindedAt,omitempty"`
+	// The hook of that angle's library the clip opens with, when the creator said.
+	Hook          *string `json:"hook,omitempty"`
+	ApprovedViews *int64  `json:"approvedViews,omitempty"`
+	TermsVersion  *int64  `json:"termsVersion,omitempty"`
 	// The earlier publication this is the same video as (by the same creator on another account, or by another
 	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
 	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
 	// pictures of the video (YouTube).
-	DuplicateOfID *string                        `json:"duplicateOfId,omitempty"`
-	CampaignName  string                         `json:"campaignName"`
-	Currency      string                         `json:"currency"`
-	History       []PublicationDetailHistoryItem `json:"history"`
-	Daily         []PublicationDetailDailyItem   `json:"daily"`
+	DuplicateOfID  *string                        `json:"duplicateOfId,omitempty"`
+	TopPerformerAt *Time                          `json:"topPerformerAt,omitempty"`
+	CampaignName   string                         `json:"campaignName"`
+	Currency       string                         `json:"currency"`
+	History        []PublicationDetailHistoryItem `json:"history"`
+	Daily          []PublicationDetailDailyItem   `json:"daily"`
 }
 
 type PublicationDetailDailyItem struct {
@@ -7860,17 +12350,29 @@ type PublicationWithCreator struct {
 	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
 	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
 	SyncError    *string `json:"syncError,omitempty"`
-	// Which of the brief's angles the clip takes, when the creator said.
+	// The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or
+	// on the draft it was made from.
 	Angle *string `json:"angle,omitempty"`
 	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
 	// code), in a campaign whose `config.rights.paidAds` is on.
 	AdCode   *string `json:"adCode,omitempty"`
 	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// When the platform stops honouring the ad code, where the creator said.
+	AdCodeExpiresAt *Time `json:"adCodeExpiresAt,omitempty"`
+	// When a member marked the ad code as put into an ad (publications.ad_code.mark_used).
+	AdCodeUsedAt *Time `json:"adCodeUsedAt,omitempty"`
+	// When the creator was reminded that the clip has no ad code yet; sent once.
+	AdCodeRemindedAt *Time `json:"adCodeRemindedAt,omitempty"`
+	// The hook of that angle's library the clip opens with, when the creator said.
+	Hook          *string `json:"hook,omitempty"`
+	ApprovedViews *int64  `json:"approvedViews,omitempty"`
+	TermsVersion  *int64  `json:"termsVersion,omitempty"`
 	// The earlier publication this is the same video as (by the same creator on another account, or by another
 	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
 	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
 	// pictures of the video (YouTube).
 	DuplicateOfID   *string `json:"duplicateOfId,omitempty"`
+	TopPerformerAt  *Time   `json:"topPerformerAt,omitempty"`
 	CreatorName     string  `json:"creatorName"`
 	CreatorUsername string  `json:"creatorUsername"`
 	AccountHandle   *string `json:"accountHandle,omitempty"`
@@ -7898,6 +12400,90 @@ type PublicationWithCreatorRights struct {
 	AdCode bool `json:"adCode"`
 }
 
+// PublicationsAdCodeMarkUsedParams: the input of publications.ad_code.mark_used.
+type PublicationsAdCodeMarkUsedParams struct {
+	// Required.
+	Used bool `json:"used"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p PublicationsAdCodeMarkUsedParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["used"] = p.Used
+	return json.Marshal(m)
+}
+
+type PublicationsAdCodeMarkUsedResult struct {
+	ID              string  `json:"id"`
+	ParticipationID string  `json:"participationId"`
+	CampaignID      string  `json:"campaignId"`
+	CreatorID       string  `json:"creatorId"`
+	SocialAccountID *string `json:"socialAccountId,omitempty"`
+	// One of: tiktok, instagram, youtube, facebook, x.
+	Platform      string  `json:"platform"`
+	URL           string  `json:"url"`
+	NormalizedURL string  `json:"normalizedUrl"`
+	Description   *string `json:"description,omitempty"`
+	EvidenceURL   *string `json:"evidenceUrl,omitempty"`
+	// One of: submitted, pending_verification, verified, rejected, restricted, removed, unavailable.
+	Status       string  `json:"status"`
+	ReviewNote   *string `json:"reviewNote,omitempty"`
+	Views        int64   `json:"views"`
+	SettledCents int64   `json:"settledCents"`
+	SubmittedAt  Time    `json:"submittedAt"`
+	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
+	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
+	SyncError    *string `json:"syncError,omitempty"`
+	// The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or
+	// on the draft it was made from.
+	Angle *string `json:"angle,omitempty"`
+	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
+	// code), in a campaign whose `config.rights.paidAds` is on.
+	AdCode   *string `json:"adCode,omitempty"`
+	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// When the platform stops honouring the ad code, where the creator said.
+	AdCodeExpiresAt *Time `json:"adCodeExpiresAt,omitempty"`
+	// When a member marked the ad code as put into an ad (publications.ad_code.mark_used).
+	AdCodeUsedAt *Time `json:"adCodeUsedAt,omitempty"`
+	// When the creator was reminded that the clip has no ad code yet; sent once.
+	AdCodeRemindedAt *Time `json:"adCodeRemindedAt,omitempty"`
+	// The hook of that angle's library the clip opens with, when the creator said.
+	Hook          *string `json:"hook,omitempty"`
+	ApprovedViews *int64  `json:"approvedViews,omitempty"`
+	TermsVersion  *int64  `json:"termsVersion,omitempty"`
+	// The earlier publication this is the same video as (by the same creator on another account, or by another
+	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
+	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
+	// pictures of the video (YouTube).
+	DuplicateOfID  *string `json:"duplicateOfId,omitempty"`
+	TopPerformerAt *Time   `json:"topPerformerAt,omitempty"`
+}
+
+// PublicationsAdCodesListParams: the input of publications.ad_codes.list.
+type PublicationsAdCodesListParams struct {
+	CampaignID string `json:"-"`
+}
+
+func (p *PublicationsAdCodesListParams) query() url.Values {
+	q := url.Values{}
+	if p.CampaignID != "" {
+		q.Set("campaignId", p.CampaignID)
+	}
+	return q
+}
+
+// PublicationsByAngleParams: the input of publications.by_angle.
+type PublicationsByAngleParams struct {
+	// Required.
+	CampaignID string `json:"-"`
+}
+
+func (p *PublicationsByAngleParams) query() url.Values {
+	q := url.Values{}
+	q.Set("campaignId", p.CampaignID)
+	return q
+}
+
 // PublicationsListParams: the input of publications.list.
 type PublicationsListParams struct {
 	Limit  int64 `json:"-"`
@@ -7910,7 +12496,7 @@ type PublicationsListParams struct {
 	Platform string `json:"-"`
 	// Library only: one creator's clips.
 	CreatorID string `json:"-"`
-	// Library only: clips that take this one of the brief's angles.
+	// Clips that take this one of the brief's angles, by its id.
 	Angle    string `json:"-"`
 	MinViews int64  `json:"-"`
 	// Library only; newest when absent. One of: newest, views.
@@ -8012,17 +12598,79 @@ type PublicationsReviewResult struct {
 	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
 	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
 	SyncError    *string `json:"syncError,omitempty"`
-	// Which of the brief's angles the clip takes, when the creator said.
+	// The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or
+	// on the draft it was made from.
 	Angle *string `json:"angle,omitempty"`
 	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
 	// code), in a campaign whose `config.rights.paidAds` is on.
 	AdCode   *string `json:"adCode,omitempty"`
 	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// When the platform stops honouring the ad code, where the creator said.
+	AdCodeExpiresAt *Time `json:"adCodeExpiresAt,omitempty"`
+	// When a member marked the ad code as put into an ad (publications.ad_code.mark_used).
+	AdCodeUsedAt *Time `json:"adCodeUsedAt,omitempty"`
+	// When the creator was reminded that the clip has no ad code yet; sent once.
+	AdCodeRemindedAt *Time `json:"adCodeRemindedAt,omitempty"`
+	// The hook of that angle's library the clip opens with, when the creator said.
+	Hook          *string `json:"hook,omitempty"`
+	ApprovedViews *int64  `json:"approvedViews,omitempty"`
+	TermsVersion  *int64  `json:"termsVersion,omitempty"`
 	// The earlier publication this is the same video as (by the same creator on another account, or by another
 	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
 	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
 	// pictures of the video (YouTube).
-	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
+	DuplicateOfID  *string `json:"duplicateOfId,omitempty"`
+	TopPerformerAt *Time   `json:"topPerformerAt,omitempty"`
+}
+
+// PublicationsViewsApproveParams: the input of publications.views.approve.
+type PublicationsViewsApproveParams struct {
+	// Approve views up to this count; the clip's current count when absent.
+	Views *int64 `json:"views"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p PublicationsViewsApproveParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Views != nil {
+		m["views"] = p.Views
+	}
+	return json.Marshal(m)
+}
+
+type PublicationsViewsApproveResult struct {
+	// Credited to the creator by this call.
+	GrantedCents int64 `json:"grantedCents"`
+	// The clip's cumulative earnings.
+	SettledCents int64 `json:"settledCents"`
+}
+
+type RateCard struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	// One of: clipping, ambassador.
+	CampaignType string `json:"campaignType"`
+	// A creator's own pay, the shape participations.terms.set takes for that campaign type.
+	Terms map[string]any `json:"terms"`
+}
+
+// RateCardsSaveParams: the input of rate_cards.save.
+type RateCardsSaveParams struct {
+	// Required.
+	Title string `json:"title"`
+	// Required. One of: clipping, ambassador.
+	CampaignType string `json:"campaignType"`
+	// Required. The shape participations.terms.set takes for that campaign type.
+	Terms map[string]any `json:"terms"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p RateCardsSaveParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["title"] = p.Title
+	m["campaignType"] = p.CampaignType
+	m["terms"] = orEmptyMap(p.Terms)
+	return json.Marshal(m)
 }
 
 // RepliesCreateParams: the input of replies.create.
@@ -8054,6 +12702,128 @@ func (p RepliesUpdateParams) MarshalJSON() ([]byte, error) {
 	m := map[string]any{}
 	m["title"] = p.Title
 	m["body"] = p.Body
+	return json.Marshal(m)
+}
+
+type ReportingSettings struct {
+	// The weekly report by email; null when off.
+	Report *ReportingSettingsReport `json:"report,omitempty"`
+	// The daily digest; null when off. The webhook address is never returned.
+	Digest *ReportingSettingsDigest `json:"digest,omitempty"`
+	// The organization's own bucket for the weekly data push; null when none. The secret key is never returned.
+	ExportBucket *ReportingSettingsExportBucket `json:"exportBucket,omitempty"`
+}
+
+// ReportingSettingsDigest: The daily digest; null when off. The webhook address is never returned
+type ReportingSettingsDigest struct {
+	// One of: slack, discord.
+	Service     string  `json:"service"`
+	HourUtc     int64   `json:"hourUtc"`
+	LastSentDay *string `json:"lastSentDay,omitempty"`
+	// Why the last digest was not delivered; null after a delivery.
+	LastError *string `json:"lastError,omitempty"`
+}
+
+// ReportingSettingsExportBucket: The organization's own bucket for the weekly data push; null when none. The
+// secret key is never returned
+type ReportingSettingsExportBucket struct {
+	Endpoint    string `json:"endpoint"`
+	Bucket      string `json:"bucket"`
+	Region      string `json:"region"`
+	AccessKeyID string `json:"accessKeyId"`
+	Prefix      string `json:"prefix"`
+	// The Monday of the last week pushed.
+	LastPushedWeek *string `json:"lastPushedWeek,omitempty"`
+	// Why the last push failed; null after a success.
+	LastError *string `json:"lastError,omitempty"`
+}
+
+// ReportingSettingsReport: The weekly report by email; null when off
+type ReportingSettingsReport struct {
+	// 0 = Sunday to 6 = Saturday, UTC.
+	Weekday int64 `json:"weekday"`
+	// User ids of members.
+	Recipients []string `json:"recipients"`
+}
+
+// ReportsCampaignsGetParams: the input of reports.campaigns.get.
+type ReportsCampaignsGetParams struct {
+	// First calendar day, UTC, included.
+	From string `json:"-"`
+	// Last calendar day, UTC, included.
+	To string `json:"-"`
+}
+
+func (p *ReportsCampaignsGetParams) query() url.Values {
+	q := url.Values{}
+	if p.From != "" {
+		q.Set("from", p.From)
+	}
+	if p.To != "" {
+		q.Set("to", p.To)
+	}
+	return q
+}
+
+// ReportsDigestSetParams: the input of reports.digest.set.
+type ReportsDigestSetParams struct {
+	// The Slack or Discord webhook address; null switches the digest off.
+	URL Nullable[string] `json:"url"`
+	// The hour of the day, UTC, from which the digest is posted; 13 when never set.
+	HourUtc *int64 `json:"hourUtc"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ReportsDigestSetParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["url"] = p.URL
+	if p.HourUtc != nil {
+		m["hourUtc"] = p.HourUtc
+	}
+	return json.Marshal(m)
+}
+
+// ReportsDigestTestParams: the input of reports.digest.test.
+type ReportsDigestTestParams struct {
+	// An address to try instead of the saved one.
+	URL *string `json:"url"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ReportsDigestTestParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.URL != nil {
+		m["url"] = p.URL
+	}
+	return json.Marshal(m)
+}
+
+type ReportsDigestTestResult struct {
+	Ok    bool    `json:"ok"`
+	Error *string `json:"error,omitempty"`
+}
+
+// ReportsScheduleSetParams: the input of reports.schedule.set.
+type ReportsScheduleSetParams struct {
+	Enabled *bool `json:"enabled"`
+	// 0 = Sunday to 6 = Saturday, UTC.
+	Weekday *int64 `json:"weekday"`
+	// User ids of members (members.list); the token's holder when absent.
+	Recipients []string `json:"recipients"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ReportsScheduleSetParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if p.Enabled != nil {
+		m["enabled"] = p.Enabled
+	}
+	if p.Weekday != nil {
+		m["weekday"] = p.Weekday
+	}
+	if p.Recipients != nil {
+		m["recipients"] = p.Recipients
+	}
 	return json.Marshal(m)
 }
 
@@ -8278,7 +13048,8 @@ type SandboxDraftsSubmitParams struct {
 	CreatorID string `json:"creatorId"`
 	// Required. One of: tiktok, instagram, youtube, facebook, x.
 	Platform string `json:"platform"`
-	// Required. Any address: nothing is fetched.
+	// Required. Any address. Where it is a video file at a public https address, it is fetched once: its frames
+	// are kept to compare the post with, and what is said in it is checked against the brief.
 	URL             string   `json:"url"`
 	Caption         *string  `json:"caption"`
 	Hashtags        []string `json:"hashtags"`
@@ -8379,17 +13150,29 @@ type SandboxPublicationsSetViewsResult struct {
 	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
 	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
 	SyncError    *string `json:"syncError,omitempty"`
-	// Which of the brief's angles the clip takes, when the creator said.
+	// The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or
+	// on the draft it was made from.
 	Angle *string `json:"angle,omitempty"`
 	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
 	// code), in a campaign whose `config.rights.paidAds` is on.
 	AdCode   *string `json:"adCode,omitempty"`
 	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// When the platform stops honouring the ad code, where the creator said.
+	AdCodeExpiresAt *Time `json:"adCodeExpiresAt,omitempty"`
+	// When a member marked the ad code as put into an ad (publications.ad_code.mark_used).
+	AdCodeUsedAt *Time `json:"adCodeUsedAt,omitempty"`
+	// When the creator was reminded that the clip has no ad code yet; sent once.
+	AdCodeRemindedAt *Time `json:"adCodeRemindedAt,omitempty"`
+	// The hook of that angle's library the clip opens with, when the creator said.
+	Hook          *string `json:"hook,omitempty"`
+	ApprovedViews *int64  `json:"approvedViews,omitempty"`
+	TermsVersion  *int64  `json:"termsVersion,omitempty"`
 	// The earlier publication this is the same video as (by the same creator on another account, or by another
 	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
 	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
 	// pictures of the video (YouTube).
-	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
+	DuplicateOfID  *string `json:"duplicateOfId,omitempty"`
+	TopPerformerAt *Time   `json:"topPerformerAt,omitempty"`
 }
 
 // SandboxPublicationsSubmitParams: the input of sandbox.publications.submit.
@@ -8405,6 +13188,10 @@ type SandboxPublicationsSubmitParams struct {
 	// The approved draft this clip was made from; when absent, the creator's newest approved draft without a
 	// post is used.
 	DraftID *string `json:"draftId"`
+	// The video as it was posted, a file at a public https address: its frames and what is said in it are
+	// compared with the approved draft (`postMatch` on the draft). Post a different video than the approved one
+	// to see the clip held.
+	VideoURL *string `json:"videoUrl"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -8418,6 +13205,9 @@ func (p SandboxPublicationsSubmitParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.DraftID != nil {
 		m["draftId"] = p.DraftID
+	}
+	if p.VideoURL != nil {
+		m["videoUrl"] = p.VideoURL
 	}
 	return json.Marshal(m)
 }
@@ -8443,17 +13233,29 @@ type SandboxPublicationsSubmitResult struct {
 	VerifiedAt   *Time   `json:"verifiedAt,omitempty"`
 	LastSyncedAt *Time   `json:"lastSyncedAt,omitempty"`
 	SyncError    *string `json:"syncError,omitempty"`
-	// Which of the brief's angles the clip takes, when the creator said.
+	// The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or
+	// on the draft it was made from.
 	Angle *string `json:"angle,omitempty"`
 	// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad
 	// code), in a campaign whose `config.rights.paidAds` is on.
 	AdCode   *string `json:"adCode,omitempty"`
 	AdCodeAt *Time   `json:"adCodeAt,omitempty"`
+	// When the platform stops honouring the ad code, where the creator said.
+	AdCodeExpiresAt *Time `json:"adCodeExpiresAt,omitempty"`
+	// When a member marked the ad code as put into an ad (publications.ad_code.mark_used).
+	AdCodeUsedAt *Time `json:"adCodeUsedAt,omitempty"`
+	// When the creator was reminded that the clip has no ad code yet; sent once.
+	AdCodeRemindedAt *Time `json:"adCodeRemindedAt,omitempty"`
+	// The hook of that angle's library the clip opens with, when the creator said.
+	Hook          *string `json:"hook,omitempty"`
+	ApprovedViews *int64  `json:"approvedViews,omitempty"`
+	TermsVersion  *int64  `json:"termsVersion,omitempty"`
 	// The earlier publication this is the same video as (by the same creator on another account, or by another
 	// creator in the campaign). The first post of a video counts; a later one waits in `pending_verification`
 	// with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes
 	// pictures of the video (YouTube).
-	DuplicateOfID *string `json:"duplicateOfId,omitempty"`
+	DuplicateOfID  *string `json:"duplicateOfId,omitempty"`
+	TopPerformerAt *Time   `json:"topPerformerAt,omitempty"`
 }
 
 // SavedAnswersCreateParams: the input of saved_answers.create.
@@ -8545,6 +13347,27 @@ func (p SavedSearchesUpdateParams) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m)
 }
 
+type SimilarCreator struct {
+	CreatorID      string          `json:"creatorId"`
+	Username       string          `json:"username"`
+	DisplayName    string          `json:"displayName"`
+	AvatarURL      *string         `json:"avatarUrl,omitempty"`
+	Country        *string         `json:"country,omitempty"`
+	Categories     []string        `json:"categories"`
+	SocialAccounts []SocialAccount `json:"socialAccounts"`
+	// One of: prospect, contacted, interested, invitation_sent, registered, application_received, approved,
+	// active, inactive.
+	PipelineStatus *string                             `json:"pipelineStatus,omitempty"`
+	Similarity     int64                               `json:"similarity"`
+	Parts          map[string]SimilarCreatorPartsValue `json:"parts"`
+}
+
+type SimilarCreatorPartsValue struct {
+	Points int64 `json:"points"`
+	// 0 when the part could not be compared.
+	Max int64 `json:"max"`
+}
+
 type SocialAccount struct {
 	ID string `json:"id"`
 	// One of: tiktok, instagram, youtube, facebook, x.
@@ -8594,6 +13417,27 @@ func (p SocialAccountsConnectStartParams) MarshalJSON() ([]byte, error) {
 type SocialAccountsConnectStartResult struct {
 	// Open in a browser; a human must complete the sign-in.
 	URL string `json:"url"`
+}
+
+// SocialAccountsMessageCodeConfirmParams: the input of social_accounts.message_code.confirm.
+type SocialAccountsMessageCodeConfirmParams struct {
+	// Required.
+	Code string `json:"code"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p SocialAccountsMessageCodeConfirmParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["code"] = p.Code
+	return json.Marshal(m)
+}
+
+type SocialAccountsMessageCodeConfirmResult struct {
+	Verified bool `json:"verified"`
+}
+
+type SocialAccountsMessageCodeSendResult struct {
+	Sent bool `json:"sent"`
 }
 
 type SocialAccountsRemoveResult struct {
@@ -8749,6 +13593,15 @@ type TokensCreateResult struct {
 	Secret string `json:"secret"`
 }
 
+type VerificationRecord struct {
+	Domain     string `json:"domain"`
+	RecordType string `json:"recordType"`
+	// The name of the record, like _clickambassador.example.com.
+	RecordName string `json:"recordName"`
+	// Its exact value.
+	RecordValue string `json:"recordValue"`
+}
+
 type WebhookDelivery struct {
 	ID          string  `json:"id"`
 	EndpointID  string  `json:"endpointId"`
@@ -8779,15 +13632,18 @@ type WebhookWithSecret struct {
 type WebhooksCreateParams struct {
 	// Required. An https address.
 	URL string `json:"url"`
-	// Only these event types; all when absent. One of: campaign.created, campaign.published,
-	// campaign.status_changed, campaign.budget_threshold, campaign.topup_failed, invoice.issued, invoice.paid,
-	// invoice.overdue, creator.invited, creator.applied, creator.approved, creator.rejected,
-	// participation.activated, participation.suspended, draft.submitted, draft.decided, publication.submitted,
-	// publication.verified, publication.rejected, publication.metrics.updated, referral.link.created,
-	// conversion.recorded, commission.approved, commission.reversed, earning.created, payout.requested,
-	// payout.completed, payout.failed, order.requested, order.accepted, order.declined, order.delivered,
-	// order.revision_requested, order.completed, order.cancelled, review.created, fraud.alert_opened,
-	// dispute.opened, dispute.resolved.
+	// Only these event types; all when absent. One of: campaign.created, campaign.updated, campaign.published,
+	// campaign.status_changed, campaign.paused, campaign.terms_changed, campaign.budget_threshold,
+	// campaign.budget_low, campaign.topup_failed, invoice.issued, invoice.paid, invoice.overdue,
+	// creator.invited, creator.applied, application.scored, creator.approved, creator.rejected,
+	// creator.waitlisted, participation.activated, participation.suspended, participation.quota_reminder,
+	// draft.submitted, draft.decided, draft.sla_warning, publication.submitted, publication.verified,
+	// publication.rejected, publication.metrics.updated, publication.top_performer,
+	// publication.ad_code_reminder, referral.link.created, conversion.recorded, commission.approved,
+	// commission.reversed, earning.created, payout.requested, payout.completed, payout.failed, order.requested,
+	// order.accepted, order.declined, order.delivered, order.revision_requested, order.completed,
+	// order.cancelled, review.created, fraud.alert_opened, dispute.opened, dispute.resolved,
+	// social_account.verification_lapsed.
 	Events []string `json:"events"`
 }
 
@@ -8840,14 +13696,17 @@ type WebhooksTestResult struct {
 // WebhooksUpdateParams: the input of webhooks.update.
 type WebhooksUpdateParams struct {
 	URL *string `json:"url"`
-	// One of: campaign.created, campaign.published, campaign.status_changed, campaign.budget_threshold,
-	// campaign.topup_failed, invoice.issued, invoice.paid, invoice.overdue, creator.invited, creator.applied,
-	// creator.approved, creator.rejected, participation.activated, participation.suspended, draft.submitted,
-	// draft.decided, publication.submitted, publication.verified, publication.rejected,
-	// publication.metrics.updated, referral.link.created, conversion.recorded, commission.approved,
+	// One of: campaign.created, campaign.updated, campaign.published, campaign.status_changed, campaign.paused,
+	// campaign.terms_changed, campaign.budget_threshold, campaign.budget_low, campaign.topup_failed,
+	// invoice.issued, invoice.paid, invoice.overdue, creator.invited, creator.applied, application.scored,
+	// creator.approved, creator.rejected, creator.waitlisted, participation.activated, participation.suspended,
+	// participation.quota_reminder, draft.submitted, draft.decided, draft.sla_warning, publication.submitted,
+	// publication.verified, publication.rejected, publication.metrics.updated, publication.top_performer,
+	// publication.ad_code_reminder, referral.link.created, conversion.recorded, commission.approved,
 	// commission.reversed, earning.created, payout.requested, payout.completed, payout.failed, order.requested,
 	// order.accepted, order.declined, order.delivered, order.revision_requested, order.completed,
-	// order.cancelled, review.created, fraud.alert_opened, dispute.opened, dispute.resolved.
+	// order.cancelled, review.created, fraud.alert_opened, dispute.opened, dispute.resolved,
+	// social_account.verification_lapsed.
 	Events  []string `json:"events"`
 	Enabled *bool    `json:"enabled"`
 }
