@@ -40,18 +40,138 @@ type AccountOrganization struct {
 	Tagline            *string  `json:"tagline,omitempty"`
 	AccentColor        *string  `json:"accentColor,omitempty"`
 	FeaturedCampaignID *string  `json:"featuredCampaignId,omitempty"`
-	Page               any      `json:"page"`
-	Verification       any      `json:"verification,omitempty"`
-	Country            *string  `json:"country,omitempty"`
-	ContactEmail       *string  `json:"contactEmail,omitempty"`
-	PlatformFeeBPS     *int64   `json:"platformFeeBps,omitempty"`
-	CreditLimitCents   int64    `json:"creditLimitCents"`
-	Sandbox            bool     `json:"sandbox"`
-	VerifiedAt         *Time    `json:"verifiedAt,omitempty"`
-	SuspendedAt        *Time    `json:"suspendedAt,omitempty"`
-	CreatedAt          Time     `json:"createdAt"`
+	// The company page's sections, media, theme, sharing settings and brand guidelines.
+	Page AccountOrganizationPage `json:"page"`
+	// A domain check that was started; `verifiedAt` says whether it passed.
+	Verification     *AccountOrganizationVerification `json:"verification,omitempty"`
+	Country          *string                          `json:"country,omitempty"`
+	ContactEmail     *string                          `json:"contactEmail,omitempty"`
+	PlatformFeeBPS   *int64                           `json:"platformFeeBps,omitempty"`
+	CreditLimitCents int64                            `json:"creditLimitCents"`
+	Sandbox          bool                             `json:"sandbox"`
+	VerifiedAt       *Time                            `json:"verifiedAt,omitempty"`
+	SuspendedAt      *Time                            `json:"suspendedAt,omitempty"`
+	CreatedAt        Time                             `json:"createdAt"`
 	// One of: owner, admin, campaign_manager, recruiter, analyst, finance, viewer.
 	Role string `json:"role"`
+}
+
+// AccountOrganizationPage: The company page's sections, media, theme, sharing settings and brand guidelines
+type AccountOrganizationPage struct {
+	Sections *AccountOrganizationPageSections `json:"sections,omitempty"`
+	// Plain text. A blank line starts a paragraph; a line starting with `## ` is a heading.
+	About *string `json:"about,omitempty"`
+	// Why creators work with the company: none, or 3 to 6 cards.
+	Values  []AccountOrganizationPageValuesItem  `json:"values,omitempty"`
+	Faq     []AccountOrganizationPageFaqItem     `json:"faq,omitempty"`
+	Gallery []AccountOrganizationPageGalleryItem `json:"gallery,omitempty"`
+	// "As seen on": where the company was written about.
+	Press   []AccountOrganizationPagePressItem   `json:"press,omitempty"`
+	Contact []AccountOrganizationPageContactItem `json:"contact,omitempty"`
+	// Campaigns of this organization pinned to the top of the page, in this order, while they are listed.
+	FeaturedCampaignIDs []string `json:"featuredCampaignIds,omitempty"`
+	// Which computed figures the page shows. Each appears only once there are enough records behind it. One of:
+	// totalPaid, clipsVerified, averageCpm, payoutDays, draftSla.
+	Stats []string `json:"stats,omitempty"`
+	// A video in place of the cover: an uploaded MP4 (assets.upload_url), or a YouTube or TikTok link.
+	VideoURL *string `json:"videoUrl,omitempty"`
+	// With the accent colour, shades the band behind the page header.
+	SecondaryColor *string `json:"secondaryColor,omitempty"`
+	// The logo shown to visitors whose device uses a dark theme.
+	LogoDarkURL *string `json:"logoDarkUrl,omitempty"`
+	// The point of the cover image that stays in view when it is cropped, in percent from the left and from the
+	// top.
+	CoverFocus *AccountOrganizationPageCoverFocus `json:"coverFocus,omitempty"`
+	// A cover cropped for phones, shown in place of the cover on screens narrower than 640 px.
+	CoverMobileURL *string                       `json:"coverMobileUrl,omitempty"`
+	Theme          *AccountOrganizationPageTheme `json:"theme,omitempty"`
+	Seo            *AccountOrganizationPageSeo   `json:"seo,omitempty"`
+	// Brand guidelines, shown on the company page and linked from every campaign's brief.
+	Guidelines *AccountOrganizationPageGuidelines `json:"guidelines,omitempty"`
+}
+
+type AccountOrganizationPageContactItem struct {
+	// Like Email or Discord.
+	Label string `json:"label"`
+	// An email address or a link.
+	Value any `json:"value"`
+}
+
+// AccountOrganizationPageCoverFocus: The point of the cover image that stays in view when it is cropped, in
+// percent from the left and from the top
+type AccountOrganizationPageCoverFocus struct {
+	X int64 `json:"x"`
+	Y int64 `json:"y"`
+}
+
+type AccountOrganizationPageFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+type AccountOrganizationPageGalleryItem struct {
+	// One of: image, video.
+	Type *string `json:"type,omitempty"`
+	// An address you host, or the `url` assets.upload_url returned. A video: an uploaded file, or a YouTube or
+	// TikTok link.
+	URL     string  `json:"url"`
+	Caption *string `json:"caption,omitempty"`
+}
+
+// AccountOrganizationPageGuidelines: Brand guidelines, shown on the company page and linked from every
+// campaign's brief
+type AccountOrganizationPageGuidelines struct {
+	Dos            []string `json:"dos,omitempty"`
+	Donts          []string `json:"donts,omitempty"`
+	ApprovedClaims []string `json:"approvedClaims,omitempty"`
+	BannedClaims   []string `json:"bannedClaims,omitempty"`
+}
+
+type AccountOrganizationPagePressItem struct {
+	Name    string  `json:"name"`
+	URL     string  `json:"url"`
+	LogoURL *string `json:"logoUrl,omitempty"`
+}
+
+type AccountOrganizationPageSections struct {
+	// Sections in the order the page shows them; ones left out follow in the usual order. One of: campaigns,
+	// about, values, results, creators, gallery, faq, press, guidelines, contact.
+	Order []string `json:"order,omitempty"`
+	// Sections the page leaves out. `campaigns` is always shown. One of: campaigns, about, values, results,
+	// creators, gallery, faq, press, guidelines, contact.
+	Hidden []string `json:"hidden,omitempty"`
+}
+
+type AccountOrganizationPageSeo struct {
+	Title       *string `json:"title,omitempty"`
+	Description *string `json:"description,omitempty"`
+	// The picture a shared link shows; the cover otherwise.
+	ImageURL *string `json:"imageUrl,omitempty"`
+	// Asks search engines not to list the company page.
+	Noindex *bool `json:"noindex,omitempty"`
+}
+
+type AccountOrganizationPageTheme struct {
+	// Corners of the page's buttons: rounded, pill or square. One of: rounded, pill, square.
+	Buttons *string `json:"buttons,omitempty"`
+	// How the page's headings are set in the one font the site ships: heavy (extra bold), medium (semibold) or
+	// caps (capitals). One of: heavy, medium, caps.
+	Headings *string `json:"headings,omitempty"`
+}
+
+type AccountOrganizationPageValuesItem struct {
+	// One of: dollar, bolt, clock, shield, heart, star, users, chart, message, globe.
+	Icon  string `json:"icon"`
+	Title string `json:"title"`
+	Text  string `json:"text"`
+}
+
+// AccountOrganizationVerification: A domain check that was started; `verifiedAt` says whether it passed
+type AccountOrganizationVerification struct {
+	// One of: dns.
+	Method *string `json:"method,omitempty"`
+	Domain *string `json:"domain,omitempty"`
+	Token  *string `json:"token,omitempty"`
 }
 
 type AdCodeBoard struct {
@@ -639,22 +759,26 @@ type Campaign struct {
 	Status  string `json:"status"`
 	Sandbox bool   `json:"sandbox"`
 	// One of: public, application, invite_only.
-	AccessMode  string         `json:"accessMode"`
-	StartsAt    *Time          `json:"startsAt,omitempty"`
-	EndsAt      *Time          `json:"endsAt,omitempty"`
-	Platforms   []string       `json:"platforms"`
-	Industry    *string        `json:"industry,omitempty"`
-	Eligibility map[string]any `json:"eligibility"`
-	// Compensation and program settings. A connected program's credentials are reduced to their kind; secrets
-	// never leave the server.
-	Config         map[string]any `json:"config"`
-	Brief          map[string]any `json:"brief"`
-	Presentation   map[string]any `json:"presentation"`
-	Currency       string         `json:"currency"`
-	BudgetCents    int64          `json:"budgetCents"`
-	EarnedCents    int64          `json:"earnedCents"`
-	PaidCents      int64          `json:"paidCents"`
-	ModerationNote *string        `json:"moderationNote,omitempty"`
+	AccessMode string   `json:"accessMode"`
+	Listed     bool     `json:"listed"`
+	StartsAt   *Time    `json:"startsAt,omitempty"`
+	EndsAt     *Time    `json:"endsAt,omitempty"`
+	Platforms  []string `json:"platforms"`
+	Industry   *string  `json:"industry,omitempty"`
+	// Who may join. Every field is optional; an empty object lets anyone in.
+	Eligibility CampaignEligibility `json:"eligibility"`
+	// Compensation and program settings, by campaign type. A connected program's credentials are reduced to
+	// their kind; secrets never leave the server.
+	Config CampaignConfig `json:"config"`
+	// The creative brief creators work from. Publishing needs `objective`.
+	Brief CampaignBrief `json:"brief"`
+	// The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update).
+	Presentation   CampaignPresentation `json:"presentation"`
+	Currency       string               `json:"currency"`
+	BudgetCents    int64                `json:"budgetCents"`
+	EarnedCents    int64                `json:"earnedCents"`
+	PaidCents      int64                `json:"paidCents"`
+	ModerationNote *string              `json:"moderationNote,omitempty"`
 	// Why a `paused` campaign is paused: `manual` (a member paused it), `moderation` (Click Ambassador did;
 	// `moderationNote` says why), `payment_failed` (an invoice of the organization is overdue). Null in every
 	// other status; a campaign out of money is `budget_exhausted`, not paused. One of: manual, moderation,
@@ -666,6 +790,43 @@ type Campaign struct {
 	PublishedAt  *Time   `json:"publishedAt,omitempty"`
 	TermsVersion int64   `json:"termsVersion"`
 	CreatedAt    Time    `json:"createdAt"`
+}
+
+// CampaignBrief: The creative brief creators work from. Publishing needs `objective`
+type CampaignBrief struct {
+	// Required to publish. What the content should achieve.
+	Objective *string `json:"objective,omitempty"`
+	// Key points to get across.
+	Messaging *string `json:"messaging,omitempty"`
+	// Accounts or names every publication must mention.
+	RequiredMentions []string `json:"requiredMentions,omitempty"`
+	// Names that must be said out loud in the video, checked against what is heard in a draft.
+	SpokenMentions []string `json:"spokenMentions,omitempty"`
+	// Hashtags every publication must carry.
+	Hashtags []string `json:"hashtags,omitempty"`
+	// Things creators must not say.
+	ProhibitedClaims []string `json:"prohibitedClaims,omitempty"`
+	// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats,
+	// examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+	Angles []any `json:"angles,omitempty"`
+	// How long a clip should be, like 15 to 45 seconds.
+	LengthGuidance *string `json:"lengthGuidance,omitempty"`
+	// Shortest clip accepted, in seconds; drafts are checked against it.
+	MinSeconds *int64 `json:"minSeconds,omitempty"`
+	// Longest clip accepted, in seconds; drafts are checked against it.
+	MaxSeconds *int64 `json:"maxSeconds,omitempty"`
+	// The frame a clip must have; drafts are checked against it. One of: 9:16, 16:9, 1:1, 4:5.
+	AspectRatio *string `json:"aspectRatio,omitempty"`
+	// Captions, format, watermark and similar rules.
+	EditingRequirements *string `json:"editingRequirements,omitempty"`
+	// A note per platform, keyed by platform name.
+	PlatformNotes map[string]string `json:"platformNotes,omitempty"`
+	// The ad disclosure creators must use, like #ad.
+	Disclosure *string `json:"disclosure,omitempty"`
+	// How and when to post.
+	PublicationInstructions *string `json:"publicationInstructions,omitempty"`
+	// Links to content that shows the style wanted.
+	ExampleURLs []string `json:"exampleUrls,omitempty"`
 }
 
 type CampaignBudget struct {
@@ -687,6 +848,280 @@ type CampaignBudget struct {
 	DailySpendCents *int64 `json:"dailySpendCents,omitempty"`
 	// When the remaining budget runs out at dailySpendCents; null when unknown or not active.
 	ForecastExhaustedAt *Time `json:"forecastExhaustedAt,omitempty"`
+}
+
+// CampaignConfig: Compensation and program settings, by campaign type. A connected program's credentials are
+// reduced to their kind; secrets never leave the server
+type CampaignConfig struct {
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls any `json:"controls,omitempty"`
+	// Content approval before posting. Drafts go through creator.drafts.submit and drafts.approve /
+	// drafts.request_changes / drafts.reject.
+	Approval *CampaignConfigApproval `json:"approval,omitempty"`
+	// How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling,
+	// minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the
+	// campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents,
+	// amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is
+	// invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get
+	// shows it). Creators see the mode and the money available.
+	Funding *CampaignConfigFunding `json:"funding,omitempty"`
+	// The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is
+	// credited on later days.
+	MaxSpendPerDayCents *int64 `json:"maxSpendPerDayCents,omitempty"`
+	// The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is
+	// earned beyond it is credited in later weeks.
+	MaxSpendPerWeekCents *int64 `json:"maxSpendPerWeekCents,omitempty"`
+	// What happens when the budget is used up. `pause` (the default): the campaign waits as `budget_exhausted`
+	// and runs again when money is added. `end`: it is completed for good, and what is left of the budget after
+	// the holds is refunded. One of: pause, end, pause, end.
+	OnBudgetExhausted *string `json:"onBudgetExhausted,omitempty"`
+	// Required to publish. Cents paid per 1,000 verified views.
+	CPMCents *int64 `json:"cpmCents,omitempty"`
+	// A different rate from a view count upward, ascending by fromViews.
+	Tiers []CampaignConfigTiersItem `json:"tiers,omitempty"`
+	// A different base rate for a platform, like {"tiktok": 300}; platforms not listed pay cpmCents. Tiers still
+	// apply above their view counts.
+	CPMCentsByPlatform map[string]int64 `json:"cpmCentsByPlatform,omitempty"`
+	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
+	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
+	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry,omitempty"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
+	CountryRateBasis *string `json:"countryRateBasis,omitempty"`
+	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
+	// "youtube": 40}; platforms not listed have no limit of their own.
+	BudgetShareByPlatform map[string]int64 `json:"budgetShareByPlatform,omitempty"`
+	// One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it
+	// too, so they earn per view and per referred customer. They get their referral link in that campaign.
+	ReferralCampaignID *string `json:"referralCampaignId,omitempty"`
+	// What the business may do with the clips beyond the creator's own post. Creators see it before they join;
+	// joining accepts it. Absent: nothing beyond the post itself.
+	Rights *CampaignConfigRights `json:"rights,omitempty"`
+	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
+	// Keep holdDays at least as long, so the earnings are still on hold then.
+	KeepUpDays *int64 `json:"keepUpDays,omitempty"`
+	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
+	// while the campaign runs.
+	ViewWindowDays *int64 `json:"viewWindowDays,omitempty"`
+	// The most clips one creator may submit in one UTC day; a submission beyond it is refused (422). Absent: no
+	// limit.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay,omitempty"`
+	// How many clips a week (Monday to Sunday, UTC) the campaign hopes for from each creator: active
+	// participants who are behind on Thursday are reminded once. A reminder only, never a penalty.
+	MinClipsPerWeek *int64 `json:"minClipsPerWeek,omitempty"`
+	// A publication earns nothing below this many views.
+	MinQualifyingViews *int64 `json:"minQualifyingViews,omitempty"`
+	// The most one publication can earn, in cents.
+	MaxPayoutPerPublicationCents *int64 `json:"maxPayoutPerPublicationCents,omitempty"`
+	// The most one creator can earn in the campaign, in cents.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents,omitempty"`
+	// Flat bonus in cents for each approved publication.
+	PublicationBonusCents *int64 `json:"publicationBonusCents,omitempty"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents,omitempty"`
+	// One-time bonuses when a publication reaches a view count, ascending by views.
+	Milestones []CampaignConfigMilestonesItem `json:"milestones,omitempty"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []CampaignConfigBoostsItem `json:"boosts,omitempty"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []CampaignConfigPoolsItem `json:"pools,omitempty"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *CampaignConfigCPMBoost `json:"cpmBoost,omitempty"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *CampaignConfigPayout `json:"payout,omitempty"`
+	// Days earnings wait before they can be paid out (0 to 365).
+	HoldDays *int64 `json:"holdDays,omitempty"`
+	// Required to publish. Where referral links send people.
+	DestinationURL *string `json:"destinationUrl,omitempty"`
+	// Required to publish. What counts as a conversion: purchase, signup, lead, subscription.
+	ConversionEvent *string `json:"conversionEvent,omitempty"`
+	// Required to publish. What a creator earns per conversion. One of: {type:percent, rateBps} (2000 = 20% of
+	// the sale); {type:fixed, amountCents}; {type:recurring, rateBps, durationMonths?} (every billing period
+	// when absent); {type:tiered, tiers:[{fromConversions, amountCents}]} (starts at conversion 1); {type:lead,
+	// amountCents}; {type:hybrid, activityAmountCents, commission: percent or fixed}.
+	Model *CampaignConfigModel `json:"model,omitempty"`
+	// Days after a click during which a conversion counts.
+	AttributionWindowDays *int64 `json:"attributionWindowDays,omitempty"`
+	// Required to publish (name). What creators promote.
+	Product *CampaignConfigProduct `json:"product,omitempty"`
+}
+
+// CampaignConfigApproval: Content approval before posting. Drafts go through creator.drafts.submit and
+// drafts.approve / drafts.request_changes / drafts.reject
+type CampaignConfigApproval struct {
+	// `off`: post, then review. `audition`: the application must carry a sample (a required link or file
+	// question). `first_post`: a creator's first publication needs an approved draft. `every_post`: every
+	// publication does. One of: off, audition, first_post, every_post.
+	Content *string `json:"content,omitempty"`
+	// How often changes can be requested on one draft before it must be approved or rejected.
+	MaxRevisions *int64 `json:"maxRevisions,omitempty"`
+	// Paid once to each creator, from the budget, when their first draft is approved (or, with `audition`, when
+	// their application is): pay for the sample itself, whatever the clip later earns.
+	SampleFeeCents *int64 `json:"sampleFeeCents,omitempty"`
+	// A draft unanswered this long is approved by itself, so creators are not left waiting; absent means it
+	// waits.
+	SlaHours *int64 `json:"slaHours,omitempty"`
+}
+
+type CampaignConfigBoostsItem struct {
+	// What creators are told, like "Double CPM weekend".
+	Name     string `json:"name"`
+	StartsAt Time   `json:"startsAt"`
+	EndsAt   Time   `json:"endsAt"`
+	// The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// CampaignConfigCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country
+// rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer they referred in
+// the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth
+// customer on. Paying customers are counted from the program's recorded commissions on payments (refunded or
+// voided ones do not count). The higher rate applies to all of the creator's clips the next time their views
+// are counted, to views already counted too; what was already earned is never taken back when a customer is
+// refunded
+type CampaignConfigCPMBoost struct {
+	// Percent added to the creator's rate for each paying customer they brought in through the linked referral
+	// program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent *int64 `json:"maxPercent,omitempty"`
+}
+
+// CampaignConfigFunding: How the budget is paid in. {mode:escrow} (default): the whole budget before
+// publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with
+// campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives;
+// add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is
+// paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the
+// organization (organization.get shows it). Creators see the mode and the money available
+type CampaignConfigFunding struct {
+	// One of: escrow, rolling, postpaid.
+	Mode string `json:"mode"`
+	// What must be paid in before publishing, in cents; at least the most one publication can earn.
+	MinFloatCents *int64 `json:"minFloatCents,omitempty"`
+	// Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for
+	// lack of money. Needs one payment by card through campaigns.fund first.
+	AutoTopUp *CampaignConfigFundingAutoTopUp `json:"autoTopUp,omitempty"`
+}
+
+// CampaignConfigFundingAutoTopUp: Charge the card saved at the first payment whenever the balance runs low,
+// so the campaign never stops for lack of money. Needs one payment by card through campaigns.fund first
+type CampaignConfigFundingAutoTopUp struct {
+	// Charge when less than this is left in the budget.
+	BelowCents int64 `json:"belowCents"`
+	// What each charge adds, in cents.
+	AmountCents int64 `json:"amountCents"`
+	// The most automatic top-ups may charge in one calendar month (UTC), in cents. Once reached nothing more is
+	// charged that month: the finance team is told once, and the campaign stops for lack of money as it would
+	// without top-ups, until funds are added by hand or the month turns. Absent: no ceiling.
+	MaxPerMonthCents *int64 `json:"maxPerMonthCents,omitempty"`
+}
+
+type CampaignConfigMilestonesItem struct {
+	Views      int64 `json:"views"`
+	BonusCents int64 `json:"bonusCents"`
+}
+
+// CampaignConfigModel: Required to publish. What a creator earns per conversion. One of: {type:percent,
+// rateBps} (2000 = 20% of the sale); {type:fixed, amountCents}; {type:recurring, rateBps, durationMonths?}
+// (every billing period when absent); {type:tiered, tiers:[{fromConversions, amountCents}]} (starts at
+// conversion 1); {type:lead, amountCents}; {type:hybrid, activityAmountCents, commission: percent or fixed}
+type CampaignConfigModel struct {
+	// One of: percent, fixed, recurring, tiered, lead, hybrid.
+	Type                string                         `json:"type"`
+	RateBPS             *int64                         `json:"rateBps,omitempty"`
+	AmountCents         *int64                         `json:"amountCents,omitempty"`
+	DurationMonths      *int64                         `json:"durationMonths,omitempty"`
+	Tiers               []CampaignConfigModelTiersItem `json:"tiers,omitempty"`
+	ActivityAmountCents *int64                         `json:"activityAmountCents,omitempty"`
+	Commission          *CampaignConfigModelCommission `json:"commission,omitempty"`
+}
+
+type CampaignConfigModelCommission struct {
+	// One of: percent, fixed.
+	Type        string `json:"type"`
+	RateBPS     *int64 `json:"rateBps,omitempty"`
+	AmountCents *int64 `json:"amountCents,omitempty"`
+}
+
+type CampaignConfigModelTiersItem struct {
+	FromConversions int64 `json:"fromConversions"`
+	AmountCents     int64 `json:"amountCents"`
+}
+
+// CampaignConfigPayout: When what creators earned in this campaign becomes payable. Payouts themselves are
+// one per creator across all their campaigns, on the creator's own schedule and minimum: this decides when
+// this campaign's earnings join their available balance
+type CampaignConfigPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule,omitempty"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents,omitempty"`
+}
+
+type CampaignConfigPoolsItem struct {
+	Name string `json:"name"`
+	// Split equally between the winning clips' creators, paid from the budget; the platform fee is charged on
+	// top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// How many clips win.
+	Top    int64  `json:"top"`
+	Metric string `json:"metric"`
+	Period string `json:"period"`
+}
+
+// CampaignConfigProduct: Required to publish (name). What creators promote
+type CampaignConfigProduct struct {
+	Name           string  `json:"name"`
+	Description    *string `json:"description,omitempty"`
+	TargetAudience *string `json:"targetAudience,omitempty"`
+	URL            *string `json:"url,omitempty"`
+}
+
+// CampaignConfigRights: What the business may do with the clips beyond the creator's own post. Creators see
+// it before they join; joining accepts it. Absent: nothing beyond the post itself
+type CampaignConfigRights struct {
+	// The business may repost the clip on its own channels, crediting the creator.
+	OrganicRepost *bool `json:"organicRepost,omitempty"`
+	// The business may run the clip as a paid ad. The creator is then asked for an ad code for each verified
+	// clip (a TikTok Spark Ads code, a Meta partnership ad code): creator.publications.ad_code.set.
+	PaidAds *bool `json:"paidAds,omitempty"`
+	// How long the rights last, counted from the day the clip is submitted; absent: for as long as the clip is
+	// online.
+	DurationDays *int64 `json:"durationDays,omitempty"`
+}
+
+type CampaignConfigTiersItem struct {
+	FromViews int64 `json:"fromViews"`
+	CPMCents  int64 `json:"cpmCents"`
 }
 
 type CampaignDefaults struct {
@@ -717,7 +1152,8 @@ type CampaignDiff struct {
 }
 
 type CampaignDiffChangesItem struct {
-	// `name`, or `config.cpmCents` for a field of an object.
+	// `name`, or `config.cpmCents` for a field of an object; deeper with `partial`, like
+	// `config.cpmCentsByPlatform.tiktok`.
 	Path string `json:"path"`
 	// On the campaign now; null when absent.
 	From any `json:"from,omitempty"`
@@ -726,6 +1162,29 @@ type CampaignDiffChangesItem struct {
 	// One of: campaigns.update, campaigns.terms.update, campaigns.listing.update, campaigns.fund,
 	// campaigns.budget.lower.
 	Via string `json:"via"`
+}
+
+// CampaignEligibility: Who may join. Every field is optional; an empty object lets anyone in
+type CampaignEligibility struct {
+	// ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide.
+	Countries []string `json:"countries,omitempty"`
+	// Platforms a creator needs a connected account on; empty means the campaign's platforms. One of: tiktok,
+	// instagram, youtube, facebook, x.
+	Platforms []string `json:"platforms,omitempty"`
+	// Followers needed on one connected account; 0, null or absent means no minimum.
+	MinFollowers *int64 `json:"minFollowers,omitempty"`
+	// Category slugs from public.categories.list the creator must work in; empty means any.
+	Categories []string `json:"categories,omitempty"`
+	// Only creators with a verified social account.
+	RequireVerifiedAccount *bool `json:"requireVerifiedAccount,omitempty"`
+	// Public campaigns: hold joiners until a member approves them.
+	RequireApproval *bool `json:"requireApproval,omitempty"`
+	// Application campaigns: accept eligible applicants without review.
+	AutoApprove *bool `json:"autoApprove,omitempty"`
+	// The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it
+	// is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no
+	// limit.
+	MaxActiveCreators *int64 `json:"maxActiveCreators,omitempty"`
 }
 
 type CampaignFinancials struct {
@@ -773,6 +1232,10 @@ type CampaignListing struct {
 	Sections CampaignListingSections `json:"sections"`
 	// The language the listing's own text is written in.
 	Language string `json:"language"`
+	// The listing's title on cards and the campaign page, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// The listing's description on cards and the campaign page, in place of the campaign description.
+	Summary *string `json:"summary,omitempty"`
 	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
 	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
 	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
@@ -826,6 +1289,73 @@ type CampaignListingTranslationsValue struct {
 }
 
 type CampaignListingTranslationsValueFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+// CampaignPresentation: The listing: cover, gallery, highlights, FAQ, application questions and perks
+// (campaigns.listing.update)
+type CampaignPresentation struct {
+	Sections *CampaignPresentationSections `json:"sections,omitempty"`
+	// The language the listing's own text is written in.
+	Language *string `json:"language,omitempty"`
+	// The listing's title on cards and the campaign page, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// The listing's description on cards and the campaign page, in place of the campaign description.
+	Summary *string `json:"summary,omitempty"`
+	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
+	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
+	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
+	Translations map[string]CampaignPresentationTranslationsValue `json:"translations,omitempty"`
+	CoverURL     *string                                          `json:"coverUrl,omitempty"`
+	// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host
+	// or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+	Gallery []any `json:"gallery,omitempty"`
+	// Counts the listing shows, computed from records: creators (accepted creators), clips (verified
+	// publications), paid (paid out to creators). Each appears once it is above zero. One of: creators, clips,
+	// paid.
+	LiveStats      []string                            `json:"liveStats,omitempty"`
+	Highlights     []string                            `json:"highlights,omitempty"`
+	Faq            []CampaignPresentationFaqItem       `json:"faq,omitempty"`
+	Questions      []CampaignPresentationQuestionsItem `json:"questions,omitempty"`
+	WelcomeMessage *string                             `json:"welcomeMessage,omitempty"`
+	Perks          []string                            `json:"perks,omitempty"`
+}
+
+type CampaignPresentationFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+type CampaignPresentationQuestionsItem struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	// One of: short_text, long_text, single_choice, link, file.
+	Type     string   `json:"type"`
+	Options  []string `json:"options,omitempty"`
+	Required *bool    `json:"required,omitempty"`
+}
+
+type CampaignPresentationSections struct {
+	// Sections in the order the listing shows them; ones left out follow in the usual order. One of: stats,
+	// about, gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Order []string `json:"order,omitempty"`
+	// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example
+	// clips, the campaign's most viewed verified clips of creators who agreed to be shown. One of: stats, about,
+	// gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Hidden []string `json:"hidden,omitempty"`
+}
+
+type CampaignPresentationTranslationsValue struct {
+	// The listing's title, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// In place of the campaign description.
+	Summary    *string                                        `json:"summary,omitempty"`
+	Highlights []string                                       `json:"highlights,omitempty"`
+	Faq        []CampaignPresentationTranslationsValueFaqItem `json:"faq,omitempty"`
+}
+
+type CampaignPresentationTranslationsValueFaqItem struct {
 	Question string `json:"question"`
 	Answer   string `json:"answer"`
 }
@@ -884,7 +1414,7 @@ type CampaignTermsVersion struct {
 	CampaignID string `json:"campaignId"`
 	Version    int64  `json:"version"`
 	// The whole campaign config as of this version.
-	Config map[string]any `json:"config"`
+	Config CampaignTermsVersionConfig `json:"config"`
 	// `initial`: the terms the campaign was published with. `edit`: changed while nobody had joined. `raise`:
 	// better for creators, in force at once. `cut`: in force after its notice period. One of: initial, edit,
 	// raise, cut.
@@ -900,6 +1430,281 @@ type CampaignTermsVersion struct {
 type CampaignTermsVersionChangesValue struct {
 	From any `json:"from,omitempty"`
 	To   any `json:"to,omitempty"`
+}
+
+// CampaignTermsVersionConfig: The whole campaign config as of this version
+type CampaignTermsVersionConfig struct {
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls any `json:"controls,omitempty"`
+	// Content approval before posting. Drafts go through creator.drafts.submit and drafts.approve /
+	// drafts.request_changes / drafts.reject.
+	Approval *CampaignTermsVersionConfigApproval `json:"approval,omitempty"`
+	// How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling,
+	// minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the
+	// campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents,
+	// amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is
+	// invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get
+	// shows it). Creators see the mode and the money available.
+	Funding *CampaignTermsVersionConfigFunding `json:"funding,omitempty"`
+	// The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is
+	// credited on later days.
+	MaxSpendPerDayCents *int64 `json:"maxSpendPerDayCents,omitempty"`
+	// The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is
+	// earned beyond it is credited in later weeks.
+	MaxSpendPerWeekCents *int64 `json:"maxSpendPerWeekCents,omitempty"`
+	// What happens when the budget is used up. `pause` (the default): the campaign waits as `budget_exhausted`
+	// and runs again when money is added. `end`: it is completed for good, and what is left of the budget after
+	// the holds is refunded. One of: pause, end, pause, end.
+	OnBudgetExhausted *string `json:"onBudgetExhausted,omitempty"`
+	// Required to publish. Cents paid per 1,000 verified views.
+	CPMCents *int64 `json:"cpmCents,omitempty"`
+	// A different rate from a view count upward, ascending by fromViews.
+	Tiers []CampaignTermsVersionConfigTiersItem `json:"tiers,omitempty"`
+	// A different base rate for a platform, like {"tiktok": 300}; platforms not listed pay cpmCents. Tiers still
+	// apply above their view counts.
+	CPMCentsByPlatform map[string]int64 `json:"cpmCentsByPlatform,omitempty"`
+	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
+	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
+	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry,omitempty"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
+	CountryRateBasis *string `json:"countryRateBasis,omitempty"`
+	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
+	// "youtube": 40}; platforms not listed have no limit of their own.
+	BudgetShareByPlatform map[string]int64 `json:"budgetShareByPlatform,omitempty"`
+	// One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it
+	// too, so they earn per view and per referred customer. They get their referral link in that campaign.
+	ReferralCampaignID *string `json:"referralCampaignId,omitempty"`
+	// What the business may do with the clips beyond the creator's own post. Creators see it before they join;
+	// joining accepts it. Absent: nothing beyond the post itself.
+	Rights *CampaignTermsVersionConfigRights `json:"rights,omitempty"`
+	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
+	// Keep holdDays at least as long, so the earnings are still on hold then.
+	KeepUpDays *int64 `json:"keepUpDays,omitempty"`
+	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
+	// while the campaign runs.
+	ViewWindowDays *int64 `json:"viewWindowDays,omitempty"`
+	// The most clips one creator may submit in one UTC day; a submission beyond it is refused (422). Absent: no
+	// limit.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay,omitempty"`
+	// How many clips a week (Monday to Sunday, UTC) the campaign hopes for from each creator: active
+	// participants who are behind on Thursday are reminded once. A reminder only, never a penalty.
+	MinClipsPerWeek *int64 `json:"minClipsPerWeek,omitempty"`
+	// A publication earns nothing below this many views.
+	MinQualifyingViews *int64 `json:"minQualifyingViews,omitempty"`
+	// The most one publication can earn, in cents.
+	MaxPayoutPerPublicationCents *int64 `json:"maxPayoutPerPublicationCents,omitempty"`
+	// The most one creator can earn in the campaign, in cents.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents,omitempty"`
+	// Flat bonus in cents for each approved publication.
+	PublicationBonusCents *int64 `json:"publicationBonusCents,omitempty"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents,omitempty"`
+	// One-time bonuses when a publication reaches a view count, ascending by views.
+	Milestones []CampaignTermsVersionConfigMilestonesItem `json:"milestones,omitempty"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []CampaignTermsVersionConfigBoostsItem `json:"boosts,omitempty"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []CampaignTermsVersionConfigPoolsItem `json:"pools,omitempty"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *CampaignTermsVersionConfigCPMBoost `json:"cpmBoost,omitempty"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *CampaignTermsVersionConfigPayout `json:"payout,omitempty"`
+	// Days earnings wait before they can be paid out (0 to 365).
+	HoldDays *int64 `json:"holdDays,omitempty"`
+	// Required to publish. Where referral links send people.
+	DestinationURL *string `json:"destinationUrl,omitempty"`
+	// Required to publish. What counts as a conversion: purchase, signup, lead, subscription.
+	ConversionEvent *string `json:"conversionEvent,omitempty"`
+	// Required to publish. What a creator earns per conversion. One of: {type:percent, rateBps} (2000 = 20% of
+	// the sale); {type:fixed, amountCents}; {type:recurring, rateBps, durationMonths?} (every billing period
+	// when absent); {type:tiered, tiers:[{fromConversions, amountCents}]} (starts at conversion 1); {type:lead,
+	// amountCents}; {type:hybrid, activityAmountCents, commission: percent or fixed}.
+	Model *CampaignTermsVersionConfigModel `json:"model,omitempty"`
+	// Days after a click during which a conversion counts.
+	AttributionWindowDays *int64 `json:"attributionWindowDays,omitempty"`
+	// Required to publish (name). What creators promote.
+	Product *CampaignTermsVersionConfigProduct `json:"product,omitempty"`
+}
+
+// CampaignTermsVersionConfigApproval: Content approval before posting. Drafts go through
+// creator.drafts.submit and drafts.approve / drafts.request_changes / drafts.reject
+type CampaignTermsVersionConfigApproval struct {
+	// `off`: post, then review. `audition`: the application must carry a sample (a required link or file
+	// question). `first_post`: a creator's first publication needs an approved draft. `every_post`: every
+	// publication does. One of: off, audition, first_post, every_post.
+	Content *string `json:"content,omitempty"`
+	// How often changes can be requested on one draft before it must be approved or rejected.
+	MaxRevisions *int64 `json:"maxRevisions,omitempty"`
+	// Paid once to each creator, from the budget, when their first draft is approved (or, with `audition`, when
+	// their application is): pay for the sample itself, whatever the clip later earns.
+	SampleFeeCents *int64 `json:"sampleFeeCents,omitempty"`
+	// A draft unanswered this long is approved by itself, so creators are not left waiting; absent means it
+	// waits.
+	SlaHours *int64 `json:"slaHours,omitempty"`
+}
+
+type CampaignTermsVersionConfigBoostsItem struct {
+	// What creators are told, like "Double CPM weekend".
+	Name     string `json:"name"`
+	StartsAt Time   `json:"startsAt"`
+	EndsAt   Time   `json:"endsAt"`
+	// The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// CampaignTermsVersionConfigCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their platform
+// or country rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer they
+// referred in the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from
+// the fourth customer on. Paying customers are counted from the program's recorded commissions on payments
+// (refunded or voided ones do not count). The higher rate applies to all of the creator's clips the next time
+// their views are counted, to views already counted too; what was already earned is never taken back when a
+// customer is refunded
+type CampaignTermsVersionConfigCPMBoost struct {
+	// Percent added to the creator's rate for each paying customer they brought in through the linked referral
+	// program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent *int64 `json:"maxPercent,omitempty"`
+}
+
+// CampaignTermsVersionConfigFunding: How the budget is paid in. {mode:escrow} (default): the whole budget
+// before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with
+// campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives;
+// add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is
+// paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the
+// organization (organization.get shows it). Creators see the mode and the money available
+type CampaignTermsVersionConfigFunding struct {
+	// One of: escrow, rolling, postpaid.
+	Mode string `json:"mode"`
+	// What must be paid in before publishing, in cents; at least the most one publication can earn.
+	MinFloatCents *int64 `json:"minFloatCents,omitempty"`
+	// Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for
+	// lack of money. Needs one payment by card through campaigns.fund first.
+	AutoTopUp *CampaignTermsVersionConfigFundingAutoTopUp `json:"autoTopUp,omitempty"`
+}
+
+// CampaignTermsVersionConfigFundingAutoTopUp: Charge the card saved at the first payment whenever the balance
+// runs low, so the campaign never stops for lack of money. Needs one payment by card through campaigns.fund
+// first
+type CampaignTermsVersionConfigFundingAutoTopUp struct {
+	// Charge when less than this is left in the budget.
+	BelowCents int64 `json:"belowCents"`
+	// What each charge adds, in cents.
+	AmountCents int64 `json:"amountCents"`
+	// The most automatic top-ups may charge in one calendar month (UTC), in cents. Once reached nothing more is
+	// charged that month: the finance team is told once, and the campaign stops for lack of money as it would
+	// without top-ups, until funds are added by hand or the month turns. Absent: no ceiling.
+	MaxPerMonthCents *int64 `json:"maxPerMonthCents,omitempty"`
+}
+
+type CampaignTermsVersionConfigMilestonesItem struct {
+	Views      int64 `json:"views"`
+	BonusCents int64 `json:"bonusCents"`
+}
+
+// CampaignTermsVersionConfigModel: Required to publish. What a creator earns per conversion. One of:
+// {type:percent, rateBps} (2000 = 20% of the sale); {type:fixed, amountCents}; {type:recurring, rateBps,
+// durationMonths?} (every billing period when absent); {type:tiered, tiers:[{fromConversions, amountCents}]}
+// (starts at conversion 1); {type:lead, amountCents}; {type:hybrid, activityAmountCents, commission: percent
+// or fixed}
+type CampaignTermsVersionConfigModel struct {
+	// One of: percent, fixed, recurring, tiered, lead, hybrid.
+	Type                string                                     `json:"type"`
+	RateBPS             *int64                                     `json:"rateBps,omitempty"`
+	AmountCents         *int64                                     `json:"amountCents,omitempty"`
+	DurationMonths      *int64                                     `json:"durationMonths,omitempty"`
+	Tiers               []CampaignTermsVersionConfigModelTiersItem `json:"tiers,omitempty"`
+	ActivityAmountCents *int64                                     `json:"activityAmountCents,omitempty"`
+	Commission          *CampaignTermsVersionConfigModelCommission `json:"commission,omitempty"`
+}
+
+type CampaignTermsVersionConfigModelCommission struct {
+	// One of: percent, fixed.
+	Type        string `json:"type"`
+	RateBPS     *int64 `json:"rateBps,omitempty"`
+	AmountCents *int64 `json:"amountCents,omitempty"`
+}
+
+type CampaignTermsVersionConfigModelTiersItem struct {
+	FromConversions int64 `json:"fromConversions"`
+	AmountCents     int64 `json:"amountCents"`
+}
+
+// CampaignTermsVersionConfigPayout: When what creators earned in this campaign becomes payable. Payouts
+// themselves are one per creator across all their campaigns, on the creator's own schedule and minimum: this
+// decides when this campaign's earnings join their available balance
+type CampaignTermsVersionConfigPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule,omitempty"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents,omitempty"`
+}
+
+type CampaignTermsVersionConfigPoolsItem struct {
+	Name string `json:"name"`
+	// Split equally between the winning clips' creators, paid from the budget; the platform fee is charged on
+	// top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// How many clips win.
+	Top    int64  `json:"top"`
+	Metric string `json:"metric"`
+	Period string `json:"period"`
+}
+
+// CampaignTermsVersionConfigProduct: Required to publish (name). What creators promote
+type CampaignTermsVersionConfigProduct struct {
+	Name           string  `json:"name"`
+	Description    *string `json:"description,omitempty"`
+	TargetAudience *string `json:"targetAudience,omitempty"`
+	URL            *string `json:"url,omitempty"`
+}
+
+// CampaignTermsVersionConfigRights: What the business may do with the clips beyond the creator's own post.
+// Creators see it before they join; joining accepts it. Absent: nothing beyond the post itself
+type CampaignTermsVersionConfigRights struct {
+	// The business may repost the clip on its own channels, crediting the creator.
+	OrganicRepost *bool `json:"organicRepost,omitempty"`
+	// The business may run the clip as a paid ad. The creator is then asked for an ad code for each verified
+	// clip (a TikTok Spark Ads code, a Meta partnership ad code): creator.publications.ad_code.set.
+	PaidAds *bool `json:"paidAds,omitempty"`
+	// How long the rights last, counted from the day the clip is submitted; absent: for as long as the clip is
+	// online.
+	DurationDays *int64 `json:"durationDays,omitempty"`
+}
+
+type CampaignTermsVersionConfigTiersItem struct {
+	FromViews int64 `json:"fromViews"`
+	CPMCents  int64 `json:"cpmCents"`
 }
 
 // CampaignsBudgetLowerParams: the input of campaigns.budget.lower.
@@ -950,22 +1755,26 @@ type CampaignsCancelResult struct {
 	Status  string `json:"status"`
 	Sandbox bool   `json:"sandbox"`
 	// One of: public, application, invite_only.
-	AccessMode  string         `json:"accessMode"`
-	StartsAt    *Time          `json:"startsAt,omitempty"`
-	EndsAt      *Time          `json:"endsAt,omitempty"`
-	Platforms   []string       `json:"platforms"`
-	Industry    *string        `json:"industry,omitempty"`
-	Eligibility map[string]any `json:"eligibility"`
-	// Compensation and program settings. A connected program's credentials are reduced to their kind; secrets
-	// never leave the server.
-	Config         map[string]any `json:"config"`
-	Brief          map[string]any `json:"brief"`
-	Presentation   map[string]any `json:"presentation"`
-	Currency       string         `json:"currency"`
-	BudgetCents    int64          `json:"budgetCents"`
-	EarnedCents    int64          `json:"earnedCents"`
-	PaidCents      int64          `json:"paidCents"`
-	ModerationNote *string        `json:"moderationNote,omitempty"`
+	AccessMode string   `json:"accessMode"`
+	Listed     bool     `json:"listed"`
+	StartsAt   *Time    `json:"startsAt,omitempty"`
+	EndsAt     *Time    `json:"endsAt,omitempty"`
+	Platforms  []string `json:"platforms"`
+	Industry   *string  `json:"industry,omitempty"`
+	// Who may join. Every field is optional; an empty object lets anyone in.
+	Eligibility CampaignsCancelResultEligibility `json:"eligibility"`
+	// Compensation and program settings, by campaign type. A connected program's credentials are reduced to
+	// their kind; secrets never leave the server.
+	Config CampaignsCancelResultConfig `json:"config"`
+	// The creative brief creators work from. Publishing needs `objective`.
+	Brief CampaignsCancelResultBrief `json:"brief"`
+	// The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update).
+	Presentation   CampaignsCancelResultPresentation `json:"presentation"`
+	Currency       string                            `json:"currency"`
+	BudgetCents    int64                             `json:"budgetCents"`
+	EarnedCents    int64                             `json:"earnedCents"`
+	PaidCents      int64                             `json:"paidCents"`
+	ModerationNote *string                           `json:"moderationNote,omitempty"`
 	// Why a `paused` campaign is paused: `manual` (a member paused it), `moderation` (Click Ambassador did;
 	// `moderationNote` says why), `payment_failed` (an invoice of the organization is overdue). Null in every
 	// other status; a campaign out of money is `budget_exhausted`, not paused. One of: manual, moderation,
@@ -981,6 +1790,409 @@ type CampaignsCancelResult struct {
 	Refund *CampaignsCancelResultRefund `json:"refund,omitempty"`
 }
 
+// CampaignsCancelResultBrief: The creative brief creators work from. Publishing needs `objective`
+type CampaignsCancelResultBrief struct {
+	// Required to publish. What the content should achieve.
+	Objective *string `json:"objective,omitempty"`
+	// Key points to get across.
+	Messaging *string `json:"messaging,omitempty"`
+	// Accounts or names every publication must mention.
+	RequiredMentions []string `json:"requiredMentions,omitempty"`
+	// Names that must be said out loud in the video, checked against what is heard in a draft.
+	SpokenMentions []string `json:"spokenMentions,omitempty"`
+	// Hashtags every publication must carry.
+	Hashtags []string `json:"hashtags,omitempty"`
+	// Things creators must not say.
+	ProhibitedClaims []string `json:"prohibitedClaims,omitempty"`
+	// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats,
+	// examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+	Angles []any `json:"angles,omitempty"`
+	// How long a clip should be, like 15 to 45 seconds.
+	LengthGuidance *string `json:"lengthGuidance,omitempty"`
+	// Shortest clip accepted, in seconds; drafts are checked against it.
+	MinSeconds *int64 `json:"minSeconds,omitempty"`
+	// Longest clip accepted, in seconds; drafts are checked against it.
+	MaxSeconds *int64 `json:"maxSeconds,omitempty"`
+	// The frame a clip must have; drafts are checked against it. One of: 9:16, 16:9, 1:1, 4:5.
+	AspectRatio *string `json:"aspectRatio,omitempty"`
+	// Captions, format, watermark and similar rules.
+	EditingRequirements *string `json:"editingRequirements,omitempty"`
+	// A note per platform, keyed by platform name.
+	PlatformNotes map[string]string `json:"platformNotes,omitempty"`
+	// The ad disclosure creators must use, like #ad.
+	Disclosure *string `json:"disclosure,omitempty"`
+	// How and when to post.
+	PublicationInstructions *string `json:"publicationInstructions,omitempty"`
+	// Links to content that shows the style wanted.
+	ExampleURLs []string `json:"exampleUrls,omitempty"`
+}
+
+// CampaignsCancelResultConfig: Compensation and program settings, by campaign type. A connected program's
+// credentials are reduced to their kind; secrets never leave the server
+type CampaignsCancelResultConfig struct {
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls any `json:"controls,omitempty"`
+	// Content approval before posting. Drafts go through creator.drafts.submit and drafts.approve /
+	// drafts.request_changes / drafts.reject.
+	Approval *CampaignsCancelResultConfigApproval `json:"approval,omitempty"`
+	// How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling,
+	// minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the
+	// campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents,
+	// amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is
+	// invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get
+	// shows it). Creators see the mode and the money available.
+	Funding *CampaignsCancelResultConfigFunding `json:"funding,omitempty"`
+	// The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is
+	// credited on later days.
+	MaxSpendPerDayCents *int64 `json:"maxSpendPerDayCents,omitempty"`
+	// The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is
+	// earned beyond it is credited in later weeks.
+	MaxSpendPerWeekCents *int64 `json:"maxSpendPerWeekCents,omitempty"`
+	// What happens when the budget is used up. `pause` (the default): the campaign waits as `budget_exhausted`
+	// and runs again when money is added. `end`: it is completed for good, and what is left of the budget after
+	// the holds is refunded. One of: pause, end, pause, end.
+	OnBudgetExhausted *string `json:"onBudgetExhausted,omitempty"`
+	// Required to publish. Cents paid per 1,000 verified views.
+	CPMCents *int64 `json:"cpmCents,omitempty"`
+	// A different rate from a view count upward, ascending by fromViews.
+	Tiers []CampaignsCancelResultConfigTiersItem `json:"tiers,omitempty"`
+	// A different base rate for a platform, like {"tiktok": 300}; platforms not listed pay cpmCents. Tiers still
+	// apply above their view counts.
+	CPMCentsByPlatform map[string]int64 `json:"cpmCentsByPlatform,omitempty"`
+	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
+	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
+	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry,omitempty"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
+	CountryRateBasis *string `json:"countryRateBasis,omitempty"`
+	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
+	// "youtube": 40}; platforms not listed have no limit of their own.
+	BudgetShareByPlatform map[string]int64 `json:"budgetShareByPlatform,omitempty"`
+	// One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it
+	// too, so they earn per view and per referred customer. They get their referral link in that campaign.
+	ReferralCampaignID *string `json:"referralCampaignId,omitempty"`
+	// What the business may do with the clips beyond the creator's own post. Creators see it before they join;
+	// joining accepts it. Absent: nothing beyond the post itself.
+	Rights *CampaignsCancelResultConfigRights `json:"rights,omitempty"`
+	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
+	// Keep holdDays at least as long, so the earnings are still on hold then.
+	KeepUpDays *int64 `json:"keepUpDays,omitempty"`
+	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
+	// while the campaign runs.
+	ViewWindowDays *int64 `json:"viewWindowDays,omitempty"`
+	// The most clips one creator may submit in one UTC day; a submission beyond it is refused (422). Absent: no
+	// limit.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay,omitempty"`
+	// How many clips a week (Monday to Sunday, UTC) the campaign hopes for from each creator: active
+	// participants who are behind on Thursday are reminded once. A reminder only, never a penalty.
+	MinClipsPerWeek *int64 `json:"minClipsPerWeek,omitempty"`
+	// A publication earns nothing below this many views.
+	MinQualifyingViews *int64 `json:"minQualifyingViews,omitempty"`
+	// The most one publication can earn, in cents.
+	MaxPayoutPerPublicationCents *int64 `json:"maxPayoutPerPublicationCents,omitempty"`
+	// The most one creator can earn in the campaign, in cents.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents,omitempty"`
+	// Flat bonus in cents for each approved publication.
+	PublicationBonusCents *int64 `json:"publicationBonusCents,omitempty"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents,omitempty"`
+	// One-time bonuses when a publication reaches a view count, ascending by views.
+	Milestones []CampaignsCancelResultConfigMilestonesItem `json:"milestones,omitempty"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []CampaignsCancelResultConfigBoostsItem `json:"boosts,omitempty"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []CampaignsCancelResultConfigPoolsItem `json:"pools,omitempty"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *CampaignsCancelResultConfigCPMBoost `json:"cpmBoost,omitempty"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *CampaignsCancelResultConfigPayout `json:"payout,omitempty"`
+	// Days earnings wait before they can be paid out (0 to 365).
+	HoldDays *int64 `json:"holdDays,omitempty"`
+	// Required to publish. Where referral links send people.
+	DestinationURL *string `json:"destinationUrl,omitempty"`
+	// Required to publish. What counts as a conversion: purchase, signup, lead, subscription.
+	ConversionEvent *string `json:"conversionEvent,omitempty"`
+	// Required to publish. What a creator earns per conversion. One of: {type:percent, rateBps} (2000 = 20% of
+	// the sale); {type:fixed, amountCents}; {type:recurring, rateBps, durationMonths?} (every billing period
+	// when absent); {type:tiered, tiers:[{fromConversions, amountCents}]} (starts at conversion 1); {type:lead,
+	// amountCents}; {type:hybrid, activityAmountCents, commission: percent or fixed}.
+	Model *CampaignsCancelResultConfigModel `json:"model,omitempty"`
+	// Days after a click during which a conversion counts.
+	AttributionWindowDays *int64 `json:"attributionWindowDays,omitempty"`
+	// Required to publish (name). What creators promote.
+	Product *CampaignsCancelResultConfigProduct `json:"product,omitempty"`
+}
+
+// CampaignsCancelResultConfigApproval: Content approval before posting. Drafts go through
+// creator.drafts.submit and drafts.approve / drafts.request_changes / drafts.reject
+type CampaignsCancelResultConfigApproval struct {
+	// `off`: post, then review. `audition`: the application must carry a sample (a required link or file
+	// question). `first_post`: a creator's first publication needs an approved draft. `every_post`: every
+	// publication does. One of: off, audition, first_post, every_post.
+	Content *string `json:"content,omitempty"`
+	// How often changes can be requested on one draft before it must be approved or rejected.
+	MaxRevisions *int64 `json:"maxRevisions,omitempty"`
+	// Paid once to each creator, from the budget, when their first draft is approved (or, with `audition`, when
+	// their application is): pay for the sample itself, whatever the clip later earns.
+	SampleFeeCents *int64 `json:"sampleFeeCents,omitempty"`
+	// A draft unanswered this long is approved by itself, so creators are not left waiting; absent means it
+	// waits.
+	SlaHours *int64 `json:"slaHours,omitempty"`
+}
+
+type CampaignsCancelResultConfigBoostsItem struct {
+	// What creators are told, like "Double CPM weekend".
+	Name     string `json:"name"`
+	StartsAt Time   `json:"startsAt"`
+	EndsAt   Time   `json:"endsAt"`
+	// The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// CampaignsCancelResultConfigCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their
+// platform or country rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer
+// they referred in the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double
+// from the fourth customer on. Paying customers are counted from the program's recorded commissions on
+// payments (refunded or voided ones do not count). The higher rate applies to all of the creator's clips the
+// next time their views are counted, to views already counted too; what was already earned is never taken
+// back when a customer is refunded
+type CampaignsCancelResultConfigCPMBoost struct {
+	// Percent added to the creator's rate for each paying customer they brought in through the linked referral
+	// program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent *int64 `json:"maxPercent,omitempty"`
+}
+
+// CampaignsCancelResultConfigFunding: How the budget is paid in. {mode:escrow} (default): the whole budget
+// before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up with
+// campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more arrives;
+// add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is
+// paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given the
+// organization (organization.get shows it). Creators see the mode and the money available
+type CampaignsCancelResultConfigFunding struct {
+	// One of: escrow, rolling, postpaid.
+	Mode string `json:"mode"`
+	// What must be paid in before publishing, in cents; at least the most one publication can earn.
+	MinFloatCents *int64 `json:"minFloatCents,omitempty"`
+	// Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for
+	// lack of money. Needs one payment by card through campaigns.fund first.
+	AutoTopUp *CampaignsCancelResultConfigFundingAutoTopUp `json:"autoTopUp,omitempty"`
+}
+
+// CampaignsCancelResultConfigFundingAutoTopUp: Charge the card saved at the first payment whenever the
+// balance runs low, so the campaign never stops for lack of money. Needs one payment by card through
+// campaigns.fund first
+type CampaignsCancelResultConfigFundingAutoTopUp struct {
+	// Charge when less than this is left in the budget.
+	BelowCents int64 `json:"belowCents"`
+	// What each charge adds, in cents.
+	AmountCents int64 `json:"amountCents"`
+	// The most automatic top-ups may charge in one calendar month (UTC), in cents. Once reached nothing more is
+	// charged that month: the finance team is told once, and the campaign stops for lack of money as it would
+	// without top-ups, until funds are added by hand or the month turns. Absent: no ceiling.
+	MaxPerMonthCents *int64 `json:"maxPerMonthCents,omitempty"`
+}
+
+type CampaignsCancelResultConfigMilestonesItem struct {
+	Views      int64 `json:"views"`
+	BonusCents int64 `json:"bonusCents"`
+}
+
+// CampaignsCancelResultConfigModel: Required to publish. What a creator earns per conversion. One of:
+// {type:percent, rateBps} (2000 = 20% of the sale); {type:fixed, amountCents}; {type:recurring, rateBps,
+// durationMonths?} (every billing period when absent); {type:tiered, tiers:[{fromConversions, amountCents}]}
+// (starts at conversion 1); {type:lead, amountCents}; {type:hybrid, activityAmountCents, commission: percent
+// or fixed}
+type CampaignsCancelResultConfigModel struct {
+	// One of: percent, fixed, recurring, tiered, lead, hybrid.
+	Type                string                                      `json:"type"`
+	RateBPS             *int64                                      `json:"rateBps,omitempty"`
+	AmountCents         *int64                                      `json:"amountCents,omitempty"`
+	DurationMonths      *int64                                      `json:"durationMonths,omitempty"`
+	Tiers               []CampaignsCancelResultConfigModelTiersItem `json:"tiers,omitempty"`
+	ActivityAmountCents *int64                                      `json:"activityAmountCents,omitempty"`
+	Commission          *CampaignsCancelResultConfigModelCommission `json:"commission,omitempty"`
+}
+
+type CampaignsCancelResultConfigModelCommission struct {
+	// One of: percent, fixed.
+	Type        string `json:"type"`
+	RateBPS     *int64 `json:"rateBps,omitempty"`
+	AmountCents *int64 `json:"amountCents,omitempty"`
+}
+
+type CampaignsCancelResultConfigModelTiersItem struct {
+	FromConversions int64 `json:"fromConversions"`
+	AmountCents     int64 `json:"amountCents"`
+}
+
+// CampaignsCancelResultConfigPayout: When what creators earned in this campaign becomes payable. Payouts
+// themselves are one per creator across all their campaigns, on the creator's own schedule and minimum: this
+// decides when this campaign's earnings join their available balance
+type CampaignsCancelResultConfigPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule,omitempty"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents,omitempty"`
+}
+
+type CampaignsCancelResultConfigPoolsItem struct {
+	Name string `json:"name"`
+	// Split equally between the winning clips' creators, paid from the budget; the platform fee is charged on
+	// top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// How many clips win.
+	Top    int64  `json:"top"`
+	Metric string `json:"metric"`
+	Period string `json:"period"`
+}
+
+// CampaignsCancelResultConfigProduct: Required to publish (name). What creators promote
+type CampaignsCancelResultConfigProduct struct {
+	Name           string  `json:"name"`
+	Description    *string `json:"description,omitempty"`
+	TargetAudience *string `json:"targetAudience,omitempty"`
+	URL            *string `json:"url,omitempty"`
+}
+
+// CampaignsCancelResultConfigRights: What the business may do with the clips beyond the creator's own post.
+// Creators see it before they join; joining accepts it. Absent: nothing beyond the post itself
+type CampaignsCancelResultConfigRights struct {
+	// The business may repost the clip on its own channels, crediting the creator.
+	OrganicRepost *bool `json:"organicRepost,omitempty"`
+	// The business may run the clip as a paid ad. The creator is then asked for an ad code for each verified
+	// clip (a TikTok Spark Ads code, a Meta partnership ad code): creator.publications.ad_code.set.
+	PaidAds *bool `json:"paidAds,omitempty"`
+	// How long the rights last, counted from the day the clip is submitted; absent: for as long as the clip is
+	// online.
+	DurationDays *int64 `json:"durationDays,omitempty"`
+}
+
+type CampaignsCancelResultConfigTiersItem struct {
+	FromViews int64 `json:"fromViews"`
+	CPMCents  int64 `json:"cpmCents"`
+}
+
+// CampaignsCancelResultEligibility: Who may join. Every field is optional; an empty object lets anyone in
+type CampaignsCancelResultEligibility struct {
+	// ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide.
+	Countries []string `json:"countries,omitempty"`
+	// Platforms a creator needs a connected account on; empty means the campaign's platforms. One of: tiktok,
+	// instagram, youtube, facebook, x.
+	Platforms []string `json:"platforms,omitempty"`
+	// Followers needed on one connected account; 0, null or absent means no minimum.
+	MinFollowers *int64 `json:"minFollowers,omitempty"`
+	// Category slugs from public.categories.list the creator must work in; empty means any.
+	Categories []string `json:"categories,omitempty"`
+	// Only creators with a verified social account.
+	RequireVerifiedAccount *bool `json:"requireVerifiedAccount,omitempty"`
+	// Public campaigns: hold joiners until a member approves them.
+	RequireApproval *bool `json:"requireApproval,omitempty"`
+	// Application campaigns: accept eligible applicants without review.
+	AutoApprove *bool `json:"autoApprove,omitempty"`
+	// The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it
+	// is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no
+	// limit.
+	MaxActiveCreators *int64 `json:"maxActiveCreators,omitempty"`
+}
+
+// CampaignsCancelResultPresentation: The listing: cover, gallery, highlights, FAQ, application questions and
+// perks (campaigns.listing.update)
+type CampaignsCancelResultPresentation struct {
+	Sections *CampaignsCancelResultPresentationSections `json:"sections,omitempty"`
+	// The language the listing's own text is written in.
+	Language *string `json:"language,omitempty"`
+	// The listing's title on cards and the campaign page, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// The listing's description on cards and the campaign page, in place of the campaign description.
+	Summary *string `json:"summary,omitempty"`
+	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
+	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
+	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
+	Translations map[string]CampaignsCancelResultPresentationTranslationsValue `json:"translations,omitempty"`
+	CoverURL     *string                                                       `json:"coverUrl,omitempty"`
+	// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host
+	// or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+	Gallery []any `json:"gallery,omitempty"`
+	// Counts the listing shows, computed from records: creators (accepted creators), clips (verified
+	// publications), paid (paid out to creators). Each appears once it is above zero. One of: creators, clips,
+	// paid.
+	LiveStats      []string                                         `json:"liveStats,omitempty"`
+	Highlights     []string                                         `json:"highlights,omitempty"`
+	Faq            []CampaignsCancelResultPresentationFaqItem       `json:"faq,omitempty"`
+	Questions      []CampaignsCancelResultPresentationQuestionsItem `json:"questions,omitempty"`
+	WelcomeMessage *string                                          `json:"welcomeMessage,omitempty"`
+	Perks          []string                                         `json:"perks,omitempty"`
+}
+
+type CampaignsCancelResultPresentationFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+type CampaignsCancelResultPresentationQuestionsItem struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	// One of: short_text, long_text, single_choice, link, file.
+	Type     string   `json:"type"`
+	Options  []string `json:"options,omitempty"`
+	Required *bool    `json:"required,omitempty"`
+}
+
+type CampaignsCancelResultPresentationSections struct {
+	// Sections in the order the listing shows them; ones left out follow in the usual order. One of: stats,
+	// about, gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Order []string `json:"order,omitempty"`
+	// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example
+	// clips, the campaign's most viewed verified clips of creators who agreed to be shown. One of: stats, about,
+	// gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Hidden []string `json:"hidden,omitempty"`
+}
+
+type CampaignsCancelResultPresentationTranslationsValue struct {
+	// The listing's title, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// In place of the campaign description.
+	Summary    *string                                                     `json:"summary,omitempty"`
+	Highlights []string                                                    `json:"highlights,omitempty"`
+	Faq        []CampaignsCancelResultPresentationTranslationsValueFaqItem `json:"faq,omitempty"`
+}
+
+type CampaignsCancelResultPresentationTranslationsValueFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
 // CampaignsCancelResultRefund: Present when `refund` was true
 type CampaignsCancelResultRefund struct {
 	// Sent back in this call (in a dry run: what would be).
@@ -991,8 +2203,21 @@ type CampaignsCancelResultRefund struct {
 	Route string `json:"route"`
 	// Still set aside for earnings recorded and not yet paid; not refunded.
 	ReservedCents int64 `json:"reservedCents"`
+	// What the payment provider answered for each payment refunded: its refund id and status. Absent in a dry
+	// run and when the refund could not be sent; empty for test money.
+	Refunds []CampaignsCancelResultRefundRefundsItem `json:"refunds,omitempty"`
 	// The campaign is cancelled but the refund could not be sent now; it is retried by itself.
 	Error *string `json:"error,omitempty"`
+}
+
+type CampaignsCancelResultRefundRefundsItem struct {
+	// The provider's id of the refund (Stripe: re_...).
+	ProviderRefundID string `json:"providerRefundId"`
+	// As the provider reported it when the refund was made: Stripe says `pending`, `succeeded`,
+	// `requires_action`, `failed` or `canceled`. It is not updated afterwards.
+	Status *string `json:"status,omitempty"`
+	// Integer cents sent back to that payment.
+	AmountCents int64 `json:"amountCents"`
 }
 
 // CampaignsCloneParams: the input of campaigns.clone.
@@ -1025,10 +2250,17 @@ type CampaignsCreateParams struct {
 	Name        string           `json:"name"`
 	Description Nullable[string] `json:"description"`
 	BrandID     Nullable[string] `json:"brandId"`
-	// One of: public, application, invite_only.
-	AccessMode *string        `json:"accessMode"`
-	StartsAt   Nullable[Time] `json:"startsAt"`
-	EndsAt     Nullable[Time] `json:"endsAt"`
+	// Who may join. After publishing it can only be tightened: public to application or invite_only, application
+	// to invite_only. One of: public, application, invite_only.
+	AccessMode *string `json:"accessMode"`
+	// Default true. False keeps the campaign out of the marketplace, search, recommendations, the company page
+	// and the sitemap, while it runs as before: its address and invite links still open it, and linked campaigns
+	// still enter creators in it. A referral program that is part of a listed clipping campaign
+	// (campaigns.referral.link) is never listed on its own, whatever this says: it is shown inside that
+	// campaign.
+	Listed   *bool          `json:"listed"`
+	StartsAt Nullable[Time] `json:"startsAt"`
+	EndsAt   Nullable[Time] `json:"endsAt"`
 	// One of: tiktok, instagram, youtube, facebook, x.
 	Platforms []string `json:"platforms"`
 	// A category slug from public.categories.list, like `ecommerce`; other text is kept as written.
@@ -1063,6 +2295,9 @@ func (p CampaignsCreateParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.AccessMode != nil {
 		m["accessMode"] = p.AccessMode
+	}
+	if p.Listed != nil {
+		m["listed"] = p.Listed
 	}
 	if p.StartsAt.set {
 		m["startsAt"] = p.StartsAt
@@ -1230,9 +2465,10 @@ type CampaignsCreateParamsConfig struct {
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry"`
 	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
-	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
-	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
-	// rate, never a country rate on their own word. One of: profile, audience.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
 	CountryRateBasis *string `json:"countryRateBasis"`
 	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
 	// "youtube": 40}; platforms not listed have no limit of their own.
@@ -1821,10 +3057,17 @@ type CampaignsDiffParams struct {
 	Name        *string          `json:"name"`
 	Description Nullable[string] `json:"description"`
 	BrandID     Nullable[string] `json:"brandId"`
-	// One of: public, application, invite_only.
-	AccessMode *string        `json:"accessMode"`
-	StartsAt   Nullable[Time] `json:"startsAt"`
-	EndsAt     Nullable[Time] `json:"endsAt"`
+	// Who may join. After publishing it can only be tightened: public to application or invite_only, application
+	// to invite_only. One of: public, application, invite_only.
+	AccessMode *string `json:"accessMode"`
+	// Default true. False keeps the campaign out of the marketplace, search, recommendations, the company page
+	// and the sitemap, while it runs as before: its address and invite links still open it, and linked campaigns
+	// still enter creators in it. A referral program that is part of a listed clipping campaign
+	// (campaigns.referral.link) is never listed on its own, whatever this says: it is shown inside that
+	// campaign.
+	Listed   *bool          `json:"listed"`
+	StartsAt Nullable[Time] `json:"startsAt"`
+	EndsAt   Nullable[Time] `json:"endsAt"`
 	// One of: tiktok, instagram, youtube, facebook, x.
 	Platforms []string `json:"platforms"`
 	// A category slug from public.categories.list, like `ecommerce`; other text is kept as written.
@@ -1840,8 +3083,11 @@ type CampaignsDiffParams struct {
 	Currency *string                   `json:"currency"`
 	// Integer cents.
 	BudgetCents *int64 `json:"budgetCents"`
-	// The whole listing, as campaigns.listing.update takes it.
+	// The whole listing, as campaigns.listing.update takes it; with `partial`, the fields of it to compare.
 	Listing *CampaignsDiffParamsListing `json:"listing"`
+	// Compare only the fields present in the document, at every depth of `config`, `eligibility`, `brief` and
+	// `listing`.
+	Partial *bool `json:"partial"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -1858,6 +3104,9 @@ func (p CampaignsDiffParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.AccessMode != nil {
 		m["accessMode"] = p.AccessMode
+	}
+	if p.Listed != nil {
+		m["listed"] = p.Listed
 	}
 	if p.StartsAt.set {
 		m["startsAt"] = p.StartsAt
@@ -1888,6 +3137,9 @@ func (p CampaignsDiffParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.Listing != nil {
 		m["listing"] = p.Listing
+	}
+	if p.Partial != nil {
+		m["partial"] = p.Partial
 	}
 	return json.Marshal(m)
 }
@@ -2024,9 +3276,10 @@ type CampaignsDiffParamsConfig struct {
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry"`
 	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
-	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
-	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
-	// rate, never a country rate on their own word. One of: profile, audience.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
 	CountryRateBasis *string `json:"countryRateBasis"`
 	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
 	// "youtube": 40}; platforms not listed have no limit of their own.
@@ -2610,11 +3863,16 @@ func (p CampaignsDiffParamsEligibility) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m)
 }
 
-// CampaignsDiffParamsListing: The whole listing, as campaigns.listing.update takes it
+// CampaignsDiffParamsListing: The whole listing, as campaigns.listing.update takes it; with `partial`, the
+// fields of it to compare
 type CampaignsDiffParamsListing struct {
 	Sections *CampaignsDiffParamsListingSections `json:"sections"`
 	// The language the listing's own text is written in.
 	Language *string `json:"language"`
+	// The listing's title on cards and the campaign page, in place of the campaign name.
+	Headline *string `json:"headline"`
+	// The listing's description on cards and the campaign page, in place of the campaign description.
+	Summary *string `json:"summary"`
 	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
 	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
 	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
@@ -2642,6 +3900,12 @@ func (p CampaignsDiffParamsListing) MarshalJSON() ([]byte, error) {
 	}
 	if p.Language != nil {
 		m["language"] = p.Language
+	}
+	if p.Headline != nil {
+		m["headline"] = p.Headline
+	}
+	if p.Summary != nil {
+		m["summary"] = p.Summary
 	}
 	if p.Translations != nil {
 		m["translations"] = p.Translations
@@ -2807,9 +4071,13 @@ type CampaignsFundResult struct {
 }
 
 type CampaignsGetResult struct {
-	Campaign Campaign                 `json:"campaign"`
-	Brand    *Brand                   `json:"brand,omitempty"`
-	Budget   CampaignsGetResultBudget `json:"budget"`
+	Campaign Campaign `json:"campaign"`
+	// On an ambassador campaign: the listed clipping campaign that enters its creators in this program
+	// (campaigns.referral.link). While set, the marketplace shows this program inside that campaign and not as
+	// its own card; its address still opens. Null otherwise.
+	PartOf *string                  `json:"partOf,omitempty"`
+	Brand  *Brand                   `json:"brand,omitempty"`
+	Budget CampaignsGetResultBudget `json:"budget"`
 	// Participant count per participation status; statuses with none are absent.
 	ParticipantsByStatus map[string]int64 `json:"participantsByStatus"`
 }
@@ -2860,6 +4128,10 @@ type CampaignsListingUpdateParams struct {
 	Sections *CampaignsListingUpdateParamsSections `json:"sections"`
 	// The language the listing's own text is written in.
 	Language *string `json:"language"`
+	// The listing's title on cards and the campaign page, in place of the campaign name.
+	Headline *string `json:"headline"`
+	// The listing's description on cards and the campaign page, in place of the campaign description.
+	Summary *string `json:"summary"`
 	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
 	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
 	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
@@ -2887,6 +4159,12 @@ func (p CampaignsListingUpdateParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.Language != nil {
 		m["language"] = p.Language
+	}
+	if p.Headline != nil {
+		m["headline"] = p.Headline
+	}
+	if p.Summary != nil {
+		m["summary"] = p.Summary
 	}
 	if p.Translations != nil {
 		m["translations"] = p.Translations
@@ -3154,22 +4432,26 @@ type CampaignsReferralLinkResult struct {
 	Status  string `json:"status"`
 	Sandbox bool   `json:"sandbox"`
 	// One of: public, application, invite_only.
-	AccessMode  string         `json:"accessMode"`
-	StartsAt    *Time          `json:"startsAt,omitempty"`
-	EndsAt      *Time          `json:"endsAt,omitempty"`
-	Platforms   []string       `json:"platforms"`
-	Industry    *string        `json:"industry,omitempty"`
-	Eligibility map[string]any `json:"eligibility"`
-	// Compensation and program settings. A connected program's credentials are reduced to their kind; secrets
-	// never leave the server.
-	Config         map[string]any `json:"config"`
-	Brief          map[string]any `json:"brief"`
-	Presentation   map[string]any `json:"presentation"`
-	Currency       string         `json:"currency"`
-	BudgetCents    int64          `json:"budgetCents"`
-	EarnedCents    int64          `json:"earnedCents"`
-	PaidCents      int64          `json:"paidCents"`
-	ModerationNote *string        `json:"moderationNote,omitempty"`
+	AccessMode string   `json:"accessMode"`
+	Listed     bool     `json:"listed"`
+	StartsAt   *Time    `json:"startsAt,omitempty"`
+	EndsAt     *Time    `json:"endsAt,omitempty"`
+	Platforms  []string `json:"platforms"`
+	Industry   *string  `json:"industry,omitempty"`
+	// Who may join. Every field is optional; an empty object lets anyone in.
+	Eligibility CampaignsReferralLinkResultEligibility `json:"eligibility"`
+	// Compensation and program settings, by campaign type. A connected program's credentials are reduced to
+	// their kind; secrets never leave the server.
+	Config CampaignsReferralLinkResultConfig `json:"config"`
+	// The creative brief creators work from. Publishing needs `objective`.
+	Brief CampaignsReferralLinkResultBrief `json:"brief"`
+	// The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update).
+	Presentation   CampaignsReferralLinkResultPresentation `json:"presentation"`
+	Currency       string                                  `json:"currency"`
+	BudgetCents    int64                                   `json:"budgetCents"`
+	EarnedCents    int64                                   `json:"earnedCents"`
+	PaidCents      int64                                   `json:"paidCents"`
+	ModerationNote *string                                 `json:"moderationNote,omitempty"`
 	// Why a `paused` campaign is paused: `manual` (a member paused it), `moderation` (Click Ambassador did;
 	// `moderationNote` says why), `payment_failed` (an invoice of the organization is overdue). Null in every
 	// other status; a campaign out of money is `budget_exhausted`, not paused. One of: manual, moderation,
@@ -3187,9 +4469,426 @@ type CampaignsReferralLinkResult struct {
 	AlreadyIn int64 `json:"alreadyIn"`
 }
 
+// CampaignsReferralLinkResultBrief: The creative brief creators work from. Publishing needs `objective`
+type CampaignsReferralLinkResultBrief struct {
+	// Required to publish. What the content should achieve.
+	Objective *string `json:"objective,omitempty"`
+	// Key points to get across.
+	Messaging *string `json:"messaging,omitempty"`
+	// Accounts or names every publication must mention.
+	RequiredMentions []string `json:"requiredMentions,omitempty"`
+	// Names that must be said out loud in the video, checked against what is heard in a draft.
+	SpokenMentions []string `json:"spokenMentions,omitempty"`
+	// Hashtags every publication must carry.
+	Hashtags []string `json:"hashtags,omitempty"`
+	// Things creators must not say.
+	ProhibitedClaims []string `json:"prohibitedClaims,omitempty"`
+	// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats,
+	// examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+	Angles []any `json:"angles,omitempty"`
+	// How long a clip should be, like 15 to 45 seconds.
+	LengthGuidance *string `json:"lengthGuidance,omitempty"`
+	// Shortest clip accepted, in seconds; drafts are checked against it.
+	MinSeconds *int64 `json:"minSeconds,omitempty"`
+	// Longest clip accepted, in seconds; drafts are checked against it.
+	MaxSeconds *int64 `json:"maxSeconds,omitempty"`
+	// The frame a clip must have; drafts are checked against it. One of: 9:16, 16:9, 1:1, 4:5.
+	AspectRatio *string `json:"aspectRatio,omitempty"`
+	// Captions, format, watermark and similar rules.
+	EditingRequirements *string `json:"editingRequirements,omitempty"`
+	// A note per platform, keyed by platform name.
+	PlatformNotes map[string]string `json:"platformNotes,omitempty"`
+	// The ad disclosure creators must use, like #ad.
+	Disclosure *string `json:"disclosure,omitempty"`
+	// How and when to post.
+	PublicationInstructions *string `json:"publicationInstructions,omitempty"`
+	// Links to content that shows the style wanted.
+	ExampleURLs []string `json:"exampleUrls,omitempty"`
+}
+
+// CampaignsReferralLinkResultConfig: Compensation and program settings, by campaign type. A connected
+// program's credentials are reduced to their kind; secrets never leave the server
+type CampaignsReferralLinkResultConfig struct {
+	// Who is handled how, as a waterfall of rules read top to bottom: by creator level, followers, country,
+	// verified audience and its share in a country, verified views, completed campaigns, approval rate, rating,
+	// platform or a creator's first clips, set whether they are let in, need drafts, have their views approved
+	// before they earn, how long earnings are held, their rate and their cap. Example:
+	// [{"when":{"maxLevel":"new"},"then":{"views":"review","autoViews":10000,"holdDays":14}},{"when":{"minLevel":"top"},"then":{"cpmPercent":150,"holdDays":0}}].
+	Controls any `json:"controls,omitempty"`
+	// Content approval before posting. Drafts go through creator.drafts.submit and drafts.approve /
+	// drafts.request_changes / drafts.reject.
+	Approval *CampaignsReferralLinkResultConfigApproval `json:"approval,omitempty"`
+	// How the budget is paid in. {mode:escrow} (default): the whole budget before publishing. {mode:rolling,
+	// minFloatCents}: publish once the float is paid in, then top up with campaigns.fund as it is spent; the
+	// campaign stops when the money runs out and resumes when more arrives; add autoTopUp {belowCents,
+	// amountCents} to charge the saved card by itself. {mode:postpaid}: nothing is paid in; the spend is
+	// invoiced each month, within the credit limit Click Ambassador has given the organization (organization.get
+	// shows it). Creators see the mode and the money available.
+	Funding *CampaignsReferralLinkResultConfigFunding `json:"funding,omitempty"`
+	// The most the campaign may spend in one UTC day, fees included, in cents; what is earned beyond it is
+	// credited on later days.
+	MaxSpendPerDayCents *int64 `json:"maxSpendPerDayCents,omitempty"`
+	// The most the campaign may spend in one UTC week (Monday to Sunday), fees included, in cents; what is
+	// earned beyond it is credited in later weeks.
+	MaxSpendPerWeekCents *int64 `json:"maxSpendPerWeekCents,omitempty"`
+	// What happens when the budget is used up. `pause` (the default): the campaign waits as `budget_exhausted`
+	// and runs again when money is added. `end`: it is completed for good, and what is left of the budget after
+	// the holds is refunded. One of: pause, end, pause, end.
+	OnBudgetExhausted *string `json:"onBudgetExhausted,omitempty"`
+	// Required to publish. Cents paid per 1,000 verified views.
+	CPMCents *int64 `json:"cpmCents,omitempty"`
+	// A different rate from a view count upward, ascending by fromViews.
+	Tiers []CampaignsReferralLinkResultConfigTiersItem `json:"tiers,omitempty"`
+	// A different base rate for a platform, like {"tiktok": 300}; platforms not listed pay cpmCents. Tiers still
+	// apply above their view counts.
+	CPMCentsByPlatform map[string]int64 `json:"cpmCentsByPlatform,omitempty"`
+	// A different base rate by the creator's country (the country on their profile, not where the viewers are:
+	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
+	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry,omitempty"`
+	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
+	CountryRateBasis *string `json:"countryRateBasis,omitempty"`
+	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
+	// "youtube": 40}; platforms not listed have no limit of their own.
+	BudgetShareByPlatform map[string]int64 `json:"budgetShareByPlatform,omitempty"`
+	// One of the organization's ambassador campaigns: creators who join this clipping campaign are entered in it
+	// too, so they earn per view and per referred customer. They get their referral link in that campaign.
+	ReferralCampaignID *string `json:"referralCampaignId,omitempty"`
+	// What the business may do with the clips beyond the creator's own post. Creators see it before they join;
+	// joining accepts it. Absent: nothing beyond the post itself.
+	Rights *CampaignsReferralLinkResultConfigRights `json:"rights,omitempty"`
+	// A clip must stay online this many days after it is submitted; one taken down sooner loses what it earned.
+	// Keep holdDays at least as long, so the earnings are still on hold then.
+	KeepUpDays *int64 `json:"keepUpDays,omitempty"`
+	// Views count for this many days after a clip is submitted; later views earn nothing. Absent: views count
+	// while the campaign runs.
+	ViewWindowDays *int64 `json:"viewWindowDays,omitempty"`
+	// The most clips one creator may submit in one UTC day; a submission beyond it is refused (422). Absent: no
+	// limit.
+	MaxClipsPerDay *int64 `json:"maxClipsPerDay,omitempty"`
+	// How many clips a week (Monday to Sunday, UTC) the campaign hopes for from each creator: active
+	// participants who are behind on Thursday are reminded once. A reminder only, never a penalty.
+	MinClipsPerWeek *int64 `json:"minClipsPerWeek,omitempty"`
+	// A publication earns nothing below this many views.
+	MinQualifyingViews *int64 `json:"minQualifyingViews,omitempty"`
+	// The most one publication can earn, in cents.
+	MaxPayoutPerPublicationCents *int64 `json:"maxPayoutPerPublicationCents,omitempty"`
+	// The most one creator can earn in the campaign, in cents.
+	MaxPayoutPerCreatorCents *int64 `json:"maxPayoutPerCreatorCents,omitempty"`
+	// Flat bonus in cents for each approved publication.
+	PublicationBonusCents *int64 `json:"publicationBonusCents,omitempty"`
+	// Creator-to-creator referral: paid from this campaign's budget to the creator whose invite link another
+	// creator signed up through, when that invited creator gets a first clip verified here. Once per invited
+	// creator, held like any earning. Absent: no such bonus.
+	CreatorReferralBonusCents *int64 `json:"creatorReferralBonusCents,omitempty"`
+	// One-time bonuses when a publication reaches a view count, ascending by views.
+	Milestones []CampaignsReferralLinkResultConfigMilestonesItem `json:"milestones,omitempty"`
+	// Time-boxed raises of the rate. Views a clip gains inside a window earn the extra percent of its base rate
+	// (cpmCents, or its platform or country rate; tiers are not boosted), within maxPayoutPerPublicationCents.
+	// Views are counted when a clip is read from its platform (about every 6 hours), so the window's views are
+	// the growth from the last count before startsAt to the last count before endsAt; a clip first counted
+	// inside the window has all its views so far counted. Adding a boost to a running campaign
+	// (campaigns.terms.update) applies at once and tells the participants; keep past boosts in the list,
+	// removing one is a cut.
+	Boosts []CampaignsReferralLinkResultConfigBoostsItem `json:"boosts,omitempty"`
+	// Prize pools: when a calendar month (UTC) closes, or the campaign completes or is cancelled (then on the
+	// views up to that moment), the `top` verified clips by views gained in that month share `amountCents`. Paid
+	// once per pool and month, as held earnings like any other; when the budget cannot cover it, what is left of
+	// the budget is paid. The unspent budget of a campaign that ended is refunded only after its last pools are
+	// paid.
+	Pools []CampaignsReferralLinkResultConfigPoolsItem `json:"pools,omitempty"`
+	// Needs referralCampaignId. A creator's rate (cpmCents, or their platform or country rate; tiers are not
+	// raised) rises by `perPaidCustomer` percent for each paying customer they referred in the linked program,
+	// up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double from the fourth customer on. Paying
+	// customers are counted from the program's recorded commissions on payments (refunded or voided ones do not
+	// count). The higher rate applies to all of the creator's clips the next time their views are counted, to
+	// views already counted too; what was already earned is never taken back when a customer is refunded.
+	CPMBoost *CampaignsReferralLinkResultConfigCPMBoost `json:"cpmBoost,omitempty"`
+	// When what creators earned in this campaign becomes payable. Payouts themselves are one per creator across
+	// all their campaigns, on the creator's own schedule and minimum: this decides when this campaign's earnings
+	// join their available balance.
+	Payout *CampaignsReferralLinkResultConfigPayout `json:"payout,omitempty"`
+	// Days earnings wait before they can be paid out (0 to 365).
+	HoldDays *int64 `json:"holdDays,omitempty"`
+	// Required to publish. Where referral links send people.
+	DestinationURL *string `json:"destinationUrl,omitempty"`
+	// Required to publish. What counts as a conversion: purchase, signup, lead, subscription.
+	ConversionEvent *string `json:"conversionEvent,omitempty"`
+	// Required to publish. What a creator earns per conversion. One of: {type:percent, rateBps} (2000 = 20% of
+	// the sale); {type:fixed, amountCents}; {type:recurring, rateBps, durationMonths?} (every billing period
+	// when absent); {type:tiered, tiers:[{fromConversions, amountCents}]} (starts at conversion 1); {type:lead,
+	// amountCents}; {type:hybrid, activityAmountCents, commission: percent or fixed}.
+	Model *CampaignsReferralLinkResultConfigModel `json:"model,omitempty"`
+	// Days after a click during which a conversion counts.
+	AttributionWindowDays *int64 `json:"attributionWindowDays,omitempty"`
+	// Required to publish (name). What creators promote.
+	Product *CampaignsReferralLinkResultConfigProduct `json:"product,omitempty"`
+}
+
+// CampaignsReferralLinkResultConfigApproval: Content approval before posting. Drafts go through
+// creator.drafts.submit and drafts.approve / drafts.request_changes / drafts.reject
+type CampaignsReferralLinkResultConfigApproval struct {
+	// `off`: post, then review. `audition`: the application must carry a sample (a required link or file
+	// question). `first_post`: a creator's first publication needs an approved draft. `every_post`: every
+	// publication does. One of: off, audition, first_post, every_post.
+	Content *string `json:"content,omitempty"`
+	// How often changes can be requested on one draft before it must be approved or rejected.
+	MaxRevisions *int64 `json:"maxRevisions,omitempty"`
+	// Paid once to each creator, from the budget, when their first draft is approved (or, with `audition`, when
+	// their application is): pay for the sample itself, whatever the clip later earns.
+	SampleFeeCents *int64 `json:"sampleFeeCents,omitempty"`
+	// A draft unanswered this long is approved by itself, so creators are not left waiting; absent means it
+	// waits.
+	SlaHours *int64 `json:"slaHours,omitempty"`
+}
+
+type CampaignsReferralLinkResultConfigBoostsItem struct {
+	// What creators are told, like "Double CPM weekend".
+	Name     string `json:"name"`
+	StartsAt Time   `json:"startsAt"`
+	EndsAt   Time   `json:"endsAt"`
+	// The rate during the boost as a percent of the clip's base rate: 200 pays double.
+	CPMPercent int64 `json:"cpmPercent"`
+}
+
+// CampaignsReferralLinkResultConfigCPMBoost: Needs referralCampaignId. A creator's rate (cpmCents, or their
+// platform or country rate; tiers are not raised) rises by `perPaidCustomer` percent for each paying customer
+// they referred in the linked program, up to `maxPercent`: {perPaidCustomer: 25, maxPercent: 100} pays double
+// from the fourth customer on. Paying customers are counted from the program's recorded commissions on
+// payments (refunded or voided ones do not count). The higher rate applies to all of the creator's clips the
+// next time their views are counted, to views already counted too; what was already earned is never taken
+// back when a customer is refunded
+type CampaignsReferralLinkResultConfigCPMBoost struct {
+	// Percent added to the creator's rate for each paying customer they brought in through the linked referral
+	// program.
+	PerPaidCustomer int64 `json:"perPaidCustomer"`
+	// The most the rate can rise by, in percent.
+	MaxPercent *int64 `json:"maxPercent,omitempty"`
+}
+
+// CampaignsReferralLinkResultConfigFunding: How the budget is paid in. {mode:escrow} (default): the whole
+// budget before publishing. {mode:rolling, minFloatCents}: publish once the float is paid in, then top up
+// with campaigns.fund as it is spent; the campaign stops when the money runs out and resumes when more
+// arrives; add autoTopUp {belowCents, amountCents} to charge the saved card by itself. {mode:postpaid}:
+// nothing is paid in; the spend is invoiced each month, within the credit limit Click Ambassador has given
+// the organization (organization.get shows it). Creators see the mode and the money available
+type CampaignsReferralLinkResultConfigFunding struct {
+	// One of: escrow, rolling, postpaid.
+	Mode string `json:"mode"`
+	// What must be paid in before publishing, in cents; at least the most one publication can earn.
+	MinFloatCents *int64 `json:"minFloatCents,omitempty"`
+	// Charge the card saved at the first payment whenever the balance runs low, so the campaign never stops for
+	// lack of money. Needs one payment by card through campaigns.fund first.
+	AutoTopUp *CampaignsReferralLinkResultConfigFundingAutoTopUp `json:"autoTopUp,omitempty"`
+}
+
+// CampaignsReferralLinkResultConfigFundingAutoTopUp: Charge the card saved at the first payment whenever the
+// balance runs low, so the campaign never stops for lack of money. Needs one payment by card through
+// campaigns.fund first
+type CampaignsReferralLinkResultConfigFundingAutoTopUp struct {
+	// Charge when less than this is left in the budget.
+	BelowCents int64 `json:"belowCents"`
+	// What each charge adds, in cents.
+	AmountCents int64 `json:"amountCents"`
+	// The most automatic top-ups may charge in one calendar month (UTC), in cents. Once reached nothing more is
+	// charged that month: the finance team is told once, and the campaign stops for lack of money as it would
+	// without top-ups, until funds are added by hand or the month turns. Absent: no ceiling.
+	MaxPerMonthCents *int64 `json:"maxPerMonthCents,omitempty"`
+}
+
+type CampaignsReferralLinkResultConfigMilestonesItem struct {
+	Views      int64 `json:"views"`
+	BonusCents int64 `json:"bonusCents"`
+}
+
+// CampaignsReferralLinkResultConfigModel: Required to publish. What a creator earns per conversion. One of:
+// {type:percent, rateBps} (2000 = 20% of the sale); {type:fixed, amountCents}; {type:recurring, rateBps,
+// durationMonths?} (every billing period when absent); {type:tiered, tiers:[{fromConversions, amountCents}]}
+// (starts at conversion 1); {type:lead, amountCents}; {type:hybrid, activityAmountCents, commission: percent
+// or fixed}
+type CampaignsReferralLinkResultConfigModel struct {
+	// One of: percent, fixed, recurring, tiered, lead, hybrid.
+	Type                string                                            `json:"type"`
+	RateBPS             *int64                                            `json:"rateBps,omitempty"`
+	AmountCents         *int64                                            `json:"amountCents,omitempty"`
+	DurationMonths      *int64                                            `json:"durationMonths,omitempty"`
+	Tiers               []CampaignsReferralLinkResultConfigModelTiersItem `json:"tiers,omitempty"`
+	ActivityAmountCents *int64                                            `json:"activityAmountCents,omitempty"`
+	Commission          *CampaignsReferralLinkResultConfigModelCommission `json:"commission,omitempty"`
+}
+
+type CampaignsReferralLinkResultConfigModelCommission struct {
+	// One of: percent, fixed.
+	Type        string `json:"type"`
+	RateBPS     *int64 `json:"rateBps,omitempty"`
+	AmountCents *int64 `json:"amountCents,omitempty"`
+}
+
+type CampaignsReferralLinkResultConfigModelTiersItem struct {
+	FromConversions int64 `json:"fromConversions"`
+	AmountCents     int64 `json:"amountCents"`
+}
+
+// CampaignsReferralLinkResultConfigPayout: When what creators earned in this campaign becomes payable.
+// Payouts themselves are one per creator across all their campaigns, on the creator's own schedule and
+// minimum: this decides when this campaign's earnings join their available balance
+type CampaignsReferralLinkResultConfigPayout struct {
+	// An earning whose hold has passed becomes payable on the schedule's next date (UTC): `weekly` every Monday,
+	// `biweekly` every second Monday, `monthly` the 1st. Absent: as soon as the hold has passed. One of: weekly,
+	// biweekly, monthly.
+	Schedule *string `json:"schedule,omitempty"`
+	// A creator's earnings from this campaign become payable only once those past their hold add up to this
+	// much; when the campaign has ended they are released whatever the sum. Absent: no minimum.
+	MinimumCents *int64 `json:"minimumCents,omitempty"`
+}
+
+type CampaignsReferralLinkResultConfigPoolsItem struct {
+	Name string `json:"name"`
+	// Split equally between the winning clips' creators, paid from the budget; the platform fee is charged on
+	// top as on any earning.
+	AmountCents int64 `json:"amountCents"`
+	// How many clips win.
+	Top    int64  `json:"top"`
+	Metric string `json:"metric"`
+	Period string `json:"period"`
+}
+
+// CampaignsReferralLinkResultConfigProduct: Required to publish (name). What creators promote
+type CampaignsReferralLinkResultConfigProduct struct {
+	Name           string  `json:"name"`
+	Description    *string `json:"description,omitempty"`
+	TargetAudience *string `json:"targetAudience,omitempty"`
+	URL            *string `json:"url,omitempty"`
+}
+
+// CampaignsReferralLinkResultConfigRights: What the business may do with the clips beyond the creator's own
+// post. Creators see it before they join; joining accepts it. Absent: nothing beyond the post itself
+type CampaignsReferralLinkResultConfigRights struct {
+	// The business may repost the clip on its own channels, crediting the creator.
+	OrganicRepost *bool `json:"organicRepost,omitempty"`
+	// The business may run the clip as a paid ad. The creator is then asked for an ad code for each verified
+	// clip (a TikTok Spark Ads code, a Meta partnership ad code): creator.publications.ad_code.set.
+	PaidAds *bool `json:"paidAds,omitempty"`
+	// How long the rights last, counted from the day the clip is submitted; absent: for as long as the clip is
+	// online.
+	DurationDays *int64 `json:"durationDays,omitempty"`
+}
+
+type CampaignsReferralLinkResultConfigTiersItem struct {
+	FromViews int64 `json:"fromViews"`
+	CPMCents  int64 `json:"cpmCents"`
+}
+
+// CampaignsReferralLinkResultEligibility: Who may join. Every field is optional; an empty object lets anyone
+// in
+type CampaignsReferralLinkResultEligibility struct {
+	// ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide.
+	Countries []string `json:"countries,omitempty"`
+	// Platforms a creator needs a connected account on; empty means the campaign's platforms. One of: tiktok,
+	// instagram, youtube, facebook, x.
+	Platforms []string `json:"platforms,omitempty"`
+	// Followers needed on one connected account; 0, null or absent means no minimum.
+	MinFollowers *int64 `json:"minFollowers,omitempty"`
+	// Category slugs from public.categories.list the creator must work in; empty means any.
+	Categories []string `json:"categories,omitempty"`
+	// Only creators with a verified social account.
+	RequireVerifiedAccount *bool `json:"requireVerifiedAccount,omitempty"`
+	// Public campaigns: hold joiners until a member approves them.
+	RequireApproval *bool `json:"requireApproval,omitempty"`
+	// Application campaigns: accept eligible applicants without review.
+	AutoApprove *bool `json:"autoApprove,omitempty"`
+	// The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it
+	// is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no
+	// limit.
+	MaxActiveCreators *int64 `json:"maxActiveCreators,omitempty"`
+}
+
+// CampaignsReferralLinkResultPresentation: The listing: cover, gallery, highlights, FAQ, application
+// questions and perks (campaigns.listing.update)
+type CampaignsReferralLinkResultPresentation struct {
+	Sections *CampaignsReferralLinkResultPresentationSections `json:"sections,omitempty"`
+	// The language the listing's own text is written in.
+	Language *string `json:"language,omitempty"`
+	// The listing's title on cards and the campaign page, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// The listing's description on cards and the campaign page, in place of the campaign description.
+	Summary *string `json:"summary,omitempty"`
+	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
+	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
+	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
+	Translations map[string]CampaignsReferralLinkResultPresentationTranslationsValue `json:"translations,omitempty"`
+	CoverURL     *string                                                             `json:"coverUrl,omitempty"`
+	// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host
+	// or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+	Gallery []any `json:"gallery,omitempty"`
+	// Counts the listing shows, computed from records: creators (accepted creators), clips (verified
+	// publications), paid (paid out to creators). Each appears once it is above zero. One of: creators, clips,
+	// paid.
+	LiveStats      []string                                               `json:"liveStats,omitempty"`
+	Highlights     []string                                               `json:"highlights,omitempty"`
+	Faq            []CampaignsReferralLinkResultPresentationFaqItem       `json:"faq,omitempty"`
+	Questions      []CampaignsReferralLinkResultPresentationQuestionsItem `json:"questions,omitempty"`
+	WelcomeMessage *string                                                `json:"welcomeMessage,omitempty"`
+	Perks          []string                                               `json:"perks,omitempty"`
+}
+
+type CampaignsReferralLinkResultPresentationFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+type CampaignsReferralLinkResultPresentationQuestionsItem struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	// One of: short_text, long_text, single_choice, link, file.
+	Type     string   `json:"type"`
+	Options  []string `json:"options,omitempty"`
+	Required *bool    `json:"required,omitempty"`
+}
+
+type CampaignsReferralLinkResultPresentationSections struct {
+	// Sections in the order the listing shows them; ones left out follow in the usual order. One of: stats,
+	// about, gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Order []string `json:"order,omitempty"`
+	// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example
+	// clips, the campaign's most viewed verified clips of creators who agreed to be shown. One of: stats, about,
+	// gallery, clips, offer, pay, calculator, perks, brief, eligibility, questions, faq, dates.
+	Hidden []string `json:"hidden,omitempty"`
+}
+
+type CampaignsReferralLinkResultPresentationTranslationsValue struct {
+	// The listing's title, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// In place of the campaign description.
+	Summary    *string                                                           `json:"summary,omitempty"`
+	Highlights []string                                                          `json:"highlights,omitempty"`
+	Faq        []CampaignsReferralLinkResultPresentationTranslationsValueFaqItem `json:"faq,omitempty"`
+}
+
+type CampaignsReferralLinkResultPresentationTranslationsValueFaqItem struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
 type CampaignsRefundResult struct {
 	// Integer cents.
 	RefundedCents int64 `json:"refundedCents"`
+	// One entry per card or bank payment refunded at the payment provider, newest payment first. Empty for test
+	// money and when nothing was sent.
+	Refunds []CampaignsRefundResultRefundsItem `json:"refunds"`
+}
+
+type CampaignsRefundResultRefundsItem struct {
+	// The provider's id of the refund (Stripe: re_...).
+	ProviderRefundID string `json:"providerRefundId"`
+	// As the provider reported it when the refund was made: Stripe says `pending`, `succeeded`,
+	// `requires_action`, `failed` or `canceled`. It is not updated afterwards.
+	Status *string `json:"status,omitempty"`
+	// Integer cents sent back to that payment.
+	AmountCents int64 `json:"amountCents"`
 }
 
 // CampaignsTermsUpdateParams: the input of campaigns.terms.update.
@@ -3226,9 +4925,10 @@ type CampaignsTermsUpdateParamsConfig struct {
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry"`
 	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
-	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
-	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
-	// rate, never a country rate on their own word. One of: profile, audience.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
 	CountryRateBasis *string `json:"countryRateBasis"`
 	// A different rate from a view count upward, ascending by fromViews.
 	Tiers []CampaignsTermsUpdateParamsConfigTiersItem `json:"tiers"`
@@ -3477,7 +5177,9 @@ type CampaignsTermsUpdateParamsConfigControlsItemWhen struct {
 	// Followers of the creator's largest account (of the clip's account, for a clip).
 	MinFollowers *int64 `json:"minFollowers"`
 	MaxFollowers *int64 `json:"maxFollowers"`
-	// Whether the creator's audience figures were read from a platform's own analytics.
+	// Whether the creator's audience figures were read from a platform's own analytics. Platform analytics are
+	// no longer read, so no creator can newly get this: only figures read from a YouTube channel earlier carry
+	// it.
 	VerifiedAudience *bool `json:"verifiedAudience"`
 	// Creators whose profile country is one of these; a creator without a country never matches.
 	Countries []string `json:"countries"`
@@ -3642,10 +5344,17 @@ type CampaignsUpdateParams struct {
 	Name        *string          `json:"name"`
 	Description Nullable[string] `json:"description"`
 	BrandID     Nullable[string] `json:"brandId"`
-	// One of: public, application, invite_only.
-	AccessMode *string        `json:"accessMode"`
-	StartsAt   Nullable[Time] `json:"startsAt"`
-	EndsAt     Nullable[Time] `json:"endsAt"`
+	// Who may join. After publishing it can only be tightened: public to application or invite_only, application
+	// to invite_only. One of: public, application, invite_only.
+	AccessMode *string `json:"accessMode"`
+	// Default true. False keeps the campaign out of the marketplace, search, recommendations, the company page
+	// and the sitemap, while it runs as before: its address and invite links still open it, and linked campaigns
+	// still enter creators in it. A referral program that is part of a listed clipping campaign
+	// (campaigns.referral.link) is never listed on its own, whatever this says: it is shown inside that
+	// campaign.
+	Listed   *bool          `json:"listed"`
+	StartsAt Nullable[Time] `json:"startsAt"`
+	EndsAt   Nullable[Time] `json:"endsAt"`
 	// One of: tiktok, instagram, youtube, facebook, x.
 	Platforms []string `json:"platforms"`
 	// A category slug from public.categories.list, like `ecommerce`; other text is kept as written.
@@ -3677,6 +5386,9 @@ func (p CampaignsUpdateParams) MarshalJSON() ([]byte, error) {
 	}
 	if p.AccessMode != nil {
 		m["accessMode"] = p.AccessMode
+	}
+	if p.Listed != nil {
+		m["listed"] = p.Listed
 	}
 	if p.StartsAt.set {
 		m["startsAt"] = p.StartsAt
@@ -3840,9 +5552,10 @@ type CampaignsUpdateParamsConfig struct {
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry"`
 	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
-	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
-	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
-	// rate, never a country rate on their own word. One of: profile, audience.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
 	CountryRateBasis *string `json:"countryRateBasis"`
 	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
 	// "youtube": 40}; platforms not listed have no limit of their own.
@@ -5167,6 +6880,8 @@ type CreatorCampaignOffer struct {
 	// Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents
 	// paid out to creators. Each null when switched off or still zero.
 	Stats *CreatorCampaignOfferStats `json:"stats,omitempty"`
+	// False: the business keeps the campaign out of lists and search; it opens by its id only.
+	Listed bool `json:"listed"`
 	// The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see
 	// the `locale` query parameter); null: as the business first wrote them.
 	Locale *string `json:"locale,omitempty"`
@@ -5273,6 +6988,10 @@ type CreatorCampaignOfferPresentation struct {
 	Sections CreatorCampaignOfferPresentationSections `json:"sections"`
 	// The language the listing's own text is written in.
 	Language string `json:"language"`
+	// The listing's title on cards and the campaign page, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// The listing's description on cards and the campaign page, in place of the campaign description.
+	Summary *string `json:"summary,omitempty"`
 	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
 	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
 	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
@@ -5377,9 +7096,10 @@ type CreatorCampaignOfferTerms struct {
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry,omitempty"`
 	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
-	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
-	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
-	// rate, never a country rate on their own word. One of: profile, audience.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
 	CountryRateBasis *string `json:"countryRateBasis,omitempty"`
 	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
 	// "youtube": 40}; platforms not listed have no limit of their own.
@@ -5536,7 +7256,9 @@ type CreatorCampaignOfferTermsControlsItemWhen struct {
 	// Followers of the creator's largest account (of the clip's account, for a clip).
 	MinFollowers *int64 `json:"minFollowers,omitempty"`
 	MaxFollowers *int64 `json:"maxFollowers,omitempty"`
-	// Whether the creator's audience figures were read from a platform's own analytics.
+	// Whether the creator's audience figures were read from a platform's own analytics. Platform analytics are
+	// no longer read, so no creator can newly get this: only figures read from a YouTube channel earlier carry
+	// it.
 	VerifiedAudience *bool `json:"verifiedAudience,omitempty"`
 	// Creators whose profile country is one of these; a creator without a country never matches.
 	Countries []string `json:"countries,omitempty"`
@@ -5658,8 +7380,8 @@ type CreatorCampaignOfferUpcomingTerms struct {
 }
 
 type CreatorCampaignOfferUpcomingTermsChangesValue struct {
-	From any `json:"from"`
-	To   any `json:"to"`
+	From JSONValue `json:"from"`
+	To   JSONValue `json:"to"`
 }
 
 // CreatorCampaignsAssetsListParams: the input of creator.campaigns.assets.list.
@@ -5787,12 +7509,14 @@ type CreatorCompensationHeadline struct {
 	Recurring       *bool   `json:"recurring,omitempty"`
 	ConversionEvent *string `json:"conversionEvent,omitempty"`
 	// A listed clipping campaign that enters its creators in this program too: joining that one gives both the
-	// pay per view and this commission.
+	// pay per view and this commission. While this is set the program has no card of its own in lists: it is
+	// shown inside that campaign, and opens by its id.
 	PartOf *CreatorCompensationHeadlinePartOf `json:"partOf,omitempty"`
 }
 
 // CreatorCompensationHeadlinePartOf: A listed clipping campaign that enters its creators in this program too:
-// joining that one gives both the pay per view and this commission
+// joining that one gives both the pay per view and this commission. While this is set the program has no card
+// of its own in lists: it is shown inside that campaign, and opens by its id
 type CreatorCompensationHeadlinePartOf struct {
 	CampaignID string `json:"campaignId"`
 	Name       string `json:"name"`
@@ -5808,6 +7532,8 @@ type CreatorCompensationHeadlineReferral struct {
 	Label string `json:"label"`
 	// The same with who pays it.
 	Summary string `json:"summary"`
+	// Whether the program's own page (public.campaigns.get with `campaignId`) opens, for its full terms.
+	PublicPage bool `json:"publicPage"`
 }
 
 type CreatorConversation struct {
@@ -6924,13 +8650,13 @@ type CreatorParticipation struct {
 	SocialAccountIDs   []string                                     `json:"socialAccountIds"`
 	Source             *string                                      `json:"source,omitempty"`
 	// Terms agreed with this creator that replace the campaign's, when the business set any.
-	CompensationOverride  any     `json:"compensationOverride"`
-	ReferralParticipantID *string `json:"referralParticipantId,omitempty"`
-	ReferralCode          *string `json:"referralCode,omitempty"`
-	ReferralURL           *string `json:"referralUrl,omitempty"`
-	AcceptedAt            *Time   `json:"acceptedAt,omitempty"`
-	WaitlistedAt          *Time   `json:"waitlistedAt,omitempty"`
-	CreatedAt             Time    `json:"createdAt"`
+	CompensationOverride  JSONValue `json:"compensationOverride,omitempty"`
+	ReferralParticipantID *string   `json:"referralParticipantId,omitempty"`
+	ReferralCode          *string   `json:"referralCode,omitempty"`
+	ReferralURL           *string   `json:"referralUrl,omitempty"`
+	AcceptedAt            *Time     `json:"acceptedAt,omitempty"`
+	WaitlistedAt          *Time     `json:"waitlistedAt,omitempty"`
+	CreatedAt             Time      `json:"createdAt"`
 }
 
 type CreatorParticipationApplicationAnswersItem struct {
@@ -7108,8 +8834,8 @@ type CreatorProfile struct {
 type CreatorProfileAudience struct {
 	// Percent of the audience per country, five at most.
 	Countries map[string]int64 `json:"countries,omitempty"`
-	// Present when the figures were read from that platform's own analytics of the creator's connected account;
-	// absent: stated by the creator.
+	// Present on figures read from the creator's YouTube channel analytics earlier (no longer done, so never
+	// newly set); absent: stated by the creator.
 	Verified *string `json:"verified,omitempty"`
 	// With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week.
 	AsOf *string `json:"asOf,omitempty"`
@@ -7862,8 +9588,8 @@ type CreatorSearchResult struct {
 type CreatorSearchResultAudience struct {
 	// Percent of the audience per country, five at most.
 	Countries map[string]int64 `json:"countries,omitempty"`
-	// Present when the figures were read from that platform's own analytics of the creator's connected account;
-	// absent: stated by the creator.
+	// Present on figures read from the creator's YouTube channel analytics earlier (no longer done, so never
+	// newly set); absent: stated by the creator.
 	Verified *string `json:"verified,omitempty"`
 	// With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week.
 	AsOf *string `json:"asOf,omitempty"`
@@ -7901,14 +9627,10 @@ type CreatorSocialAccount struct {
 	OwnershipProof string `json:"ownershipProof"`
 	// The code to paste into the account's public bio, once verification was started.
 	VerificationCode *string `json:"verificationCode,omitempty"`
-	// A proof by code lasts 90 days: after this the account is unverified until proven again. Null for sign-in
-	// and unverified accounts.
+	// A proof by code lasts 90 days: after this the account is unverified until proven again. Null for
+	// unverified accounts.
 	VerifyAgainBy *Time `json:"verifyAgainBy,omitempty"`
-	// When a code was last sent to the account by direct message; null when none is waiting.
-	MessageCodeSentAt *Time `json:"messageCodeSentAt,omitempty"`
-	CreatedAt         Time  `json:"createdAt"`
-	// The creator signed in with the platform, so its own numbers can be read.
-	OauthConnected bool `json:"oauthConnected"`
+	CreatedAt     Time  `json:"createdAt"`
 }
 
 type CreatorTask struct {
@@ -8206,9 +9928,10 @@ type CreatorsSearchParams struct {
 	AudienceCountry string `json:"-"`
 	// With audienceCountry: at least this percent there; 1 when absent.
 	MinAudiencePercent int64 `json:"-"`
-	// Only creators whose audience figures were read from a connected account's own analytics
-	// (`audience.verified`), not stated by the creator. With audienceCountry, the country filter then runs on
-	// verified figures only.
+	// Only creators whose audience figures were read from a platform's own analytics (`audience.verified`), not
+	// stated by the creator. Platform analytics are no longer read, so no creator can newly get this: only
+	// figures read from a YouTube channel earlier carry it. With audienceCountry, the country filter then runs
+	// on verified figures only.
 	VerifiedAudience      *bool  `json:"-"`
 	Language              string `json:"-"`
 	Verified              *bool  `json:"-"`
@@ -8635,6 +10358,8 @@ type ExportResult struct {
 	Files []ExportResultFilesItem `json:"files,omitempty"`
 	// For `bucket`.
 	Pushed *ExportResultPushed `json:"pushed,omitempty"`
+	// For `bigquery`.
+	Loaded *ExportResultLoaded `json:"loaded,omitempty"`
 }
 
 type ExportResultFilesItem struct {
@@ -8645,11 +10370,49 @@ type ExportResultFilesItem struct {
 	ExpiresAt Time   `json:"expiresAt"`
 }
 
+// ExportResultLoaded: For `bigquery`
+type ExportResultLoaded struct {
+	ProjectID string `json:"projectId"`
+	Dataset   string `json:"dataset"`
+	// One per dataset that has rows; a dataset without rows is not loaded.
+	Tables []ExportResultLoadedTablesItem `json:"tables"`
+}
+
+type ExportResultLoadedTablesItem struct {
+	// One of: publications, earnings, participations, conversions.
+	Table string `json:"table"`
+	// The BigQuery load job.
+	JobID string `json:"jobId"`
+	// The job's state when read once after it was started: PENDING, RUNNING or DONE.
+	State string `json:"state"`
+}
+
 // ExportResultPushed: For `bucket`
 type ExportResultPushed struct {
 	Bucket string `json:"bucket"`
 	// The objects written.
 	Keys []string `json:"keys"`
+}
+
+// ExportsBigquerySetParams: the input of exports.bigquery.set.
+type ExportsBigquerySetParams struct {
+	// Required. The Google Cloud project id, like acme-analytics.
+	ProjectID string `json:"projectId"`
+	// Required. The BigQuery dataset, which must exist.
+	Dataset string `json:"dataset"`
+	// The service account's key file, the JSON text as Google gave it. Required the first time.
+	ServiceAccountKey *string `json:"serviceAccountKey"`
+}
+
+// MarshalJSON sends required fields always and optional fields only when set.
+func (p ExportsBigquerySetParams) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	m["projectId"] = p.ProjectID
+	m["dataset"] = p.Dataset
+	if p.ServiceAccountKey != nil {
+		m["serviceAccountKey"] = p.ServiceAccountKey
+	}
+	return json.Marshal(m)
 }
 
 // ExportsBucketSetParams: the input of exports.bucket.set.
@@ -8688,10 +10451,10 @@ func (p ExportsBucketSetParams) MarshalJSON() ([]byte, error) {
 
 // ExportsCreateParams: the input of exports.create.
 type ExportsCreateParams struct {
-	// For `link`; a bucket push always writes all four. One of: publications, earnings, participations,
-	// conversions.
+	// For `link`; a bucket push always writes all four, a BigQuery load every one that has rows. One of:
+	// publications, earnings, participations, conversions.
 	Datasets []string `json:"datasets"`
-	// One of: link, bucket.
+	// One of: link, bucket, bigquery.
 	Destination *string `json:"destination"`
 }
 
@@ -9038,6 +10801,8 @@ type InvoicesCredit struct {
 	AvailableCents int64 `json:"availableCents"`
 	Overdue        bool  `json:"overdue"`
 }
+
+type JSONValue = any
 
 type LedgerEntry struct {
 	ID         string  `json:"id"`
@@ -10435,13 +12200,13 @@ type Participation struct {
 	SocialAccountIDs   []string                              `json:"socialAccountIds"`
 	Source             *string                               `json:"source,omitempty"`
 	// Per-creator compensation terms that replace the campaign's, or null.
-	CompensationOverride  map[string]any `json:"compensationOverride,omitempty"`
-	ReferralParticipantID *string        `json:"referralParticipantId,omitempty"`
-	ReferralCode          *string        `json:"referralCode,omitempty"`
-	ReferralURL           *string        `json:"referralUrl,omitempty"`
-	AcceptedAt            *Time          `json:"acceptedAt,omitempty"`
-	WaitlistedAt          *Time          `json:"waitlistedAt,omitempty"`
-	CreatedAt             Time           `json:"createdAt"`
+	CompensationOverride  map[string]JSONValue `json:"compensationOverride,omitempty"`
+	ReferralParticipantID *string              `json:"referralParticipantId,omitempty"`
+	ReferralCode          *string              `json:"referralCode,omitempty"`
+	ReferralURL           *string              `json:"referralUrl,omitempty"`
+	AcceptedAt            *Time                `json:"acceptedAt,omitempty"`
+	WaitlistedAt          *Time                `json:"waitlistedAt,omitempty"`
+	CreatedAt             Time                 `json:"createdAt"`
 }
 
 type ParticipationApplicationAnswersItem struct {
@@ -10906,8 +12671,9 @@ type PayoutProfileUpdateParams struct {
 	PayoutCurrency *string `json:"payoutCurrency"`
 	// Not below the platform minimum (creator.balance.get).
 	MinThresholdCents *int64 `json:"minThresholdCents"`
-	// on_request: only creator.payouts.request pays. weekly: Mondays. monthly: the 1st. One of: on_request,
-	// weekly, monthly.
+	// on_request (the default): earnings from every campaign wait in one balance until creator.payouts.request
+	// withdraws them. weekly: withdrawn automatically on Mondays. monthly: on the 1st. Nothing below the minimum
+	// goes out either way. One of: on_request, weekly, monthly.
 	Schedule *string `json:"schedule"`
 }
 
@@ -11254,6 +13020,8 @@ type PublicCampaign struct {
 	// Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents
 	// paid out to creators. Each null when switched off or still zero.
 	Stats *PublicCampaignStats `json:"stats,omitempty"`
+	// False: the business keeps the campaign out of lists and search; it opens by its id only.
+	Listed bool `json:"listed"`
 	// The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see
 	// the `locale` query parameter); null: as the business first wrote them.
 	Locale *string `json:"locale,omitempty"`
@@ -11383,6 +13151,10 @@ type PublicCampaignPresentation struct {
 	Sections PublicCampaignPresentationSections `json:"sections"`
 	// The language the listing's own text is written in.
 	Language string `json:"language"`
+	// The listing's title on cards and the campaign page, in place of the campaign name.
+	Headline *string `json:"headline,omitempty"`
+	// The listing's description on cards and the campaign page, in place of the campaign description.
+	Summary *string `json:"summary,omitempty"`
 	// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`,
 	// `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser
 	// languages, the creator workspace from the creator's languages; nothing is translated by machine.
@@ -11487,9 +13259,10 @@ type PublicCampaignTerms struct {
 	// platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
 	CPMCentsByCountry map[string]int64 `json:"cpmCentsByCountry,omitempty"`
 	// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile.
-	// `audience`: the country most of the creator's viewers are in, where a connected account's own analytics
-	// say so (audience `verified`); a creator without verified audience figures is paid the platform or base
-	// rate, never a country rate on their own word. One of: profile, audience.
+	// `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so
+	// (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience
+	// figures is paid the platform or base rate, never a country rate on their own word. One of: profile,
+	// audience.
 	CountryRateBasis *string `json:"countryRateBasis,omitempty"`
 	// The most of the budget, in percent, that publications on a platform may earn, like {"tiktok": 60,
 	// "youtube": 40}; platforms not listed have no limit of their own.
@@ -11646,7 +13419,9 @@ type PublicCampaignTermsControlsItemWhen struct {
 	// Followers of the creator's largest account (of the clip's account, for a clip).
 	MinFollowers *int64 `json:"minFollowers,omitempty"`
 	MaxFollowers *int64 `json:"maxFollowers,omitempty"`
-	// Whether the creator's audience figures were read from a platform's own analytics.
+	// Whether the creator's audience figures were read from a platform's own analytics. Platform analytics are
+	// no longer read, so no creator can newly get this: only figures read from a YouTube channel earlier carry
+	// it.
 	VerifiedAudience *bool `json:"verifiedAudience,omitempty"`
 	// Creators whose profile country is one of these; a creator without a country never matches.
 	Countries []string `json:"countries,omitempty"`
@@ -11766,8 +13541,8 @@ type PublicCampaignUpcomingTerms struct {
 }
 
 type PublicCampaignUpcomingTermsChangesValue struct {
-	From any `json:"from"`
-	To   any `json:"to"`
+	From JSONValue `json:"from"`
+	To   JSONValue `json:"to"`
 }
 
 // PublicCampaignsGetParams: the input of public.campaigns.get.
@@ -12094,8 +13869,8 @@ type PublicCreator struct {
 type PublicCreatorAudience struct {
 	// Percent of the audience per country, five at most.
 	Countries map[string]int64 `json:"countries,omitempty"`
-	// Present when the figures were read from that platform's own analytics of the creator's connected account;
-	// absent: stated by the creator.
+	// Present on figures read from the creator's YouTube channel analytics earlier (no longer done, so never
+	// newly set); absent: stated by the creator.
 	Verified *string `json:"verified,omitempty"`
 	// With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week.
 	AsOf *string `json:"asOf,omitempty"`
@@ -12651,7 +14426,7 @@ type RateCard struct {
 	// One of: clipping, ambassador.
 	CampaignType string `json:"campaignType"`
 	// A creator's own pay, the shape participations.terms.set takes for that campaign type.
-	Terms map[string]any `json:"terms"`
+	Terms map[string]JSONValue `json:"terms"`
 }
 
 // RateCardsSaveParams: the input of rate_cards.save.
@@ -12661,7 +14436,7 @@ type RateCardsSaveParams struct {
 	// Required. One of: clipping, ambassador.
 	CampaignType string `json:"campaignType"`
 	// Required. The shape participations.terms.set takes for that campaign type.
-	Terms map[string]any `json:"terms"`
+	Terms map[string]JSONValue `json:"terms"`
 }
 
 // MarshalJSON sends required fields always and optional fields only when set.
@@ -12712,6 +14487,9 @@ type ReportingSettings struct {
 	Digest *ReportingSettingsDigest `json:"digest,omitempty"`
 	// The organization's own bucket for the weekly data push; null when none. The secret key is never returned.
 	ExportBucket *ReportingSettingsExportBucket `json:"exportBucket,omitempty"`
+	// The organization's BigQuery dataset for the weekly load; null when none. The service account's key is
+	// never returned.
+	ExportBigquery *ReportingSettingsExportBigquery `json:"exportBigquery,omitempty"`
 }
 
 // ReportingSettingsDigest: The daily digest; null when off. The webhook address is never returned
@@ -12721,6 +14499,19 @@ type ReportingSettingsDigest struct {
 	HourUtc     int64   `json:"hourUtc"`
 	LastSentDay *string `json:"lastSentDay,omitempty"`
 	// Why the last digest was not delivered; null after a delivery.
+	LastError *string `json:"lastError,omitempty"`
+}
+
+// ReportingSettingsExportBigquery: The organization's BigQuery dataset for the weekly load; null when none.
+// The service account's key is never returned
+type ReportingSettingsExportBigquery struct {
+	ProjectID string `json:"projectId"`
+	Dataset   string `json:"dataset"`
+	// The service account that loads the data.
+	ClientEmail string `json:"clientEmail"`
+	// The Monday of the last week loaded.
+	LastPushedWeek *string `json:"lastPushedWeek,omitempty"`
+	// Why the last load failed; null after a success.
 	LastError *string `json:"lastError,omitempty"`
 }
 
@@ -13399,45 +15190,6 @@ func (p SocialAccountsAddParams) MarshalJSON() ([]byte, error) {
 		m["followers"] = p.Followers
 	}
 	return json.Marshal(m)
-}
-
-// SocialAccountsConnectStartParams: the input of social_accounts.connect.start.
-type SocialAccountsConnectStartParams struct {
-	// Required. One of: tiktok, instagram, youtube, facebook, x.
-	Platform string `json:"platform"`
-}
-
-// MarshalJSON sends required fields always and optional fields only when set.
-func (p SocialAccountsConnectStartParams) MarshalJSON() ([]byte, error) {
-	m := map[string]any{}
-	m["platform"] = p.Platform
-	return json.Marshal(m)
-}
-
-type SocialAccountsConnectStartResult struct {
-	// Open in a browser; a human must complete the sign-in.
-	URL string `json:"url"`
-}
-
-// SocialAccountsMessageCodeConfirmParams: the input of social_accounts.message_code.confirm.
-type SocialAccountsMessageCodeConfirmParams struct {
-	// Required.
-	Code string `json:"code"`
-}
-
-// MarshalJSON sends required fields always and optional fields only when set.
-func (p SocialAccountsMessageCodeConfirmParams) MarshalJSON() ([]byte, error) {
-	m := map[string]any{}
-	m["code"] = p.Code
-	return json.Marshal(m)
-}
-
-type SocialAccountsMessageCodeConfirmResult struct {
-	Verified bool `json:"verified"`
-}
-
-type SocialAccountsMessageCodeSendResult struct {
-	Sent bool `json:"sent"`
 }
 
 type SocialAccountsRemoveResult struct {

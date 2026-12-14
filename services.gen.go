@@ -506,7 +506,9 @@ func (s *CampaignsService) Archive(ctx context.Context, id string, opts ...Reque
 // waiting out its hold; with `refund: true` (needs the finance.manage permission) what is unspent now is sent
 // back in the same call and the answer's `refund` says how much and by which route. Money reserved for
 // earnings on hold is not part of it: what remains of it after the holds returns by itself. A card refund is
-// sent at once; the bank usually shows it within 5 to 10 business days. dry_run=true answers what would be
+// sent at once; the bank usually shows it within 5 to 10 business days, and the payment provider gives no
+// arrival date, so none is returned: `refund.refunds` carries what it did answer for each payment refunded,
+// its refund id (`providerRefundId`) and `status` at that moment. dry_run=true answers what would be
 // refunded.
 //
 // POST /api/v1/campaigns/{id}/cancel. Audience: business. Scopes: campaigns:write. Flags: idempotent,
@@ -586,10 +588,13 @@ func (s *CampaignsService) Create(ctx context.Context, params *CampaignsCreatePa
 // money terms of a published clipping campaign, campaigns.listing.update, campaigns.fund or
 // campaigns.budget.lower for the budget of a published one. Only the fields sent are compared; an object sent
 // (`config`, `eligibility`, `brief`, `listing`) stands for the whole object, so a field it leaves out reads
-// as removed (`to: null`). Defaults, key order and date spelling make no difference. A connected referral
-// program is not part of the document. Needs the permission to manage campaigns. Nothing is changed, with or
-// without dry_run; a change the campaign's status would refuse is still listed, and its operation's own dry
-// run says so.
+// as removed (`to: null`). With `partial: true` the document is a patch instead: inside `config`,
+// `eligibility`, `brief` and `listing` too only the fields sent are compared, down through nested objects
+// (path `config.cpmCentsByPlatform.tiktok`), a field left out is never a difference, and `null` asks for a
+// field's removal; the operation in `via` still takes the whole object or field, so send it the merged value.
+// Defaults, key order and date spelling make no difference. A connected referral program is not part of the
+// document. Needs the permission to manage campaigns. Nothing is changed, with or without dry_run; a change
+// the campaign's status would refuse is still listed, and its operation's own dry run says so.
 //
 // POST /api/v1/campaigns/{id}/diff. Audience: business. Scopes: campaigns:read. Flags: idempotent. Supports
 // WithDryRun.
@@ -703,8 +708,10 @@ func (s *CampaignsService) Publish(ctx context.Context, id string, opts ...Reque
 // For a completed or cancelled campaign: sends the money paid in and not earned by creators back to the
 // original payment methods, newest payment first, and lowers the budget by the same amount. This also happens
 // by itself once no earning of the campaign is still waiting out its hold, so calling it is only needed to
-// get the money sooner. Answers refundedCents 0 when nothing is left. Money returns to the business, so
-// nothing counts against the daily spending cap, but money:write is still required.
+// get the money sooner. Answers refundedCents 0 when nothing is left. `refunds` carries the payment
+// provider's refund id and status for each payment refunded; it gives no arrival date, so none is returned.
+// Money returns to the business, so nothing counts against the daily spending cap, but money:write is still
+// required.
 //
 // POST /api/v1/campaigns/{id}/refund. Audience: business. Scopes: finance:write, money:write. Flags: moves
 // money.
@@ -743,8 +750,11 @@ func (s *CampaignsService) Resume(ctx context.Context, id string, opts ...Reques
 // {belowCents, amountCents, maxPerMonthCents?}}}}` (or `autoTopUp: null` to switch it off) changes the
 // automatic top-up of a rolling-funded campaign in any published status, running too, and nothing else of
 // `funding`; `{"config": {"controls": [...]}}` replaces the rules of a published ambassador campaign while it
-// is paused or budget-exhausted (a clipping campaign's controls change with campaigns.terms.update). A
-// connected program's credentials cannot be written here.
+// is paused or budget-exhausted (a clipping campaign's controls change with campaigns.terms.update). Not
+// terms, so they change on a scheduled or running campaign too, alone or together: `name`, `description`,
+// `listed`, and `accessMode` when the change tightens access (public to application or invite_only,
+// application to invite_only; loosening is refused); creators who joined keep their place and pending
+// applications stay pending. A connected program's credentials cannot be written here.
 //
 // PATCH /api/v1/campaigns/{id}. Audience: business. Scopes: campaigns:write. Flags: idempotent. Supports
 // WithDryRun.
@@ -896,8 +906,10 @@ func (s *CampaignsListingService) Get(ctx context.Context, id string, opts ...Re
 // Update runs campaigns.listing.update. Replace a campaign's listing.
 //
 // Replaces the whole listing with what is sent (read it first with campaigns.listing.get and send it back
-// changed). Images are given as https addresses: cover and up to 8 gallery images. Allowed in every status
-// except archived, also while the campaign runs; it never changes the terms creators agreed to. Free.
+// changed). `headline` and `summary` are shown on the card and the campaign page in place of the campaign's
+// name and description. Images are given as https addresses: cover and up to 8 gallery images. Allowed in
+// every status except archived, also while the campaign runs; it never changes the terms creators agreed to.
+// Free.
 //
 // PUT /api/v1/campaigns/{id}/listing. Audience: business. Scopes: campaigns:write. Flags: idempotent.
 // Supports WithDryRun.
@@ -3373,27 +3385,35 @@ func (s *EarningsService) ListAll(ctx context.Context, params *EarningsListParam
 type ExportsService struct {
 	t *transport
 
-	Bucket *ExportsBucketService
+	Bigquery *ExportsBigqueryService
+	Bucket   *ExportsBucketService
 }
 
 func newExportsService(t *transport) *ExportsService {
 	return &ExportsService{
-		t:      t,
-		Bucket: newExportsBucketService(t),
+		t:        t,
+		Bigquery: newExportsBigqueryService(t),
+		Bucket:   newExportsBucketService(t),
 	}
 }
 
-// Create runs exports.create. Export datasets as download links, or push them to the organization's bucket
-// now.
+// Create runs exports.create. Export datasets as download links, or push them to the organization's bucket or
+// BigQuery dataset now.
 //
 // Needs a member who manages the organization. `destination: "link"` (default) writes each chosen dataset to
 // Click Ambassador's file storage and answers one download address per file, good for 15 minutes
 // (`unsupported` on a server without file storage: use exports.get). `destination: "bucket"` writes all four
 // datasets to the bucket saved with exports.bucket.set, as `<prefix>/<Monday of this week>/<dataset>.csv`,
 // replacing an earlier push of the week: the same push that runs by itself every week; it answers `conflict`
-// without a saved bucket. `earnings` needs the scope finance:read and the finance.manage permission. Files
-// are written for real, so there is no dry run. Direct delivery to BigQuery is not offered: load the CSV
-// files from your bucket.
+// without a saved bucket. `earnings` needs the scope finance:read and the finance.manage permission.
+// `destination: "bigquery"` loads every dataset that has rows into the BigQuery dataset saved with
+// exports.bigquery.set, each into the table of its name (`publications`, `earnings`, `participations`,
+// `conversions`), replacing the table's rows, with one load job per table; `loaded.tables` gives each job's
+// id and its state when it was read once (`PENDING`, `RUNNING` or `DONE`). An error BigQuery reports at once
+// fails the call; a job still running can fail afterwards, which only BigQuery's job history shows. It
+// answers `conflict` without a saved dataset. Click Ambassador has not yet run this load against a real
+// BigQuery project: the requests follow Google's documentation and are tested against a stand-in, so try it
+// with exports.create before relying on the weekly run. Files are written for real, so there is no dry run.
 //
 // POST /api/v1/exports. Audience: business. Scopes: analytics:read. Flags: .
 func (s *ExportsService) Create(ctx context.Context, params *ExportsCreateParams, opts ...RequestOption) (*ExportResult, error) {
@@ -3429,6 +3449,61 @@ func (s *ExportsService) GetCSV(ctx context.Context, dataset string, opts ...Req
 	var out []byte
 	err := s.t.do(ctx, "exports.get", []string{dataset}, nil, nil, &out, append(opts, withAccept("text/csv")))
 	return out, err
+}
+
+// ExportsBigqueryService groups the exports.bigquery.* operations.
+type ExportsBigqueryService struct {
+	t *transport
+}
+
+func newExportsBigqueryService(t *transport) *ExportsBigqueryService {
+	return &ExportsBigqueryService{
+		t: t,
+	}
+}
+
+// Remove runs exports.bigquery.remove. Forget the organization's BigQuery dataset and stop the weekly load.
+//
+// Deletes the saved project, dataset and service-account key. Nothing more is loaded; tables already in
+// BigQuery are not touched.
+//
+// DELETE /api/v1/exports/bigquery. Audience: business. Scopes: organization:write. Flags: idempotent,
+// destructive. Supports WithDryRun.
+func (s *ExportsBigqueryService) Remove(ctx context.Context, opts ...RequestOption) (*ReportingSettings, error) {
+	var out struct {
+		Data *ReportingSettings `json:"data"`
+	}
+	err := s.t.do(ctx, "exports.bigquery.remove", nil, nil, nil, &out, opts)
+	return out.Data, err
+}
+
+// Set runs exports.bigquery.set. Save the organization's BigQuery dataset for the weekly data load.
+//
+// Every week (from Monday, UTC) each dataset of exports.get that has rows is loaded into this BigQuery
+// dataset, into the table of its name (`publications`, `earnings`, `participations`, `conversions`): a load
+// job per table that replaces the table's rows, with the column types detected by BigQuery from the CSV.
+// `serviceAccountKey` is the key file (JSON) of a Google service account that may create load jobs in the
+// project (role BigQuery Job User) and write the dataset's tables (BigQuery Data Editor on the dataset); the
+// dataset must exist. Only its `client_email` and `private_key` are kept, encrypted, and the key is never
+// returned; leave it out to keep the saved one. Click Ambassador calls oauth2.googleapis.com and
+// bigquery.googleapis.com and no other address, whatever the key file names. Saving does not contact Google:
+// exports.create with `destination: "bigquery"` loads now and proves the settings. A load that fails is told
+// to the organization's managers and shown as `lastError`. Click Ambassador has not yet run this load against
+// a real BigQuery project: the requests follow Google's documentation and are tested against a stand-in, so
+// try it with exports.create before relying on the weekly run. Needs a member who manages the organization.
+// Free.
+//
+// PUT /api/v1/exports/bigquery. Audience: business. Scopes: organization:write. Flags: idempotent. Supports
+// WithDryRun.
+func (s *ExportsBigqueryService) Set(ctx context.Context, params *ExportsBigquerySetParams, opts ...RequestOption) (*ReportingSettings, error) {
+	if params == nil {
+		params = &ExportsBigquerySetParams{}
+	}
+	var out struct {
+		Data *ReportingSettings `json:"data"`
+	}
+	err := s.t.do(ctx, "exports.bigquery.set", nil, nil, params, &out, opts)
+	return out.Data, err
 }
 
 // ExportsBucketService groups the exports.bucket.* operations.
@@ -4409,10 +4484,10 @@ func (s *OrganizationVerificationService) Check(ctx context.Context, opts ...Req
 // Returns a DNS TXT record to create on the domain of the organization's website (set `website` first). Once
 // it is there, call organization.verification.check. Calling this again for the same domain returns the same
 // record; changing the website afterwards ends the check and a verification made this way. The only method
-// here is DNS. Needs a member who manages the organization. Free.
+// here is DNS. Needs a member who manages the organization. Free. There is no dry run: the record's value is
+// made and stored by this call, and one from a call that stores nothing would never verify.
 //
 // POST /api/v1/organization/verification. Audience: business. Scopes: organization:write. Flags: idempotent.
-// Supports WithDryRun.
 func (s *OrganizationVerificationService) Start(ctx context.Context, opts ...RequestOption) (*VerificationRecord, error) {
 	var out struct {
 		Data *VerificationRecord `json:"data"`
@@ -4617,9 +4692,10 @@ func (s *ParticipationsService) Complete(ctx context.Context, id string, opts ..
 // Everyone who joined, applied to or was invited into one campaign, with the creator's public identity.
 // Filter by status (`applied` and `pending_approval` are the ones waiting for a decision; `waitlisted` ones
 // are accepted and waiting for a seat under eligibility.maxActiveCreators) and by `shortlisted`. Each row
-// carries a `score`, 0 to 100, computed when read from records only (verified audience 20, verified views 25,
-// approval rate 25, completed campaigns 15, a category the campaign asks for 15), with its parts;
-// `sort=score` puts the strongest first. Reads only.
+// carries a `score`, 0 to 100, computed when read from records only (verified audience 20, which no creator
+// can newly earn: platform analytics are no longer read; verified views 25, approval rate 25, completed
+// campaigns 15, a category the campaign asks for 15), with its parts; `sort=score` puts the strongest first.
+// Reads only.
 //
 // GET /api/v1/participations. Audience: business. Scopes: participations:read. Flags: read only.
 func (s *ParticipationsService) List(ctx context.Context, params *ParticipationsListParams, opts ...RequestOption) (*ParticipationsListResponse, error) {
@@ -5176,7 +5252,9 @@ func newPublicCampaignsService(t *transport) *PublicCampaignsService {
 // Get runs public.campaigns.get. One public campaign: brief, terms and requirements.
 //
 // The offer page of a listed campaign: the brief, what a creator earns, who qualifies, application questions
-// and perks. A campaign that is not publicly listed reads as not found. Needs no credentials.
+// and perks. Also opens an unlisted campaign (`listed: false`) and a referral program shown inside a clipping
+// campaign (`headline.partOf`). A campaign that is not running, or is invite-only, reads as not found. Needs
+// no credentials.
 //
 // GET /api/v1/public/campaigns/{id}. Audience: any. No credentials needed. Flags: read only.
 func (s *PublicCampaignsService) Get(ctx context.Context, id string, params *PublicCampaignsGetParams, opts ...RequestOption) (*PublicCampaign, error) {
@@ -5193,8 +5271,10 @@ func (s *PublicCampaignsService) Get(ctx context.Context, id string, params *Pub
 // List runs public.campaigns.list. Browse campaigns open to creators.
 //
 // The public marketplace: running campaigns anyone may join or apply to, from organizations in good standing.
-// Invite-only and unpublished campaigns never appear. Needs no credentials. A creator token gets the same
-// list with its own participation status and more filters from marketplace.campaigns.search.
+// Invite-only, unpublished and unlisted campaigns never appear, and a referral program that is part of a
+// clipping campaign is shown inside that one (`headline.referral`), not as its own entry. Needs no
+// credentials. A creator token gets the same list with its own participation status and more filters from
+// marketplace.campaigns.search.
 //
 // GET /api/v1/public/campaigns. Audience: any. No credentials needed. Flags: read only.
 func (s *PublicCampaignsService) List(ctx context.Context, params *PublicCampaignsListParams, opts ...RequestOption) (*PublicCampaignsListResponse, error) {
@@ -5988,9 +6068,9 @@ func newReportsSettingsService(t *transport) *ReportsSettingsService {
 // Get runs reports.settings.get. What the organization has scheduled: weekly report, daily digest, data push.
 //
 // The weekly report's day and recipients, the daily Slack or Discord digest (which service, the hour, when it
-// last went out and why it last failed) and the bucket the weekly data push goes to. Secrets (the webhook
-// address, the bucket's secret key) are never returned. Needs a member who manages the organization. Reads
-// only.
+// last went out and why it last failed) and the bucket and the BigQuery dataset the weekly data push goes to.
+// Secrets (the webhook address, the bucket's secret key, the service account's key) are never returned. Needs
+// a member who manages the organization. Reads only.
 //
 // GET /api/v1/reports/settings. Audience: business. Scopes: organization:read. Flags: read only.
 func (s *ReportsSettingsService) Get(ctx context.Context, opts ...RequestOption) (*ReportingSettings, error) {
@@ -6464,16 +6544,12 @@ func (s *SavedSearchesService) Update(ctx context.Context, id string, params *Sa
 type SocialAccountsService struct {
 	t *transport
 
-	Connect      *SocialAccountsConnectService
-	MessageCode  *SocialAccountsMessageCodeService
 	Verification *SocialAccountsVerificationService
 }
 
 func newSocialAccountsService(t *transport) *SocialAccountsService {
 	return &SocialAccountsService{
 		t:            t,
-		Connect:      newSocialAccountsConnectService(t),
-		MessageCode:  newSocialAccountsMessageCodeService(t),
 		Verification: newSocialAccountsVerificationService(t),
 	}
 }
@@ -6481,8 +6557,8 @@ func newSocialAccountsService(t *transport) *SocialAccountsService {
 // Add runs social_accounts.add. Add a social account.
 //
 // Adds an account from a handle or profile link. Ownership starts unproven and a follower count given here is
-// self-reported; prove ownership with social_accounts.verification.start (bio code) or
-// social_accounts.connect.start (platform sign-in). An account another creator has verified answers 409.
+// self-reported; prove ownership with social_accounts.verification.start (a code in the bio). An account
+// another creator has verified answers 409.
 //
 // POST /api/v1/creator/social-accounts. Audience: creator. Scopes: profile:write. Flags: .
 func (s *SocialAccountsService) Add(ctx context.Context, params *SocialAccountsAddParams, opts ...RequestOption) (*CreatorSocialAccount, error) {
@@ -6499,9 +6575,7 @@ func (s *SocialAccountsService) Add(ctx context.Context, params *SocialAccountsA
 // List runs social_accounts.list. The creator's social accounts and their verification state.
 //
 // Each account with whether ownership is proven and how, whether the follower count is the platform's own,
-// and the pending bio code if verification was started. Also the status read after
-// social_accounts.connect.start: `oauthConnected` turns true once the creator finished signing in. Reads
-// only.
+// and the pending bio code if verification was started. Reads only.
 //
 // GET /api/v1/creator/social-accounts. Audience: creator. Scopes: profile:read. Flags: read only.
 func (s *SocialAccountsService) List(ctx context.Context, opts ...RequestOption) ([]CreatorSocialAccount, error) {
@@ -6514,8 +6588,8 @@ func (s *SocialAccountsService) List(ctx context.Context, opts ...RequestOption)
 
 // Remove runs social_accounts.remove. Remove a social account.
 //
-// Deletes one of the creator's social accounts with its verification and stored platform sign-in.
-// Publications already submitted from it stay. Adding it again starts unverified.
+// Deletes one of the creator's social accounts with its verification. Publications already submitted from it
+// stay. Adding it again starts unverified.
 //
 // DELETE /api/v1/creator/social-accounts/{id}. Audience: creator. Scopes: profile:write. Flags: idempotent,
 // destructive.
@@ -6524,83 +6598,6 @@ func (s *SocialAccountsService) Remove(ctx context.Context, id string, opts ...R
 		Data *SocialAccountsRemoveResult `json:"data"`
 	}
 	err := s.t.do(ctx, "social_accounts.remove", []string{id}, nil, nil, &out, opts)
-	return out.Data, err
-}
-
-// SocialAccountsConnectService groups the social_accounts.connect.* operations.
-type SocialAccountsConnectService struct {
-	t *transport
-}
-
-func newSocialAccountsConnectService(t *transport) *SocialAccountsConnectService {
-	return &SocialAccountsConnectService{
-		t: t,
-	}
-}
-
-// Start runs social_accounts.connect.start. Start connecting an account by signing in with the platform.
-//
-// Returns the URL where the creator signs in with TikTok, Instagram, YouTube, Facebook or X. A person must
-// open it in a browser where they are signed in to Click Ambassador as this creator; an agent cannot finish
-// this step. It expires after a few minutes. Afterwards social_accounts.list shows the account with
-// `oauthConnected: true`. Changes nothing until the person completes it; answers 501 for a platform that is
-// not configured.
-//
-// POST /api/v1/creator/social-accounts/connect. Audience: creator. Scopes: profile:write. Flags: idempotent.
-func (s *SocialAccountsConnectService) Start(ctx context.Context, params *SocialAccountsConnectStartParams, opts ...RequestOption) (*SocialAccountsConnectStartResult, error) {
-	if params == nil {
-		params = &SocialAccountsConnectStartParams{}
-	}
-	var out struct {
-		Data *SocialAccountsConnectStartResult `json:"data"`
-	}
-	err := s.t.do(ctx, "social_accounts.connect.start", nil, nil, params, &out, opts)
-	return out.Data, err
-}
-
-// SocialAccountsMessageCodeService groups the social_accounts.message_code.* operations.
-type SocialAccountsMessageCodeService struct {
-	t *transport
-}
-
-func newSocialAccountsMessageCodeService(t *transport) *SocialAccountsMessageCodeService {
-	return &SocialAccountsMessageCodeService{
-		t: t,
-	}
-}
-
-// Confirm runs social_accounts.message_code.confirm. Confirm the code received by direct message.
-//
-// `verified: true` proves the account is the creator's (`ownershipProof: dm_code`); the follower count stays
-// self-reported. `false` means the code is wrong; five wrong tries void it and a new one must be sent.
-//
-// POST /api/v1/creator/social-accounts/{id}/message-code/confirm. Audience: creator. Scopes: profile:write.
-// Flags: idempotent.
-func (s *SocialAccountsMessageCodeService) Confirm(ctx context.Context, id string, params *SocialAccountsMessageCodeConfirmParams, opts ...RequestOption) (*SocialAccountsMessageCodeConfirmResult, error) {
-	if params == nil {
-		params = &SocialAccountsMessageCodeConfirmParams{}
-	}
-	var out struct {
-		Data *SocialAccountsMessageCodeConfirmResult `json:"data"`
-	}
-	err := s.t.do(ctx, "social_accounts.message_code.confirm", []string{id}, nil, params, &out, opts)
-	return out.Data, err
-}
-
-// Send runs social_accounts.message_code.send. Send a code to the account as a direct message.
-//
-// Sends a code to the account as a direct message from Click Ambassador's own account on that platform
-// (Instagram today); the creator reads it there and gives it to social_accounts.message_code.confirm. It
-// arrives within a few minutes and may land in message requests. The code is never returned here. A new one
-// can be sent every two minutes (429 before that), and it lasts 30 minutes. Platforms where no message can be
-// sent answer 422 `unsupported`: use the bio code or sign-in.
-//
-// POST /api/v1/creator/social-accounts/{id}/message-code. Audience: creator. Scopes: profile:write. Flags: .
-func (s *SocialAccountsMessageCodeService) Send(ctx context.Context, id string, opts ...RequestOption) (*SocialAccountsMessageCodeSendResult, error) {
-	var out struct {
-		Data *SocialAccountsMessageCodeSendResult `json:"data"`
-	}
-	err := s.t.do(ctx, "social_accounts.message_code.send", []string{id}, nil, nil, &out, opts)
 	return out.Data, err
 }
 
