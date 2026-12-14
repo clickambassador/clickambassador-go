@@ -14,7 +14,7 @@ is a typed method here: 279 operations, generated from version 1.0.0 of the API'
 ## Install
 
 ```sh
-go get github.com/clickambassador/clickambassador-go@v0.1.1
+go get github.com/clickambassador/clickambassador-go@v0.1.2
 ```
 
 Go modules are served straight from this repository through the Go module proxy; there is no registry
@@ -254,8 +254,8 @@ Go checksum database. The release workflow also attaches a source archive to the
 build-provenance attestation:
 
 ```sh
-gh release download v0.1.1 --repo clickambassador/clickambassador-go
-gh attestation verify clickambassador-go-v0.1.1.tar.gz --repo clickambassador/clickambassador-go
+gh release download v0.1.2 --repo clickambassador/clickambassador-go
+gh attestation verify clickambassador-go-v0.1.2.tar.gz --repo clickambassador/clickambassador-go
 ```
 
 Nothing is required from the repository owner to publish: no registry account and no secrets.
